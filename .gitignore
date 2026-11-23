@@ -1,0 +1,18 @@
+# Android
+*.iml
+.gradle/
+.idea/
+build/
+captures/
+.cxx/
+local.properties
+*.jks
+*.keystore
+# Backend
+node_modules/
+.env
+backend/uploads/*
+!backend/uploads/.gitkeep
+# Hệ điều hành
+.DS_Store
+Thumbs.db
