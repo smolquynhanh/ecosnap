@@ -98,18 +98,13 @@ CREATE TABLE IF NOT EXISTS items (
   CONSTRAINT fk_items_category FOREIGN KEY (category_id) REFERENCES waste_categories(id)
 ) ENGINE=InnoDB;
 
--- ============================================================
--- 7. COLLECTION_POINTS – spatial index + giờ mở cửa có cấu trúc
--- ============================================================
 CREATE TABLE IF NOT EXISTS collection_points (
   id           INT          NOT NULL AUTO_INCREMENT,
   name         VARCHAR(150) NOT NULL,
   address      VARCHAR(255) NULL,
   latitude     DOUBLE       NOT NULL,
   longitude    DOUBLE       NOT NULL,
-  -- Cột POINT để dùng ST_Distance_Sphere và SPATIAL INDEX (nhanh hơn Haversine thuần)
   location     POINT        NOT NULL SRID 4326,
-  -- Giờ mở cửa có cấu trúc → có thể lọc "đang mở lúc này"
   opens_at     TIME         NULL     COMMENT 'VD: 08:00:00',
   closes_at    TIME         NULL     COMMENT 'VD: 17:00:00',
   open_days    VARCHAR(20)  NULL     COMMENT '1=T2 … 7=CN, VD: "1,2,3,4,5"',
@@ -127,9 +122,6 @@ CREATE TABLE IF NOT EXISTS collection_points (
   CONSTRAINT fk_cp_approved  FOREIGN KEY (approved_by)  REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- ============================================================
--- 8. POINT_CATEGORIES – N–N giữa collection_points và waste_categories
--- ============================================================
 CREATE TABLE IF NOT EXISTS point_categories (
   point_id    INT NOT NULL,
   category_id INT NOT NULL,
@@ -140,9 +132,6 @@ CREATE TABLE IF NOT EXISTS point_categories (
   CONSTRAINT fk_pc_category FOREIGN KEY (category_id) REFERENCES waste_categories(id)  ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================
--- 9. BADGES – định nghĩa huy hiệu thành tích
--- ============================================================
 CREATE TABLE IF NOT EXISTS badges (
   id               INT          NOT NULL AUTO_INCREMENT,
   code             VARCHAR(50)  NOT NULL,
@@ -156,9 +145,6 @@ CREATE TABLE IF NOT EXISTS badges (
   UNIQUE KEY uq_badge_code (code)
 ) ENGINE=InnoDB;
 
--- ============================================================
--- 10. USER_BADGES – N–N users ↔ badges
--- ============================================================
 CREATE TABLE IF NOT EXISTS user_badges (
   user_id    INT      NOT NULL,
   badge_id   INT      NOT NULL,
@@ -169,15 +155,11 @@ CREATE TABLE IF NOT EXISTS user_badges (
   CONSTRAINT fk_ub_badge FOREIGN KEY (badge_id) REFERENCES badges(id)  ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================
--- TRIGGERS – tự đồng bộ total_points, không cần xử lý thủ công ở server
--- ============================================================
 DROP TRIGGER IF EXISTS trg_scan_insert;
 DROP TRIGGER IF EXISTS trg_scan_soft_delete;
 
 DELIMITER $$
 
--- Cộng điểm và cập nhật daily_scan_limits khi INSERT scan mới
 CREATE TRIGGER trg_scan_insert
 AFTER INSERT ON scans
 FOR EACH ROW
@@ -195,7 +177,6 @@ BEGIN
   END IF;
 END$$
 
--- Trừ điểm khi soft-delete (deleted_at: NULL → timestamp)
 CREATE TRIGGER trg_scan_soft_delete
 BEFORE UPDATE ON scans
 FOR EACH ROW
