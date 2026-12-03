@@ -1,4 +1,7 @@
-node_modules/
+.gradle/
+.kotlin/
+build/
+out/
 .env
 uploads/*
 !uploads/.gitkeep
