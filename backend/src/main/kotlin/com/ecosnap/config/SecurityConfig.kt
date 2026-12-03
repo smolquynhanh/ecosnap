@@ -1,0 +1,98 @@
+package com.ecosnap.config
+
+import com.ecosnap.common.ErrorResponse
+import com.ecosnap.security.JwtAuthFilter
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
+import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
+import tools.jackson.databind.json.JsonMapper
+
+@Configuration
+@EnableWebSecurity
+class SecurityConfig(
+    private val jwtAuthFilter: JwtAuthFilter,
+    private val jsonMapper: JsonMapper,
+) {
+
+    @Bean
+    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder(10)
+
+    @Bean
+    fun corsConfigurationSource(): CorsConfigurationSource {
+        val config = CorsConfiguration().apply {
+            allowedOriginPatterns = listOf("*")
+            allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+            allowedHeaders = listOf("*")
+        }
+        return UrlBasedCorsConfigurationSource().apply {
+            registerCorsConfiguration("/**", config)
+        }
+    }
+
+    @Bean
+    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain =
+        http
+            .csrf { it.disable() }
+            .cors { }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .exceptionHandling { exceptions ->
+                exceptions.authenticationEntryPoint { _, response, _ ->
+                    writeError(
+                        response = response,
+                        status = HttpServletResponse.SC_UNAUTHORIZED,
+                        code = "UNAUTHORIZED",
+                        message = "Thiếu hoặc sai token đăng nhập",
+                    )
+                }
+                exceptions.accessDeniedHandler { _, response, _ ->
+                    writeError(
+                        response = response,
+                        status = HttpServletResponse.SC_FORBIDDEN,
+                        code = "FORBIDDEN",
+                        message = "Bạn không có quyền truy cập tài nguyên này",
+                    )
+                }
+            }
+            .authorizeHttpRequests { auth ->
+                auth
+                    .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/models/latest").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/partner/receipts/**").authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/partner/redemptions/verify").hasRole("PARTNER")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/partner/plants/items").hasAnyRole("PARTNER_MANAGER", "ADMIN")
+                    .requestMatchers("/api/v1/partner/staff/**", "/api/v1/partner/profile", "/api/v1/partner/stats")
+                        .hasAnyRole("PARTNER_MANAGER", "ADMIN")
+                    .requestMatchers("/api/v1/partner/**").hasAnyRole("PARTNER", "ADMIN")
+                    .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                    .anyRequest().authenticated()
+            }
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter::class.java)
+            .build()
+
+    private fun writeError(
+        response: HttpServletResponse,
+        status: Int,
+        code: String,
+        message: String,
+    ) {
+        response.status = status
+        response.contentType = MediaType.APPLICATION_JSON_VALUE
+        response.characterEncoding = "UTF-8"
+        jsonMapper.writeValue(response.writer, ErrorResponse.of(code, message))
+    }
+}
