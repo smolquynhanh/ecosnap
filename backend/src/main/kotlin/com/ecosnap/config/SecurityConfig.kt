@@ -70,6 +70,7 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/collection-points/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/models/latest").permitAll()
                     .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/partner/receipts/**").authenticated()
