@@ -1,90 +1,55 @@
-# EcoSnap Backend (Node.js + Express + MySQL)
+# EcoSnap Backend (Kotlin + Spring Boot 4 + MySQL 8)
 
-REST API cho ứng dụng EcoSnap. Đã có sẵn: đăng ký, đăng nhập, lưu lần quét (upload ảnh + cộng điểm).
+REST API cho ứng dụng **EcoSnap**, viết bằng **Kotlin + Spring Boot 4 (`JdbcClient`)** và **MySQL 8** (hỗ trợ kiến trúc kế thừa EER `users -> customers / partner_staffs / admins`).
+
+## Các phân hệ đã triển khai
+- **Xác thực (`auth`):** Đăng ký (`users` + `customers`), đăng nhập, đăng xuất thu hồi phiên (`sessions.token_hash` SHA-256).
+- **Quét rác (`scan`):** Upload ảnh + kết quả từ MobileNetV3 + MediaPipe (`category_code`, `confidence`, `model_version`), khóa `customers` chống vượt giới hạn ngày.
+- **Đổi cây bên thứ 3 (`reward` & `partner`):** Danh mục cây tồn kho, tìm điểm đối tác gần nhất (`ST_Distance_Sphere`), sinh QR check-in hiệu lực 28 ngày, hủy phiếu hoàn điểm, kiểm tra/xuất kho cây theo `barcode` riêng và in hóa đơn minh chứng (`HD-YYYYMMDD-XXXXXX`).
+- **Active Learning (`feedback` & `model`):** Khách hàng báo nhận diện sai (`POST /api/v1/scans/{id}/feedback`), Admin duyệt nhãn chuẩn + ghi `audit_logs`, export `.zip` chuẩn thư mục **ImageFolder** kèm `manifest.csv` để train lại MobileNetV3, đánh dấu batch đã train và quản lý `model_versions`.
 
 ## Cấu trúc
 
-```
+```text
 backend/
-├── src/
-│   ├── server.js            # Khởi động server
-│   ├── app.js               # Cấu hình Express, gắn routes + xử lý lỗi
-│   ├── config/              # env.js (cấu hình + quy tắc điểm), db.js (pool MySQL)
-│   ├── routes/              # Khai báo đường dẫn → controller
-│   ├── controllers/         # Kiểm tra dữ liệu vào, gọi service, trả response
-│   ├── services/            # Nghiệp vụ + truy vấn DB (auth, scan, storage ảnh)
-│   ├── middleware/          # auth (JWT), upload (multer), errorHandler
-│   └── utils/               # HttpError, asyncHandler
-├── uploads/                 # Ảnh upload (không commit)
-├── .env.example
-└── package.json
+├── build.gradle.kts
+├── src/main/kotlin/com/ecosnap/
+│   ├── EcoSnapApplication.kt
+│   ├── config/        # AppProperties, SecurityConfig, WebMvcConfig (/uploads/**)
+│   ├── common/        # ApiException, ErrorResponse, PageResponse, GlobalExceptionHandler
+│   ├── security/      # JwtService, JwtAuthFilter, AuthenticatedUser
+│   ├── health/        # GET /api/v1/health
+│   ├── auth/          # /api/v1/auth/{register,login,logout}
+│   ├── catalog/       # GET /api/v1/categories
+│   ├── scan/          # /api/v1/scans (create, list, detail, soft-delete)
+│   ├── reward/        # /api/v1/rewards/{plants,partners,redemptions}
+│   ├── partner/       # /api/v1/partner/{plants/items,redemptions,receipts}
+│   ├── feedback/      # FeedbackController, AdminFeedbackController, DatasetExportService
+│   ├── model/         # /api/v1/models/latest & /api/v1/admin/models
+│   └── storage/       # LocalStorageService (lưu ảnh /uploads/scans & file .tflite)
+├── src/main/resources/application.yml
+├── uploads/           # Ảnh upload và file .tflite (không commit)
+└── .env.example
 ```
-
-Luồng: `routes → controllers → services → database`. Thêm endpoint mới theo đúng mẫu này.
 
 ## Chạy thử
 
-1. Cài **Node.js 18+** và **MySQL**.
-2. Tạo database và dữ liệu mẫu (từ thư mục gốc repo):
+1. Cài **JDK 21+** (hoặc dùng JBR đi kèm Android Studio) và **MySQL 8.0+**.
+2. Khởi tạo database (từ thư mục gốc repo):
    ```bash
    mysql -u root -p < database/schema.sql
    mysql -u root -p < database/seed.sql
    ```
-3. Cấu hình và chạy:
+   *(Nếu đã có database 19 bảng EER từ trước, chạy thêm: `mysql -u root -p ecosnap < database/migrations/001_add_feedback_and_models.sql`)*
+3. Tạo file `.env` trong `backend/`:
+   ```bash
+   cp .env.example .env
+   ```
+   Cập nhật `DB_PASSWORD`, `JWT_SECRET` (tối thiểu 32 ký tự), và `PUBLIC_BASE_URL`.
+4. Chạy backend và test:
    ```bash
    cd backend
-   cp .env.example .env      # rồi sửa DB_PASSWORD, JWT_SECRET, PUBLIC_BASE_URL
-   npm install
-   npm run dev
+   ./gradlew bootRun      # Windows PowerShell: .\gradlew.bat bootRun
+   ./gradlew test         # Chạy bộ unit & controller test
    ```
-4. Kiểm tra: mở `http://localhost:3000/api/v1/health` → `{"status":"ok"}`.
-
-## Thử bằng curl (hoặc Postman)
-
-```bash
-# Đăng ký
-curl -X POST http://localhost:3000/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"minh123","email":"minh@example.com","password":"matkhau123","full_name":"Nguyễn Văn Minh"}'
-
-# Đăng nhập → lấy token
-curl -X POST http://localhost:3000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"minh123","password":"matkhau123"}'
-
-# Lưu một lần quét (thay <TOKEN> và đường dẫn ảnh)
-curl -X POST http://localhost:3000/api/v1/scans \
-  -H "Authorization: Bearer <TOKEN>" \
-  -F "image=@./chai_nhua.jpg" \
-  -F "category_code=plastic" \
-  -F "confidence=0.92"
-```
-
-## Kết nối từ app Android
-
-| Môi trường | Base URL trong Retrofit |
-|---|---|
-| Emulator | `http://10.0.2.2:3000/api/v1/` |
-| Điện thoại thật (cùng Wi-Fi/hotspot) | `http://<IP-máy-tính>:3000/api/v1/` |
-| ngrok (HTTPS) | `https://<tên>.ngrok-free.app/api/v1/` |
-
-- Android 9+ chặn HTTP thường: dùng ngrok (HTTPS) hoặc khai báo *network security config* cho IP LAN khi dev.
-- Đặt `PUBLIC_BASE_URL` trong `.env` đúng địa chỉ điện thoại truy cập được, để `image_url` trả về mở được ảnh. Đổi ngrok chỉ cần sửa biến này, dữ liệu cũ không hỏng vì DB chỉ lưu đường dẫn tương đối (`image_path`).
-- Trong Retrofit, upload ảnh dùng `@Multipart` với `MultipartBody.Part` tên `image` và hai `@Part` text `category_code`, `confidence`.
-
-## Quy tắc điểm (chỉnh trong `src/config/env.js`)
-
-| Tham số | Mặc định |
-|---|---|
-| Ngưỡng độ tin cậy để được cộng điểm | `0.7` |
-| Điểm mỗi lần quét hợp lệ | `10` |
-| Số lần quét được cộng điểm mỗi ngày | `5` |
-| Dung lượng ảnh tối đa | `5 MB` |
-
-Quét vượt mức hoặc độ tin cậy thấp vẫn được lưu vào lịch sử nhưng `points_earned = 0`. Khi vượt giới hạn ngày, response có `daily_limit_reached: true`.
-
-## Việc tiếp theo (theo `docs/api.md`)
-
-- P0: `GET /users/me`, `PUT /users/me`, `GET /categories`, `GET /scans`
-- P1: `GET /scans/:id`, `DELETE /scans/:id`, `GET /items`, `GET /collection-points`, `GET /leaderboard`
-- P2: `GET /scans/stats`, `POST /collection-points`
+5. Kiểm tra: `GET http://localhost:3000/api/v1/health` → `{"status":"ok"}`.

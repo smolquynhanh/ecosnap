@@ -1,0 +1,35 @@
+server:
+  port: ${PORT:3000}
+
+spring:
+  application:
+    name: ecosnap-backend
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:ecosnap}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Ho_Chi_Minh
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-init-sql: SET time_zone = '+07:00'
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+
+app:
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:3000}
+  upload-dir: ${UPLOAD_DIR:./uploads}
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-bytes-long}
+    expiration-ms: ${JWT_EXPIRATION_MS:604800000}
+  scan:
+    min-confidence: 0.7
+    points-per-scan: 10
+    daily-scan-limit: 5
+    max-image-mb: 5
+  reward:
+    qr-valid-days: 28

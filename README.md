@@ -1,14 +1,14 @@
 <div align="center">
   <h1>EcoSnap</h1>
-  <p><strong>Ứng Dụng Di Động Nhận Diện &amp; Phân Loại Rác Thải Sinh Hoạt Thông Minh Trên Thiết Bị</strong></p>
+  <p><strong>Ứng Dụng Di Động Nhận Diện, Phân Loại Rác Thải Thông Minh &amp; Đổi Cây Xanh</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Android-minSdk_24_%7C_targetSdk_37-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android minSdk 24 targetSdk 37" />
-    <img src="https://img.shields.io/badge/Java-11_(AGP_9.3.3)-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 11 AGP 9.3.3" />
-    <img src="https://img.shields.io/badge/On--Device_AI-TensorFlow_Lite-FF6F00?style=flat-square&logo=tensorflow&logoColor=white" alt="TensorFlow Lite" />
-    <img src="https://img.shields.io/badge/Backend-Node.js_18%2B_%2B_Express_4-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 18+ Express 4" />
+    <img src="https://img.shields.io/badge/Android_App-Kotlin_(AGP_9.3.3)-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Android Kotlin AGP 9.3.3" />
+    <img src="https://img.shields.io/badge/On--Device_AI-MobileNetV3_%2B_MediaPipe-FF6F00?style=flat-square&logo=tensorflow&logoColor=white" alt="MobileNetV3 + MediaPipe" />
+    <img src="https://img.shields.io/badge/Backend-Kotlin_2.2_%2B_Spring_Boot_4-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Kotlin + Spring Boot 4" />
     <img src="https://img.shields.io/badge/Database-MySQL_8_(InnoDB)-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8" />
-    <img src="https://img.shields.io/badge/Auth-JWT_%2B_bcrypt-0EA5E9?style=flat-square" alt="JWT + bcrypt" />
+    <img src="https://img.shields.io/badge/Auth-JWT_%2B_BCrypt-0EA5E9?style=flat-square" alt="JWT + BCrypt" />
   </p>
 
   <p>
@@ -16,7 +16,7 @@
     <a href="#tinh-nang">Tính Năng</a> ·
     <a href="#kien-truc-workflow">Kiến Trúc &amp; Workflow</a> ·
     <a href="#co-so-du-lieu">Cơ Sở Dữ Liệu</a> ·
-    <a href="#api-va-quy-tac">REST API &amp; Quy Tắc Điểm</a> ·
+    <a href="#api-va-quy-tac">REST API &amp; Quy Tắc</a> ·
     <a href="#cong-nghe">Công Nghệ</a> ·
     <a href="#cau-truc-thu-muc">Cấu Trúc Thư Mục</a> ·
     <a href="#trien-khai">Cài Đặt &amp; Chạy Thử</a>
@@ -31,14 +31,15 @@
 Phân loại rác thải sinh hoạt tại nguồn là bước nền tảng để giảm tải bãi chôn lấp và tăng tỷ lệ tái chế, nhưng người dùng phổ thông thường gặp ba rào cản thực tế:
 
 1. **Khó nhận biết nhóm rác chính xác:** Nhiều vật phẩm hằng ngày (nhựa, giấy dính dầu, pin cũ, rác điện tử) dễ bị phân loại nhầm lẫn vào rác sinh hoạt thông thường.
-2. **Thiếu hướng dẫn xử lý cụ thể & điểm thu gom:** Người dùng không biết cách sơ chế trước khi bỏ (rửa sạch, ép dẹp, tách rác nguy hại) hoặc không tìm được điểm thu gom tái chế gần nhất.
-3. **Thiếu động lực duy trì thói quen:** Việc phân loại thủ công thiếu cơ chế ghi nhận, thống kê tác động cá nhân và tương tác cộng đồng.
+2. **Thiếu hướng dẫn xử lý cụ thể & điểm thu gom:** Người dùng không biết cách sơ chế trước khi bỏ (rửa sạch, ép dẹp, tách rác nguy hại) hoặc không tìm được điểm thu gom gần nhất.
+3. **Thiếu động lực duy trì thói quen:** Việc phân loại thủ công thiếu cơ chế ghi nhận điểm thưởng thực tế và gắn kết cộng đồng.
 
-**EcoSnap** được xây dựng theo mô hình **Client-Side AI + RESTful Backend**, kết hợp ứng dụng Android chạy mô hình **TensorFlow Lite** trực tiếp trên thiết bị (on-device inference) cùng hệ thống máy chủ **Node.js (Express) + MySQL**:
+**EcoSnap** được xây dựng theo kiến trúc **On-Device AI (Android Kotlin + MobileNetV3 + MediaPipe) + RESTful Backend (Kotlin + Spring Boot 4 + MySQL 8)** với 4 trụ cột chính:
 
-- **Nhận diện nhanh trên thiết bị:** Phân loại 8 nhóm rác (`plastic`, `paper`, `metal`, `glass`, `organic`, `battery`, `electronics`, `general`) ngay trên điện thoại với độ trễ thấp, kèm hướng dẫn xử lý chi tiết và cảnh báo rác nguy hại.
-- **Tích điểm xanh có kiểm soát chống gian lận:** Máy chủ áp dụng ngưỡng độ tin cậy (`confidence >= 0.7`), giới hạn số lượt cộng điểm mỗi ngày (`5` lượt/ngày) và tự động đồng bộ điểm qua SQL Triggers (`trg_scan_insert`, `trg_scan_soft_delete`).
-- **Mở rộng hệ sinh thái cộng đồng:** Thiết kế sẵn lược đồ dữ liệu cho tra cứu vật phẩm (`FULLTEXT` search), bản đồ điểm thu gom (`SPATIAL INDEX SRID 4326`), bảng xếp hạng và huy hiệu thành tích (`badges`).
+- **Nhận diện nhanh ngay trên thiết bị:** Chạy mô hình **MobileNetV3** (đóng gói `.tflite` kèm TFLite Model Metadata) thông qua **MediaPipe Tasks Vision (`ImageClassifier`)** để phân loại 8 nhóm rác (`plastic`, `paper`, `metal`, `glass`, `organic`, `battery`, `electronics`, `general`) với độ trễ thấp, kèm hướng dẫn xử lý và cảnh báo rác nguy hại.
+- **Tích điểm xanh chống gian lận:** Máy chủ khóa bi quan dòng `customers` (`FOR UPDATE`), kiểm tra ngưỡng độ tin cậy (`confidence >= 0.7`), giới hạn số lượt cộng điểm mỗi ngày (`5` lượt/ngày) và đồng bộ điểm tự động bằng SQL Triggers.
+- **Đổi cây xanh qua đối tác bên thứ 3:** Người dùng đổi điểm lấy phiếu **QR check-in** (hiệu lực **28 ngày**), mang tới điểm đối tác gần nhất (`SPATIAL INDEX SRID 4326`), nhân viên đối tác quét QR + `barcode` từng chậu cây để giao cây và xuất hóa đơn minh chứng (`redemption_receipts`).
+- **Active Learning cải thiện model liên tục:** Khi model nhận diện sai ngoài thực tế, người dùng gửi phản hồi (`scan_feedbacks`) → Admin kiểm duyệt nhãn chuẩn và ghi `audit_logs` → Export gói `.zip` chuẩn **ImageFolder** kèm `manifest.csv` để train lại MobileNetV3 và phát hành phiên bản mới (`model_versions`).
 
 ---
 
@@ -47,49 +48,62 @@ Phân loại rác thải sinh hoạt tại nguồn là bước nền tảng đ�
 
 | Phân Hệ | Tính Năng | Trạng Thái |
 | :--- | :--- | :---: |
-| **Xác Thực & Phiên (`Auth`)** | Đăng ký (`bcrypt`), đăng nhập (`JWT`), đăng xuất thu hồi phiên (`sessions.token_hash` SHA-256) | Đã triển khai |
-| **Quét & Lưu Lịch Sử (`Scans`)** | Tải ảnh (`Multer`, tối đa `5 MB`), kiểm tra danh mục, tính điểm xanh theo ngưỡng & giới hạn ngày | Đã triển khai |
-| **Cơ Sở Dữ Liệu (`MySQL`)** | 10 bảng chuẩn hóa + 2 trigger tự động cộng/trừ điểm + dữ liệu mẫu 8 nhóm rác & 7 huy hiệu | Đã triển khai |
-| **Ứng Dụng Android (`android-app`)** | Khung ứng dụng Android (Material Design, Java 11), tích hợp TFLite & Retrofit gọi API | Đang phát triển |
-| **Danh Mục, Tra Cứu & Cộng Đồng** | `GET /users/me`, `GET /categories`, `GET /scans`, `GET /items`, `GET /collection-points`, `GET /leaderboard` | Kế hoạch (`TODO`) |
+| **Xác Thực & Phiên (`Auth`)** | Đăng ký (`users` + `customers`, `BCrypt`), đăng nhập (nạp `partner_id`/`admin_level`), đăng xuất thu hồi `sessions` (`SHA-256`) | Đã triển khai |
+| **Danh Mục & Quét Rác (`Scans`)** | `GET /categories`, upload ảnh (`≤ 5 MB`, kiểm tra magic bytes JPEG/PNG) + `model_version`, tính điểm & lịch sử/xóa mềm | Đã triển khai |
+| **Đổi Cây Thưởng (`Rewards`)** | Xem danh mục cây + tồn kho thực tế, tìm đối tác theo khoảng cách `ST_Distance_Sphere`, tạo/hủy QR check-in 28 ngày, xem lịch sử biến động điểm | Đã triển khai |
+| **Đối Tác Bên Thứ 3 (`Partner`)** | Quản lý kho cây theo `barcode`, kiểm tra QR, quét QR + `barcode` giao cây atomic và xuất hóa đơn `HD-YYYYMMDD-XXXXXX` | Đã triển khai |
+| **Báo Sai & Active Learning (`Feedback` / `Models`)** | User báo nhận diện sai, Admin duyệt nhãn chuẩn + ghi `audit_logs`, export `.zip` ImageFolder + `manifest.csv`, quản lý `model_versions` | Đã triển khai |
+| **Cơ Sở Dữ Liệu (`MySQL 8.0.16+`)** | **22 bảng** chuẩn 3NF + kế thừa EER + **4 SQL Triggers** + sổ cái điểm `point_transactions` + dữ liệu mẫu `seed.sql` | Đã triển khai |
+| **Ứng Dụng Android (`android-app`)** | Đã cấu hình khung Gradle (`osmdroid`, `play-services-location`); đang chuyển khung Java 11 sang **Kotlin + CameraX + MediaPipe (MobileNetV3)** | Đang phát triển |
+| **Tra Cứu, Bản Đồ Thu Gom & Cộng Đồng** | `GET/PUT /users/me`, `GET /scans/stats`, `GET /items`, `GET/POST /collection-points`, `GET /leaderboard` | Kế hoạch (`TODO`) |
 
 ---
 
 <a id="kien-truc-workflow"></a>
 ## 3. Kiến Trúc Hệ Thống & Luồng Nghiệp Vụ
 
-### 3.1. Kiến Trúc Tổng Thể (3 Tầng)
+### 3.1. Kiến Trúc Tổng Thể
 
 ```mermaid
 flowchart LR
-  subgraph Mobile["Ứng Dụng Android (android-app)"]
+  subgraph Mobile["Android App (android-app · Kotlin)"]
     direction TB
-    Cam["Camera / Thư viện ảnh"]
-    TFLite["TensorFlow Lite (On-Device Inference)"]
-    UI["Material UI + Retrofit Client"]
-    Cam --> TFLite --> UI
+    Cam["CameraX / Thư viện ảnh"]
+    AI["MediaPipe ImageClassifier (MobileNetV3 .tflite)"]
+    UI["Kotlin UI + osmdroid + Retrofit"]
+    Cam --> AI --> UI
   end
 
-  subgraph Backend["REST API Server (backend - Node.js + Express)"]
+  subgraph Backend["REST API (backend · Kotlin + Spring Boot 4)"]
     direction TB
-    Routes["Routes (/api/v1/*)"]
-    AuthMW["Middleware: JWT Auth + Multer Upload"]
-    Ctrl["Controllers & Services"]
-    Storage["Lưu trữ ảnh cục bộ (/uploads)"]
-    Routes --> AuthMW --> Ctrl --> Storage
+    Sec["Spring Security (JwtAuthFilter + Role)"]
+    Ctrl["Controllers (@RestController + Validation)"]
+    Svc["Services (@Transactional + JdbcClient)"]
+    Store["LocalStorage (/uploads/scans & /models)"]
+    Sec --> Ctrl --> Svc --> Store
   end
 
-  subgraph DB["Cơ Sở Dữ Liệu (database - MySQL 8)"]
+  subgraph DB["Database (database · MySQL 8)"]
     direction TB
-    Tables["users, sessions, scans, waste_categories"]
-    Limits["daily_scan_limits, badges, user_badges"]
-    Geo["items (FULLTEXT), collection_points (SPATIAL)"]
-    Triggers["Triggers: trg_scan_insert / trg_scan_soft_delete"]
+    EER["EER: users -> customers / partner_staffs / admins"]
+    Core["scans, daily_scan_limits, sessions, waste_categories"]
+    Reward["partners (SPATIAL), plants, plant_items, redemptions, receipts"]
+    ML["scan_feedbacks, model_versions, audit_logs"]
+    Trig["4 SQL Triggers đồng bộ điểm"]
   end
 
-  UI -->|"HTTPS / Multipart + Bearer JWT"| Routes
-  Ctrl -->|"mysql2 Connection Pool"| Tables
-  Tables --> Triggers
+  subgraph Train["ML Retraining Loop (Python)"]
+    direction TB
+    Export["Admin Export ZIP (ImageFolder + manifest.csv)"]
+    Retrain["Trộn Dataset gốc + Ảnh báo sai -> MobileNetV3 .tflite"]
+    Export --> Retrain
+  end
+
+  UI -->|"HTTPS / Multipart + Bearer JWT"| Sec
+  Svc -->|"JdbcClient (HikariCP)"| EER
+  EER --> Trig
+  ML -->|"GET /api/v1/admin/dataset/export"| Export
+  Retrain -.->|"POST /api/v1/admin/models (.tflite)"| Ctrl
 ```
 
 ### 3.2. Luồng Quét Rác & Tích Điểm Xanh (`POST /api/v1/scans`)
@@ -97,73 +111,88 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   autonumber
-  actor User as Người Dùng
-  participant App as Android App (TFLite)
-  participant API as Express API (/api/v1/scans)
-  participant DB as MySQL (scans + Triggers)
+  actor User as Khách Hàng (Customer)
+  participant App as Android App (Kotlin + MediaPipe)
+  participant API as Spring Boot API (/api/v1/scans)
+  participant DB as MySQL 8 (customers + scans + Triggers)
 
   User->>App: Chụp / chọn ảnh rác thải
-  App->>App: Chạy mô hình TFLite -> (category_code, confidence)
-  App->>API: POST /api/v1/scans (Bearer JWT, image, category_code, confidence)
-  API->>API: Xác thực JWT & kiểm tra phiên chưa bị thu hồi
-  API->>API: Lưu ảnh vào /uploads (giới hạn <= 5 MB)
-  API->>DB: Kiểm tra waste_categories & daily_scan_limits hôm nay
+  App->>App: Chạy MobileNetV3 qua MediaPipe -> (category_code, confidence, model_version)
+  App->>API: POST /api/v1/scans (Bearer JWT, image, category_code, confidence, model_version)
+  API->>API: JwtAuthFilter xác thực JWT & session chưa revoked
+  API->>API: Lưu ảnh vào /uploads/scans (JPEG/PNG <= 5 MB)
+  API->>DB: Khóa customers (FOR UPDATE) & đọc daily_scan_limits hôm nay
   alt confidence >= 0.7 VÀ scan_count < 5
     API->>DB: INSERT scans (points_earned = 10)
-    DB-->>DB: Trigger trg_scan_insert cộng +10 vào users.total_points & cập nhật daily_scan_limits
+    DB-->>DB: Trigger trg_scan_insert cộng +10 vào customers.total_points & daily_scan_limits
   else confidence < 0.7 HOẶC đã đạt giới hạn ngày
     API->>DB: INSERT scans (points_earned = 0)
   end
-  API-->>App: Trả về kết quả quét, image_url, points_earned & daily_limit_reached
+  API-->>App: Trả về scan, image_url, total_points & daily_limit_reached
 ```
+
+### 3.3. Luồng Báo Sai & Gom Dữ Liệu Train Tiếp Model (Active Learning)
+
+1. **Báo nhận diện sai (`POST /api/v1/scans/{scanId}/feedback`):** Khi model đoán nhầm, khách hàng chọn nhãn đúng đề xuất (`suggested_category_code`) và ghi chú. Hệ thống **không sửa đè nhãn gốc** trong `scans` và **không tự cộng điểm** để tránh gian lận/nhiễu metric.
+2. **Admin kiểm duyệt (`PATCH /api/v1/admin/feedbacks/{id}/review`):** Tài khoản thuộc bảng `admins` xem ảnh, duyệt `approved` (chốt `verified_category_code`) hoặc `rejected` (ảnh mờ/spam), đồng thời ghi lịch sử vào `audit_logs`.
+3. **Export tập huấn luyện (`GET /api/v1/admin/dataset/export`):** Stream về file `.zip` gồm các mẫu `approved` chưa train, chia sẵn thư mục theo từng nhãn (`plastic/`, `paper/`, …) kèm `manifest.csv`.
+4. **Đánh dấu batch & phát hành model (`POST /api/v1/admin/dataset/mark-trained`, `POST /api/v1/admin/models`):** Trộn ảnh mới với tập dataset gốc để fine-tune lại MobileNetV3, đánh dấu `trained_model_version` để tránh xuất trùng và cập nhật phiên bản model mới qua `GET /api/v1/models/latest`.
 
 ---
 
 <a id="co-so-du-lieu"></a>
 ## 4. Đặc Tả Cơ Sở Dữ Liệu (`database/schema.sql`)
 
-Cơ sở dữ liệu `ecosnap` sử dụng bảng mã `utf8mb4_unicode_ci` với **10 bảng** và **2 SQL Trigger** tự động bảo toàn tính nhất quán điểm số:
+Cơ sở dữ liệu `ecosnap` sử dụng bảng mã `utf8mb4_unicode_ci` với **22 bảng** và **4 SQL Triggers** (chi tiết ERD & thiết kế từng bảng xem thêm tại [database/README.md](database/README.md)):
 
-| Bảng | Vai Trò & Thiết Kế Chính |
-| :--- | :--- |
-| **`users`** | Thông tin tài khoản, `password_hash` (`bcrypt`), `role` (`user`/`admin`), `total_points` có chỉ mục giảm dần phục vụ bảng xếp hạng. |
-| **`sessions`** | Quản lý phiên đăng nhập theo `token_hash` (SHA-256 của JWT) hỗ trợ thu hồi (`revoked`) khi đăng xuất. |
-| **`waste_categories`** | 8 nhóm rác chuẩn khớp nhãn TFLite (`plastic`, `paper`, `metal`, `glass`, `organic`, `battery`, `electronics`, `general`), phân nhóm `official_group` (`recyclable`/`food`/`other`), cờ `is_hazardous` và `disposal_guide`. |
-| **`scans`** | Lưu lịch sử quét (`confidence`, `image_path`, `points_earned`) hỗ trợ xóa mềm (`deleted_at`). |
-| **`daily_scan_limits`** | Theo dõi `scan_count` và `points_today` theo khóa chính `(user_id, scan_date)`. |
-| **`items`** | Danh mục vật phẩm mẫu hỗ trợ tìm kiếm toàn văn `FULLTEXT INDEX (name, keywords)`. |
-| **`collection_points` & `point_categories`** | Điểm thu gom tái chế với kiểu hình học `POINT SRID 4326` (`SPATIAL INDEX`) và trạng thái duyệt (`pending`/`approved`/`rejected`). |
-| **`badges` & `user_badges`** | Hệ thống 7 huy hiệu theo mốc `total_scans`, `total_points`, `streak_days`, `category_scans`. |
+| Nhóm Phân Hệ | Các Bảng Chính | Thiết Kế Nổi Bật |
+| :--- | :--- | :--- |
+| **Tài khoản & EER Inheritance** | `users`, `customers`, `partner_staffs`, `admins`, `sessions` | Kế thừa `1–1` từ `users` (`user`/`partner`/`admin`), hỗ trợ soft delete `users.deleted_at`; `customers` tách `total_points` (số dư tiêu dùng) và `lifetime_points` (xếp hạng/huy hiệu); lưu `sessions.token_hash` dạng `CHAR(64)`. |
+| **Quét Rác & Cộng Đồng** | `waste_categories`, `scans`, `daily_scan_limits`, `items`, `collection_points`, `point_categories`, `badges`, `user_badges` | 8 nhóm rác khớp `labels.txt`, `scans.model_version`, `collection_points` mặc định `pending`, `FULLTEXT` trên `items`, `SPATIAL SRID 4326`, `badges.condition_category_id`. |
+| **Đổi Cây & Sổ Cái Điểm** | `partners`, `plants`, `plant_items`, `redemptions`, `redemption_receipts`, `point_transactions` | `partners` có `SPATIAL INDEX`, `plant_items` theo `barcode`, QR check-in 28 ngày (quá hạn không hoàn điểm), hóa đơn snapshot, và sổ cái `point_transactions` truy vết mọi biến động điểm. |
+| **Quản Trị & Active Learning** | `audit_logs`, `scan_feedbacks`, `model_versions` | Hàng đợi duyệt dữ liệu báo sai (`pending`/`approved`/`rejected`), theo dõi batch đã train và ép tối đa 1 bản `model_versions` active. |
 
-- **SQL Triggers:** `trg_scan_insert` tự động cộng `points_earned` vào `users.total_points` và upsert `daily_scan_limits`; `trg_scan_soft_delete` tự động trừ điểm an toàn (`GREATEST(0, ...)`) khi bản ghi quét bị xóa mềm.
+- **4 SQL Triggers:**
+  - `trg_scan_insert` / `trg_scan_soft_delete`: tự động cộng/trừ `customers.total_points` + `lifetime_points`, cập nhật `daily_scan_limits`, ghi `point_transactions`, và chặn xóa scan nếu điểm đã bị tiêu (`INSUFFICIENT_POINTS_TO_REVERT_SCAN`).
+  - `trg_redemption_insert` / `trg_redemption_status_update`: tự trừ `total_points` khi tạo phiếu đổi cây và hoàn điểm khi hủy phiếu `pending` (phiếu `expired` sau 28 ngày **không hoàn điểm**), đồng thời ghi `point_transactions`.
 
 ---
 
 <a id="api-va-quy-tac"></a>
-## 5. Đặc Tả REST API & Quy Tắc Điểm Xanh
+## 5. Đặc Tả REST API & Quy Tắc Nghiệp Vụ
 
 ### 5.1. Danh Sách Endpoint (`/api/v1`)
 
-| Phương Thức | Đường Dẫn | Xác Thực | Mô Tả | Trạng Thái |
+| Nhóm | Method & Endpoint | Quyền | Mô Tả | Trạng Thái |
 | :--- | :--- | :---: | :--- | :---: |
-| `GET` | `/health` | Không | Kiểm tra trạng thái máy chủ (`{"status":"ok"}`) | Đã có |
-| `POST` | `/auth/register` | Không | Đăng ký tài khoản mới (`username`, `email`, `password`, `full_name`) | Đã có |
-| `POST` | `/auth/login` | Không | Đăng nhập, trả về JWT và thông tin người dùng | Đã có |
-| `POST` | `/auth/logout` | Bearer JWT | Thu hồi phiên đăng nhập hiện tại | Đã có |
-| `POST` | `/scans` | Bearer JWT | Upload ảnh (`image`), `category_code`, `confidence` và tính điểm xanh | Đã có |
-| `GET` / `PUT` | `/users/me` | Bearer JWT | Xem / cập nhật hồ sơ cá nhân | Kế hoạch (`P0`) |
-| `GET` | `/categories` | Không | Lấy danh sách nhóm rác và hướng dẫn xử lý | Kế hoạch (`P0`) |
-| `GET` / `DELETE` | `/scans`, `/scans/:id`, `/scans/stats` | Bearer JWT | Lịch sử quét phân trang, chi tiết, xóa mềm, thống kê | Kế hoạch (`P0–P2`) |
-| `GET` / `POST` | `/items`, `/collection-points`, `/leaderboard` | Tùy chọn | Tra cứu vật phẩm, bản đồ điểm thu gom, bảng xếp hạng | Kế hoạch (`P1–P2`) |
+| **System** | `GET /health` | Public | Kiểm tra trạng thái server (`{"status":"ok"}`) | Đã có |
+| **Auth** | `POST /auth/register`, `POST /auth/login` | Public | Đăng ký (`users` + `customers`) / đăng nhập | Đã có |
+| **Auth** | `POST /auth/logout` | Bearer JWT | Thu hồi phiên đăng nhập hiện tại | Đã có |
+| **Catalog** | `GET /categories` | Public | Lấy danh sách 8 nhóm rác và hướng dẫn xử lý | Đã có |
+| **Scans** | `POST /scans` | `user` (Customer) | Upload `image`, `category_code`, `confidence`, `model_version` | Đã có |
+| **Scans** | `GET /scans`, `GET /scans/{id}`, `DELETE /scans/{id}` | Bearer JWT | Lịch sử phân trang, chi tiết, xóa mềm hoàn điểm | Đã có |
+| **Feedback** | `POST /scans/{scanId}/feedback`, `GET /scans/feedbacks/me` | Bearer JWT | Báo nhận diện sai & theo dõi trạng thái duyệt | Đã có |
+| **Rewards** | `GET /rewards/plants`, `GET /rewards/partners`, `GET /rewards/points/history` | Bearer JWT | Danh mục cây tồn kho, đối tác gần nhất (`lat`, `lng`, `radius_km`), lịch sử biến động điểm | Đã có |
+| **Rewards** | `POST/GET /rewards/redemptions`, `GET .../redemptions/{id}`, `POST .../cancel` | Bearer JWT | Tạo QR đổi cây 28 ngày, theo dõi & hủy phiếu | Đã có |
+| **Partner** | `POST /partner/plants/items` | `partner (manager)` / `admin` | Nhập kho lô cây theo `barcode` | Đã có |
+| **Partner** | `GET/PATCH /partner/plants/items`, `GET /partner/redemptions/check` | `partner` (`manager`/`staff`) / `admin` | Xem kho cây, báo cây hỏng & kiểm tra QR tại quầy | Đã có |
+| **Partner** | `POST /partner/redemptions/verify` | `partner` (`manager`/`staff`) | Quét QR + `barcode` giao cây & xuất hóa đơn | Đã có |
+| **Partner** | `GET/POST /partner/staff`, `PATCH /partner/staff/{id}/status`, `PATCH /partner/profile`, `GET /partner/stats` | `partner (manager)` / `admin` | Quản lý nhân viên, giờ mở cửa & thống kê trạm | Đã có |
+| **Partner** | `GET /partner/receipts/{receiptNo}` | Chủ đơn / Partner / Admin | Xem hoặc in lại hóa đơn đổi cây | Đã có |
+| **Admin ML** | `GET /admin/feedbacks`, `PATCH /admin/feedbacks/{id}/review` | `admin` | Duyệt mẫu báo sai & ghi `audit_logs` | Đã có |
+| **Admin ML** | `GET /admin/dataset/export`, `POST /admin/dataset/mark-trained` | `admin` | Xuất `.zip` ImageFolder + `manifest.csv` & đánh dấu đã train | Đã có |
+| **Models** | `GET /models/latest` · `GET/POST /admin/models` | Public / `admin` | Lấy model active & phát hành `.tflite` mới | Đã có |
+| **Mở rộng** | `GET/PUT /users/me`, `GET /scans/stats`, `/items`, `/collection-points`, `/leaderboard` | Tùy chọn | Hồ sơ, thống kê, tra cứu vật phẩm, bản đồ thu gom, xếp hạng | Kế hoạch (`TODO`) |
 
-### 5.2. Quy Tắc Điểm Xanh (`backend/src/config/env.js`)
+### 5.2. Quy Tắc Nghiệp Vụ (`backend/src/main/resources/application.yml`)
 
 | Tham Số | Giá Trị Mặc Định | Ghi Chú |
 | :--- | :---: | :--- |
-| `minConfidence` | `0.7` | Chỉ cộng điểm khi độ tin cậy TFLite $\ge 0.7$ |
-| `pointsPerScan` | `10` | Số điểm cộng cho mỗi lần quét hợp lệ |
-| `dailyScanLimit` | `5` | Số lần quét được cộng điểm tối đa mỗi ngày |
-| `maxImageMb` | `5 MB` | Dung lượng tối đa của ảnh upload qua `Multer` |
+| `app.scan.min-confidence` | `0.7` | Chỉ cộng điểm khi độ tin cậy MobileNetV3 $\ge 0.7$ |
+| `app.scan.points-per-scan` | `10` | Số điểm cộng cho mỗi lần quét hợp lệ |
+| `app.scan.daily-scan-limit` | `5` | Số lần quét được cộng điểm tối đa mỗi ngày |
+| `app.scan.max-image-mb` | `5` (`5 MB`) | Dung lượng tối đa ảnh JPEG/PNG upload qua multipart |
+| `app.reward.qr-valid-days` | `28` | Thời hạn hiệu lực của mã QR đổi cây tại đối tác |
 
 ---
 
@@ -172,9 +201,10 @@ Cơ sở dữ liệu `ecosnap` sử dụng bảng mã `utf8mb4_unicode_ci` với
 
 | Tầng | Công Nghệ / Thư Viện | Phiên Bản |
 | :--- | :--- | :--- |
-| **Android App** | Android SDK (`minSdk 24`, `targetSdk 37`), Java 11, AGP, AppCompat, Material, ConstraintLayout | AGP `9.3.3`, Material `1.14.0` |
-| **Backend API** | Node.js, Express, `mysql2`, `jsonwebtoken`, `bcryptjs`, `multer`, `cors`, `dotenv` | Node `>= 18`, Express `^4.19.2` |
-| **Database** | MySQL (InnoDB, `FULLTEXT`, `SPATIAL SRID 4326`, Triggers) | MySQL `8.0+` |
+| **Android App** | Android SDK (`minSdk 24`, `targetSdk 37`), Kotlin (chuyển từ khung Java 11), `osmdroid`, `play-services-location`, Material | AGP `9.3.3`, `osmdroid 6.1.18`, Material `1.14.0` |
+| **On-Device AI** | **MobileNetV3** (`.tflite` + TFLite Metadata) + **MediaPipe Tasks Vision** (`ImageClassifier`) | TFLite / MediaPipe |
+| **Backend API** | **Kotlin**, **Spring Boot 4** (`spring-boot-starter-webmvc`, `jdbc` / `JdbcClient`, `security`, `validation`, Jackson 3 `jackson-module-kotlin`), **JJWT**, **MySQL Connector/J** | Kotlin `2.2.21`, Spring Boot `4.0.1`, JJWT `0.13.0`, Gradle `9.5.0` |
+| **Database** | MySQL (`InnoDB`, EER Inheritance, `FULLTEXT`, `SPATIAL SRID 4326`, Triggers, `CHECK`) | MySQL `8.0.16+` |
 
 ---
 
@@ -183,26 +213,36 @@ Cơ sở dữ liệu `ecosnap` sử dụng bảng mã `utf8mb4_unicode_ci` với
 
 ```text
 ecosnap/
-├── android-app/                  # Ứng dụng Android (Gradle Kotlin DSL, Java 11)
+├── android-app/                        # Ứng dụng Android (Gradle Kotlin DSL)
 │   ├── app/src/main/java/com/mobile/ecosnap/
 │   ├── app/build.gradle.kts
 │   └── gradle/libs.versions.toml
-├── backend/                      # REST API (Node.js + Express + MySQL)
-│   ├── src/
-│   │   ├── config/               # env.js (biến môi trường + quy tắc điểm), db.js (MySQL pool)
-│   │   ├── controllers/          # auth.controller.js, scan.controller.js
-│   │   ├── middleware/           # auth.js (JWT), upload.js (Multer), errorHandler.js
-│   │   ├── routes/               # index.js, auth.routes.js, scan.routes.js
-│   │   ├── services/             # auth.service.js, scan.service.js, storage.service.js
-│   │   ├── utils/                # asyncHandler.js, httpError.js
-│   │   ├── app.js                # Cấu hình Express, static /uploads, /api/v1
-│   │   └── server.js             # Entrypoint khởi động server
-│   ├── uploads/                  # Thư mục lưu ảnh quét (không commit)
-│   ├── .env.example              # Mẫu cấu hình biến môi trường
-│   └── package.json
+├── backend/                            # REST API (Kotlin + Spring Boot 4 + JdbcClient)
+│   ├── build.gradle.kts                # Cấu hình Gradle, Spring Boot 4 & Kotlin 2.2
+│   ├── src/main/kotlin/com/ecosnap/
+│   │   ├── EcoSnapApplication.kt
+│   │   ├── config/                     # AppProperties, SecurityConfig, WebMvcConfig (/uploads/**)
+│   │   ├── security/                   # JwtService, JwtAuthFilter, AuthenticatedUser
+│   │   ├── common/                     # ApiException, ErrorResponse, PageResponse, GlobalExceptionHandler
+│   │   ├── health/                     # GET /api/v1/health
+│   │   ├── auth/                       # Đăng ký, đăng nhập, đăng xuất (EER + sessions)
+│   │   ├── catalog/                    # Danh mục 8 nhóm rác
+│   │   ├── scan/                       # Quét rác, tính điểm, lịch sử & xóa mềm
+│   │   ├── reward/                     # Đổi cây, tìm đối tác (SPATIAL), quản lý QR 28 ngày
+│   │   ├── partner/                    # Kho cây barcode, xác thực QR & xuất hóa đơn
+│   │   ├── feedback/                   # Báo sai, duyệt nhãn (audit_logs) & export .zip ImageFolder
+│   │   ├── model/                      # Quản lý phiên bản model MobileNetV3 + MediaPipe
+│   │   └── storage/                    # LocalStorageService (/uploads/scans & /uploads/models)
+│   ├── src/main/resources/application.yml
+│   ├── src/test/kotlin/com/ecosnap/    # Unit test & @WebMvcTest
+│   ├── uploads/                        # Thư mục lưu ảnh quét & file .tflite (không commit)
+│   └── .env.example
 ├── database/
-│   ├── schema.sql                # Khởi tạo bảng, chỉ mục và triggers
-│   └── seed.sql                  # Dữ liệu mẫu (8 nhóm rác, admin, 7 huy hiệu)
+│   ├── schema.sql                      # 22 bảng (EER + Feedback + Models + Point Ledger) & 4 triggers
+│   ├── seed.sql                        # Dữ liệu mẫu (8 nhóm rác, admin, partner, cây, barcode, model v1)
+│   ├── migrations/
+│   │   └── 001_add_feedback_and_models.sql
+│   └── README.md                       # Đặc tả chi tiết thiết kế cơ sở dữ liệu & ERD
 └── README.md
 ```
 
@@ -213,9 +253,9 @@ ecosnap/
 
 ### 8.1. Yêu Cầu Môi Trường
 
-- **Node.js** `18+` & **npm**
-- **MySQL** `8.0+`
-- **Android Studio** (hỗ trợ JDK 11+ & Android SDK 37)
+- **JDK 21+** *(có thể dùng JBR đi kèm Android Studio)*
+- **MySQL 8.0+**
+- **Android Studio** *(hỗ trợ Android SDK 37)*
 
 ### 8.2. Khởi Tạo Cơ Sở Dữ Liệu
 
@@ -225,6 +265,8 @@ Từ thư mục gốc của repository:
 mysql -u root -p < database/schema.sql
 mysql -u root -p < database/seed.sql
 ```
+
+*(Nếu đã cài sẵn database 19 bảng EER trước đó, chạy thêm: `mysql -u root -p ecosnap < database/migrations/001_add_feedback_and_models.sql`.)*
 
 ### 8.3. Cấu Hình & Chạy Backend
 
@@ -244,19 +286,27 @@ DB_USER=root
 DB_PASSWORD=mat_khau_mysql_cua_ban
 DB_NAME=ecosnap
 
-JWT_SECRET=chuoi_bi_mat_ngau_nhien_dai
-JWT_EXPIRES_IN=7d
+# Tối thiểu 32 ký tự cho HS256
+JWT_SECRET=chuoi_bi_mat_ngau_nhien_toi_thieu_32_ky_tu
+JWT_EXPIRES_MS=604800000
 
 # Địa chỉ điện thoại/emulator có thể truy cập để hiển thị image_url
 PUBLIC_BASE_URL=http://localhost:3000
+UPLOAD_DIR=./uploads
 ```
 
-Cài đặt phụ thuộc và chạy server:
+Chạy server và bộ kiểm thử bằng Gradle Wrapper:
 
-```bash
-npm install
-npm run dev
+```powershell
+cd backend
+# Nếu chưa có JAVA_HOME trên PATH, có thể trỏ tới JBR của Android Studio:
+# $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+
+.\gradlew.bat test       # Chạy unit & controller test
+.\gradlew.bat bootRun    # Khởi động server tại cổng 3000
 ```
+
+*(Trên macOS/Linux dùng `./gradlew test` và `./gradlew bootRun`.)*
 
 Kiểm tra nhanh bằng `curl`:
 
