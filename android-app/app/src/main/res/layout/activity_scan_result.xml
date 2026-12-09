@@ -185,6 +185,17 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/sp_2" />
+
+                        <TextView
+                            android:id="@+id/tvConfidenceNotice"
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/sp_3"
+                            android:background="@drawable/bg_warning_box"
+                            android:padding="@dimen/sp_3"
+                            android:textColor="@color/eco_warning"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -227,11 +238,12 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView
+                    android:id="@+id/tvModelInfo"
                     style="@style/Eco.Text.Caption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/sp_3"
-                    android:text="Lưu ý: bản demo dùng AI giả lập (FakeClassifier). Có thể thay bằng mô hình TFLite thật – xem README." />
+                    android:text="Nhận diện trực tiếp trên thiết bị bằng MobileNetV3 + MediaPipe Tasks Vision." />
             </LinearLayout>
 
             <!-- Đã lưu -->

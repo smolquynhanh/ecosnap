@@ -27,6 +27,10 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        noCompress += "tflite"
+    }
+
     buildTypes {
         release {
             optimization {
@@ -114,6 +118,7 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+    implementation(libs.mediapipe.tasks.vision)
 
     implementation(libs.osmdroid.android)
     implementation(libs.play.services.location)

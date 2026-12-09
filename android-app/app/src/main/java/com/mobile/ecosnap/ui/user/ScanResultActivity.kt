@@ -23,9 +23,11 @@ import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.core.util.ImageHelper
 import com.mobile.ecosnap.databinding.ActivityScanResultBinding
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
 class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
@@ -79,6 +81,7 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
     }
 
     private suspend fun runClassificationWithLaser(bmp: Bitmap) {
+        binding.tvError.visible(false)
         binding.analyzing.visible(true)
         binding.result.visible(false)
         binding.scanLine.visible(true)
@@ -93,13 +96,29 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
             }
         }
 
-        container.ecoRepository.getCategories()
-        val pred = withContext(Dispatchers.Default) {
-            OnDeviceWasteClassifier.analyzeBitmap(bmp)
+        val predResult = runCatching {
+            coroutineScope {
+                val syncCategoriesJob = async {
+                    withTimeoutOrNull(1200L) {
+                        container.ecoRepository.getCategories()
+                    }
+                }
+                val classified = withContext(Dispatchers.Default) {
+                    OnDeviceWasteClassifier.analyzeBitmap(applicationContext, bmp)
+                }
+                syncCategoriesJob.await()
+                classified
+            }
         }
-        delay(1100L)
-        if (!isFinishing) {
+
+        if (isFinishing) return
+
+        predResult.onSuccess { pred ->
             renderPrediction(pred)
+        }.onFailure { err ->
+            scanLineAnimator?.cancel()
+            binding.scanLine.visible(false)
+            showError(err.message ?: "Không thể phân tích ảnh bằng mô hình AI trên thiết bị.")
         }
     }
 
@@ -113,10 +132,20 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
         binding.result.visible(true)
 
         binding.tvConfidence.text = String.format(Locale.US, "%.0f%%", pred.confidencePct)
-        binding.confidenceBar.setProgressCompat(pred.confidencePct.toInt(), true)
-        binding.tvAlternatives.text = "Khả năng khác: " + pred.alternatives.joinToString(" · ") { (code, pct) ->
-            "${WasteCatalog.of(code).name} ${String.format(Locale.US, "%.0f%%", pct)}"
+        binding.confidenceBar.setProgressCompat(pred.confidencePct.toInt().coerceIn(0, 100), true)
+        binding.tvAlternatives.text = if (pred.alternatives.isEmpty()) {
+            "Khả năng khác: Không có phương án gần kề đáng kể"
+        } else {
+            "Khả năng khác: " + pred.alternatives.joinToString(" · ") { (code, pct) ->
+                "${WasteCatalog.of(code).name} ${String.format(Locale.US, "%.0f%%", pct)}"
+            }
         }
+        binding.tvModelInfo.text = String.format(
+            Locale.US,
+            "Mô hình on-device: %s · MediaPipe (%d ms)",
+            pred.modelVersion,
+            pred.inferenceMs,
+        )
 
         binding.chipsClass.removeAllViews()
         WasteCatalog.all.forEach { w ->
@@ -149,18 +178,42 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
         binding.classIconWrap.backgroundTintList = ColorStateList.valueOf(
             Color.argb(36, Color.red(w.color), Color.green(w.color), Color.blue(w.color))
         )
-        val predCode = prediction?.categoryCode
+
+        val pred = prediction
+        val predCode = pred?.categoryCode
         val userCorrected = predCode != null && selectedCode != predCode
-        val effectivePoints = if (userCorrected) {
-            minOf(w.points, WasteCatalog.of(predCode).points)
-        } else {
-            w.points
-        }
-        binding.tvPoints.text = "+$effectivePoints"
+
         binding.tvGuidance.text = w.guidance
         binding.confidenceBar.setIndicatorColor(w.color)
         binding.tvConfidence.alpha = if (userCorrected) 0.45f else 1f
-        binding.btnPrimary.text = "Lưu & nhận +$effectivePoints điểm"
+
+        when {
+            userCorrected -> {
+                val effectivePoints = minOf(w.points, WasteCatalog.of(predCode).points)
+                binding.tvConfidenceNotice.visible(false)
+                binding.tvPoints.text = "+$effectivePoints"
+                binding.btnPrimary.text = "Lưu & nhận +$effectivePoints điểm"
+            }
+            pred != null && !pred.isRewardEligible -> {
+                binding.tvConfidenceNotice.text = if (pred.isLowConfidence) {
+                    String.format(
+                        Locale.US,
+                        "Độ tin cậy thấp (%.0f%%) — AI chưa chắc chắn. Hãy kiểm tra và chọn lại loại rác đúng bên dưới.",
+                        pred.confidencePct,
+                    )
+                } else {
+                    "Độ tin cậy dưới ngưỡng thưởng 85% — lượt này chỉ lưu lịch sử (+0 điểm), hoặc chọn lại loại rác nếu AI đoán sai."
+                }
+                binding.tvConfidenceNotice.visible(true)
+                binding.tvPoints.text = "+0"
+                binding.btnPrimary.text = "Lưu vào lịch sử (+0 điểm)"
+            }
+            else -> {
+                binding.tvConfidenceNotice.visible(false)
+                binding.tvPoints.text = "+${w.points}"
+                binding.btnPrimary.text = "Lưu & nhận +${w.points} điểm"
+            }
+        }
     }
 
     private fun saveClassifiedScan() {
@@ -189,10 +242,13 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                     binding.tvSavedPoints.text = "+${data.scan.pointsEarned} điểm"
                     binding.tvSavedTotal.text =
                         "Tổng Điểm Xanh: ${FormatUtil.points(data.totalPoints)} · Hôm nay ${data.scansToday}/${data.dailyLimit} lượt"
-                    binding.tvSavedMsg.text = if (data.dailyLimitReached && data.scan.pointsEarned == 0) {
-                        "Đã lưu lịch sử ${data.scan.category.name} (Đã đạt hạn mức lượt thưởng trong ngày)."
-                    } else {
-                        "Đã lưu vào lịch sử: ${data.scan.category.name}. Cảm ơn bạn đã phân loại rác đúng cách!"
+                    binding.tvSavedMsg.text = when {
+                        data.dailyLimitReached && data.scan.pointsEarned == 0 ->
+                            "Đã lưu lịch sử ${data.scan.category.name} (Đã đạt hạn mức lượt thưởng trong ngày)."
+                        data.scan.pointsEarned == 0 ->
+                            "Đã lưu lịch sử ${data.scan.category.name} (Độ tin cậy dưới ngưỡng thưởng 85%)."
+                        else ->
+                            "Đã lưu vào lịch sử: ${data.scan.category.name}. Cảm ơn bạn đã phân loại rác đúng cách!"
                     }
                     binding.btnPrimary.isEnabled = true
                     binding.btnPrimary.text = "Quét tiếp"

@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""
+Gom và ánh xạ các bộ dữ liệu rác công khai (Kaggle Garbage Classification 12-class,
+TrashNet 6-class, TACO, E-Waste...) về đúng 8 thư mục chuẩn của EcoSnap:
+  plastic, paper, metal, glass, organic, battery, electronics, general
+đồng thời chia sẵn tập `train/` và `val/` (mặc định 85% / 15%).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import random
+import shutil
+from pathlib import Path
+
+from attach_metadata import CANONICAL_CLASSES
+
+# Ánh xạ tên thư mục phổ biến của các dataset công khai sang 8 nhãn chuẩn EcoSnap
+FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
+    # 1. plastic
+    "plastic": "plastic",
+    "plastics": "plastic",
+    # 2. paper
+    "paper": "paper",
+    "cardboard": "paper",
+    "carton": "paper",
+    # 3. metal
+    "metal": "metal",
+    "cans": "metal",
+    "aluminum": "metal",
+    # 4. glass
+    "glass": "glass",
+    "brown-glass": "glass",
+    "green-glass": "glass",
+    "white-glass": "glass",
+    "brown_glass": "glass",
+    "green_glass": "glass",
+    "white_glass": "glass",
+    # 5. organic
+    "organic": "organic",
+    "biological": "organic",
+    "food": "organic",
+    "food_waste": "organic",
+    "compost": "organic",
+    # 6. battery
+    "battery": "battery",
+    "batteries": "battery",
+    "hazardous": "battery",
+    # 7. electronics
+    "electronics": "electronics",
+    "e-waste": "electronics",
+    "ewaste": "electronics",
+    "e_waste": "electronics",
+    "keyboard": "electronics",
+    "mouse": "electronics",
+    "mobile": "electronics",
+    "pcb": "electronics",
+    # 8. general (rác sinh hoạt khác / không tái chế)
+    "general": "general",
+    "trash": "general",
+    "other": "general",
+    "clothes": "general",
+    "shoes": "general",
+    "textile": "general",
+}
+
+IMAGE_EXTENSIONS: set[str] = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def collect_mapped_images(source_dirs: list[Path]) -> dict[str, list[Path]]:
+    buckets: dict[str, list[Path]] = {cls: [] for cls in CANONICAL_CLASSES}
+    seen_hashes: set[str] = set()
+    skipped_folders: set[str] = set()
+
+    for src_root in source_dirs:
+        if not src_root.exists():
+            raise FileNotFoundError(f"Không tìm thấy thư mục nguồn: {src_root}")
+        for path in sorted(src_root.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in IMAGE_EXTENSIONS:
+                continue
+            folder_key = path.parent.name.strip().lower()
+            target_cls = FOLDER_TO_ECOSNAP_CLASS.get(folder_key)
+            if target_cls is None:
+                skipped_folders.add(folder_key)
+                continue
+            file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+            if file_hash in seen_hashes:
+                continue
+            seen_hashes.add(file_hash)
+            buckets[target_cls].append(path)
+
+    if skipped_folders:
+        print(f"[LƯU Ý] Đã bỏ qua các thư mục chưa có quy tắc ánh xạ: {sorted(skipped_folders)}")
+    return buckets
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Chuẩn bị dữ liệu ImageFolder 8 lớp (train/val) cho EcoSnap MobileNetV3."
+    )
+    parser.add_argument(
+        "--sources",
+        type=Path,
+        nargs="+",
+        required=True,
+        help="Một hoặc nhiều thư mục dataset nguồn (VD: Kaggle Garbage 12 classes, TrashNet, E-Waste)",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("datasets/ecosnap_8cls"),
+        help="Thư mục đích chứa train/ và val/",
+    )
+    parser.add_argument("--val-ratio", type=float, default=0.15, help="Tỷ lệ tập validation (0..0.5)")
+    parser.add_argument(
+        "--max-per-class",
+        type=int,
+        default=0,
+        help="Giới hạn số ảnh tối đa mỗi lớp để cân bằng (0 = không giới hạn)",
+    )
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+
+    rng = random.Random(args.seed)
+    buckets = collect_mapped_images(args.sources)
+
+    for split in ("train", "val"):
+        for cls in CANONICAL_CLASSES:
+            (args.output_dir / split / cls).mkdir(parents=True, exist_ok=True)
+
+    print("\nThống kê phân bổ dữ liệu 8 lớp EcoSnap:")
+    print(f"{'Nhãn':<14} {'Tổng':>8} {'Train':>8} {'Val':>8}")
+    print("-" * 42)
+    for cls in CANONICAL_CLASSES:
+        items = list(buckets[cls])
+        rng.shuffle(items)
+        if args.max_per_class > 0:
+            items = items[: args.max_per_class]
+
+        n_val = max(1, int(len(items) * args.val_ratio)) if len(items) >= 5 else 0
+        val_items = items[:n_val]
+        train_items = items[n_val:]
+
+        for idx, src in enumerate(train_items):
+            dst = args.output_dir / "train" / cls / f"{cls}_{idx:05d}{src.suffix.lower()}"
+            shutil.copy2(src, dst)
+        for idx, src in enumerate(val_items):
+            dst = args.output_dir / "val" / cls / f"{cls}_val_{idx:05d}{src.suffix.lower()}"
+            shutil.copy2(src, dst)
+
+        print(f"{cls:<14} {len(items):>8} {len(train_items):>8} {len(val_items):>8}")
+        if len(train_items) == 0:
+            print(f"  [CẢNH BÁO] Lớp '{cls}' đang trống! Hãy bổ sung thêm ảnh cho lớp này trước khi train.")
+
+    print(f"\n[HOÀN TẤT] Dữ liệu đã sẵn sàng tại: {args.output_dir.resolve()}")
+
+
+if __name__ == "__main__":
+    main()
