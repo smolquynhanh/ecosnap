@@ -56,6 +56,13 @@ FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
     "mouse": "electronics",
     "mobile": "electronics",
     "pcb": "electronics",
+    "computer": "electronics",
+    "laptop": "electronics",
+    "player": "electronics",
+    "printer": "electronics",
+    "speaker": "electronics",
+    "television": "electronics",
+    "microwave": "electronics",
     # 8. general (rác sinh hoạt khác / không tái chế)
     "general": "general",
     "trash": "general",
