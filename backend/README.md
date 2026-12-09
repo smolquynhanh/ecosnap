@@ -39,7 +39,7 @@ backend/
    ```bash
    createdb -U postgres -E UTF8 ecosnap
    ```
-   *(Tùy chọn: chạy thêm `psql -U postgres -d ecosnap -f database/seed.sql` hoặc bật profile `dev` để nạp dữ liệu demo.)*
+   *(Tùy chọn: bật profile `dev` khi chạy backend để tự tạo 4 tài khoản & dữ liệu demo; xem chi tiết tại `../database.md`.)*
 3. Tạo file `.env` trong `backend/`:
    ```bash
    cp .env.example .env

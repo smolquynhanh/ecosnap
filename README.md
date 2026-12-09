@@ -54,7 +54,7 @@ Phân loại rác thải sinh hoạt tại nguồn là bước nền tảng đ�
 | **Đối Tác Bên Thứ 3 (`Partner`)** | Quản lý kho cây theo `barcode`, kiểm tra QR, quét QR + `barcode` giao cây atomic và xuất hóa đơn `HD-YYYYMMDD-XXXXXX` | Đã triển khai |
 | **Báo Sai & Active Learning (`Feedback` / `Models`)** | User báo nhận diện sai, Admin duyệt nhãn chuẩn + ghi `audit_logs`, export `.zip` ImageFolder + `manifest.csv`, quản lý `model_versions` | Đã triển khai |
 | **Bản Đồ Điểm Thu Gom (`Map`)** | Tìm điểm thu gom rác gần nhất (`GET /collection-points`), đề xuất điểm mới (`POST /collection-points`) và Admin duyệt (`PATCH /admin/collection-points/{id}/review`) | Đã triển khai |
-| **Cơ Sở Dữ Liệu (`PostgreSQL 16+`)** | **23 bảng** chuẩn 3NF + kế thừa EER + sổ cái điểm `point_transactions` + ràng buộc `CHECK`/khóa ngoại kép/Partial Index/`JSONB` + dữ liệu mẫu `seed.sql` | Đã triển khai |
+| **Cơ Sở Dữ Liệu (`PostgreSQL 16+`)** | **23 bảng** chuẩn 3NF + kế thừa EER + sổ cái điểm `point_transactions` + ràng buộc `CHECK`/khóa ngoại kép/Partial Index/`JSONB` + Flyway `V1`/`V2` | Đã triển khai |
 | **Ứng Dụng Android (`android-app`)** | Đã cấu hình khung Gradle (`osmdroid`, `play-services-location`); đang chuyển khung Java 11 sang **Kotlin + CameraX + MediaPipe (MobileNetV3)** | Đang phát triển |
 | **Mở Rộng Hồ Sơ & Cộng Đồng** | `GET/PUT /users/me`, `GET /scans/stats`, `GET /items`, `GET /leaderboard` | Kế hoạch (`TODO`) |
 
@@ -139,9 +139,9 @@ sequenceDiagram
 ---
 
 <a id="co-so-du-lieu"></a>
-## 4. Đặc Tả Cơ Sở Dữ Liệu (`database/schema.sql`)
+## 4. Đặc Tả Cơ Sở Dữ Liệu (`Flyway V1__init.sql & V2__seed_catalog.sql`)
 
-Cơ sở dữ liệu `ecosnap` chạy trên **PostgreSQL 16+** (`UTF8`, `TIMESTAMPTZ`, `BOOLEAN`, `JSONB`) với **23 bảng** (0 trigger nghiệp vụ, chỉ 1 utility trigger `set_updated_at()`; toàn bộ giao dịch điều phối qua `@Service` kết hợp chốt chặn toàn vẹn `CHECK`, Partial Unique Index & khóa ngoại kép; xem chi tiết tại [database/README.md](database/README.md)):
+Cơ sở dữ liệu `ecosnap` chạy trên **PostgreSQL 16+** (`UTF8`, `TIMESTAMPTZ`, `BOOLEAN`, `JSONB`) với **23 bảng** (0 trigger nghiệp vụ, chỉ 1 utility trigger `set_updated_at()`; toàn bộ giao dịch điều phối qua `@Service` kết hợp chốt chặn toàn vẹn `CHECK`, Partial Unique Index & khóa ngoại kép; xem chi tiết tại [database.md](database.md)):
 
 | Nhóm Phân Hệ | Các Bảng Chính | Thiết Kế Nổi Bật |
 | :--- | :--- | :--- |
@@ -228,14 +228,13 @@ ecosnap/
 │   │   ├── feedback/                   # Báo sai, duyệt nhãn (audit_logs) & export .zip ImageFolder
 │   │   ├── model/                      # Quản lý phiên bản model MobileNetV3 + MediaPipe
 │   │   └── storage/                    # LocalStorageService (/uploads/scans & /uploads/models)
-│   ├── src/main/resources/application.yml
-│   ├── src/test/kotlin/com/ecosnap/    # Unit test & @WebMvcTest
+│   ├── src/main/resources/
+│   │   ├── application.yml
+│   │   └── db/migration/               # Nguồn schema duy nhất (V1__init.sql, V2__seed_catalog.sql)
+│   ├── src/test/kotlin/com/ecosnap/    # Unit test, @WebMvcTest & Testcontainers PostgreSQL
 │   ├── uploads/                        # Thư mục lưu ảnh quét & file .tflite (không commit)
 │   └── .env.example
-├── database/
-│   ├── schema.sql                      # 22 bảng (EER + Point Ledger + Image Dedup + 0 triggers)
-│   ├── seed.sql                        # Dữ liệu mẫu (8 nhóm rác, vật phẩm, admin, đối tác, cây, barcode, model v1)
-│   └── README.md                       # Đặc tả chi tiết thiết kế cơ sở dữ liệu & quy tắc giao dịch
+├── database.md                         # Đặc tả chi tiết thiết kế cơ sở dữ liệu & quy tắc giao dịch
 └── README.md
 ```
 
@@ -252,12 +251,11 @@ ecosnap/
 
 ### 8.2. Khởi Tạo Cơ Sở Dữ Liệu
 
-Từ thư mục gốc của repository:
+Tạo database trống để Flyway tự động chạy `V1__init.sql` (23 bảng) và `V2__seed_catalog.sql` (danh mục lõi) khi khởi động backend:
 
 ```bash
 createdb -U postgres -E UTF8 ecosnap
-psql -U postgres -d ecosnap -f database/schema.sql
-psql -U postgres -d ecosnap -f database/seed.sql
+# (Tùy chọn trên máy dev/demo: chạy backend với `--spring.profiles.active=dev` để tự tạo tài khoản & dữ liệu demo)
 ```
 
 ### 8.3. Cấu Hình & Chạy Backend

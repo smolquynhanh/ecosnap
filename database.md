@@ -6,28 +6,39 @@ Toàn bộ logic nghiệp vụ (cộng/trừ điểm qua sổ cái `PointLedgerS
 
 ---
 
-## 1. Khởi Tạo Nhanh
+## 1. Nguồn Schema Duy Nhất & Khởi Tạo Nhanh
 
-Backend đã tích hợp **Flyway** (`backend/src/main/resources/db/migration/`):
+Nguồn schema duy nhất của dự án nằm trong **Flyway** tại `backend/src/main/resources/db/migration/`:
 - `V1__init.sql`: tự động tạo toàn bộ 23 bảng, extensions (`cube`, `earthdistance`, `pg_trgm`, `unaccent`), hàm `immutable_unaccent_lower`, indexes và constraints khi chạy server.
-- `V2__seed_catalog.sql`: tự động nạp danh mục tham chiếu tĩnh an toàn cho production (8 nhóm rác, huy hiệu, từ điển vật phẩm, model `mobilenetv3_v1.0.0`).
-- **Dữ liệu demo (chỉ dùng trên máy dev):** chạy backend với profile `dev` (`--spring.profiles.active=dev`, kích hoạt `app.demo-bootstrap=true` trong `application-dev.yml`) hoặc chạy thủ công `database/seed.sql`.
+- `V2__seed_catalog.sql`: tự động nạp danh mục tham chiếu tĩnh an toàn cho mọi môi trường (8 nhóm rác, huy hiệu, từ điển vật phẩm, model `mobilenetv3_v1.0.0`).
+- **Dữ liệu demo (chỉ dùng trên máy dev/demo):** chạy backend với profile `dev` (`--spring.profiles.active=dev`, kích hoạt `app.demo-bootstrap=true` trong `application-dev.yml` và `PlaceholderPasswordMigrator.kt`).
 
-### Khởi tạo database trống (để Flyway tự migrate khi chạy backend)
+### Cách 1 (Khuyến nghị): Tạo database trống để Flyway tự migrate khi chạy backend
 
 ```bash
 createdb -U postgres -E UTF8 ecosnap
 ```
 
-### Hoặc chạy SQL thủ công (`psql` / pgAdmin / DBeaver / Supabase / Neon)
+Sau đó khởi động backend:
+- **Chế độ chuẩn (không tạo tài khoản mẫu):** `./gradlew bootRun`
+- **Chế độ dev (tự tạo 4 tài khoản demo, trạm Vườn Xanh Sài Gòn, 8 loại cây + barcode, điểm thu gom mẫu):** `./gradlew bootRun --args="--spring.profiles.active=dev"`
+
+### Cách 2 (Tùy chọn): Chạy trực tiếp file migration qua `psql`
 
 ```bash
 createdb -U postgres -E UTF8 ecosnap
-psql -U postgres -d ecosnap -f database/schema.sql
-psql -U postgres -d ecosnap -f database/seed.sql
+psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V1__init.sql
+psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V2__seed_catalog.sql
 ```
 
-> **Lưu ý tài khoản mẫu trong `seed.sql`:** Các tài khoản `admin`, `partner_q1`, `staff_q1`, `partner_td`, `partner_bt` sử dụng chuỗi `password_hash` giữ chỗ để an toàn khi đưa lên Git. Trên máy dev, chạy với profile `dev` (`--spring.profiles.active=dev`) để tự khởi tạo mật khẩu mặc định (`EcoSnap@123`) cùng bộ tài khoản demo.
+### Tài khoản mẫu khi chạy profile `dev` (`DEMO_BOOTSTRAP=true`)
+
+| Vai trò | Username | Email | Mật khẩu |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `eco_admin` | `admin@ecosnap.local` | `EcoAdmin@2026` |
+| **Partner Manager** | `vuonxanh_mgr` | `shop@ecosnap.local` | `EcoShop@2026` |
+| **Partner Staff** | `vuonxanh_staff` | `staff@ecosnap.local` | `EcoStaff@2026` |
+| **Customer (User)** | `minhanh_eco` | `user@ecosnap.local` | `EcoUser@2026` |
 
 ---
 

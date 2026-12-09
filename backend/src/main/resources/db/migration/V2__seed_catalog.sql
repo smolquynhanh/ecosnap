@@ -1,7 +1,7 @@
 -- =====================================================================
 --  ECOSNAP – FLYWAY V2: DANH MỤC THAM CHIẾU LÕI (AN TOÀN CHO PRODUCTION)
 --  Chỉ chứa danh mục tĩnh (8 nhóm rác, huy hiệu, từ điển vật phẩm, model v1).
---  KHÔNG chứa tài khoản hay dữ liệu demo (dùng profile `dev` / `database/seed.sql`).
+--  KHÔNG chứa tài khoản hay dữ liệu demo (dùng profile `dev` với `DEMO_BOOTSTRAP=true`).
 -- =====================================================================
 
 -- 1. 8 nhóm rác chuẩn (khớp thứ tự nhãn TFLite MobileNetV3)
