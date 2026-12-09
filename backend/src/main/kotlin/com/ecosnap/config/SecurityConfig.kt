@@ -68,13 +68,27 @@ class SecurityConfig(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/auth/register",
+                        "/api/v1/auth/login",
+                        "/api/v1/auth/confirm",
+                        "/api/v1/auth/resend-code",
+                        "/api/v1/auth/forgot-password",
+                        "/api/v1/auth/reset-password",
+                    ).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/items/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/collection-points/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/models/latest").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/uploads/**", "/static/**").permitAll()
+                    .requestMatchers("/api/v1/scans/**").hasRole("USER")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/rewards/redemptions/by-code/**").authenticated()
+                    .requestMatchers("/api/v1/rewards/**").hasRole("USER")
                     .requestMatchers(HttpMethod.GET, "/api/v1/partner/receipts/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/api/v1/partner/redemptions/verify").hasRole("PARTNER")
                     .requestMatchers(HttpMethod.POST, "/api/v1/partner/plants/items").hasAnyRole("PARTNER_MANAGER", "ADMIN")
+                    .requestMatchers(HttpMethod.PUT, "/api/v1/partner/plants/**").hasAnyRole("PARTNER_MANAGER", "ADMIN")
                     .requestMatchers("/api/v1/partner/staff/**", "/api/v1/partner/profile", "/api/v1/partner/stats")
                         .hasAnyRole("PARTNER_MANAGER", "ADMIN")
                     .requestMatchers("/api/v1/partner/**").hasAnyRole("PARTNER", "ADMIN")

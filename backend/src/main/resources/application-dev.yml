@@ -1,0 +1,6 @@
+# Profile `dev` — dùng trên máy phát triển:
+#   .\gradlew.bat bootRun --args="--spring.profiles.active=dev"
+# Tự động tạo dữ liệu demo (4 tài khoản demo, trạm đối tác, cây, kho barcode, điểm thu gom mẫu).
+# TUYỆT ĐỐI không bật profile `dev` trên môi trường production.
+app:
+  demo-bootstrap: true

@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/swipe"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/sp_4"
+            android:paddingTop="@dimen/sp_4"
+            android:paddingBottom="@dimen/sp_5">
+
+            <!-- Lời chào (phụ) -->
+            <TextView
+                android:id="@+id/tvGreeting"
+                style="@style/Eco.Text.BodyMuted"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Chào bạn," />
+            <TextView
+                android:id="@+id/tvName"
+                style="@style/Eco.Text.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="EcoSnap" />
+
+            <!-- TRỌNG TÂM: Điểm Xanh + nút Quét -->
+            <LinearLayout
+                android:id="@+id/hero"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_4"
+                android:background="@drawable/bg_hero"
+                android:orientation="vertical"
+                android:padding="@dimen/sp_5">
+
+                <TextView
+                    style="@style/Eco.Text.Overline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ĐIỂM XANH CỦA BẠN"
+                    android:textColor="#C8E6C9" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="bottom">
+                    <TextView
+                        android:id="@+id/tvPoints"
+                        style="@style/Eco.Text.Display"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="—"
+                        android:textColor="@color/white"
+                        android:textSize="48sp" />
+                    <TextView
+                        style="@style/Eco.Text.Subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/sp_2"
+                        android:layout_marginBottom="8dp"
+                        android:text="điểm"
+                        android:textColor="#E8F5E9" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvScansToday"
+                    style="@style/Eco.Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_1"
+                    android:background="@drawable/bg_pill_white20"
+                    android:paddingHorizontal="@dimen/sp_3"
+                    android:paddingVertical="@dimen/sp_1"
+                    android:text="Hôm nay: 0/20 lượt quét"
+                    android:textColor="@color/white" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnScan"
+                    style="@style/Eco.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="80dp"
+                    android:layout_marginTop="@dimen/sp_5"
+                    android:backgroundTint="@color/white"
+                    android:contentDescription="Quét rác ngay bằng camera"
+                    android:text="Quét rác ngay"
+                    android:textColor="@color/eco_primary_dark"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="24dp"
+                    app:icon="@drawable/ic_photo_camera"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/sp_3"
+                    app:iconSize="32dp"
+                    app:iconTint="@color/eco_primary" />
+            </LinearLayout>
+
+            <!-- Tra cứu nhanh -->
+            <LinearLayout
+                android:id="@+id/searchBar"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="@dimen/sp_4"
+                android:background="@drawable/bg_search"
+                android:clickable="true"
+                android:contentDescription="Tra cứu nhanh loại rác"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/sp_4">
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_search"
+                    android:tint="@color/eco_text_muted" />
+                <TextView
+                    style="@style/Eco.Text.BodyMuted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/sp_3"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Tra cứu: hộp sữa giấy, pin AA, túi nilon…" />
+            </LinearLayout>
+
+            <!-- Lối tắt -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_4"
+                android:orientation="horizontal">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardPlants"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/sp_2"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/sp_4">
+                        <ImageView
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/plant_kim_tien" />
+                        <TextView
+                            style="@style/Eco.Text.Subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/sp_2"
+                            android:text="Đổi cây xanh" />
+                        <TextView
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Dùng điểm nhận cây thật" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardLeaderboard"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/sp_2"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/sp_4">
+                        <FrameLayout
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:background="@drawable/bg_circle_tint">
+                            <ImageView
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_emoji_events"
+                                android:tint="@color/eco_warning" />
+                        </FrameLayout>
+                        <TextView
+                            style="@style/Eco.Text.Subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/sp_2"
+                            android:text="Bảng xếp hạng" />
+                        <TextView
+                            android:id="@+id/tvRank"
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Xem thứ hạng tháng này" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <TextView
+                style="@style/Eco.Text.Subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_5"
+                android:text="6 nhóm rác &amp; điểm thưởng" />
+            <TextView
+                style="@style/Eco.Text.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Chạm để xem cách xử lý" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvClasses"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_2"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false"
+                android:orientation="horizontal" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

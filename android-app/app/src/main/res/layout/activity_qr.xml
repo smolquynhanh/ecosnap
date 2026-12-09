@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Eco.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationContentDescription="Quay lại"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="Mã đổi cây" />
+
+    <include
+        android:id="@+id/state"
+        layout="@layout/view_state" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/sp_4"
+            android:paddingBottom="@dimen/sp_5">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="@dimen/sp_5">
+                    <TextView
+                        android:id="@+id/tvStatus"
+                        style="@style/Eco.Text.Caption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_tint"
+                        android:paddingHorizontal="@dimen/sp_3"
+                        android:paddingVertical="@dimen/sp_1"
+                        android:textStyle="bold" />
+
+                    <!-- TRỌNG TÂM: QR lớn + đếm ngược -->
+                    <FrameLayout
+                        android:layout_width="280dp"
+                        android:layout_height="280dp"
+                        android:layout_marginTop="@dimen/sp_4">
+                        <ImageView
+                            android:id="@+id/ivQr"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Mã QR đổi cây" />
+                        <TextView
+                            android:id="@+id/tvOverlay"
+                            style="@style/Eco.Text.Title"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="#D9FFFFFF"
+                            android:gravity="center"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvCode"
+                        style="@style/Eco.Text.Title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/sp_3"
+                        android:fontFamily="monospace"
+                        android:letterSpacing="0.08"
+                        android:textIsSelectable="true" />
+
+                    <TextView
+                        android:id="@+id/tvCountdown"
+                        style="@style/Eco.Text.Display"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/sp_3"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/eco_primary_dark"
+                        android:textSize="28sp" />
+                    <TextView
+                        android:id="@+id/tvExpiry"
+                        style="@style/Eco.Text.Caption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_3">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:padding="@dimen/sp_4">
+                    <ImageView
+                        android:id="@+id/ivPlant"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="centerCrop" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/sp_3"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/tvPlant"
+                            style="@style/Eco.Text.Subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                        <TextView
+                            android:id="@+id/tvMeta"
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/tvNotice"
+                style="@style/Eco.Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_3"
+                android:background="@drawable/bg_warning_box"
+                android:padding="@dimen/sp_4"
+                android:textColor="#6D4C00" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

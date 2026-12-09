@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Bảng màu EcoSnap (đạt tương phản WCAG AA trên nền trắng) -->
+    <color name="eco_primary">#2E7D32</color>
+    <color name="eco_primary_dark">#1B5E20</color>
+    <color name="eco_primary_tint">#E8F5E9</color>
+    <color name="eco_primary_tint2">#C8E6C9</color>
+    <color name="eco_accent">#F9A825</color>
+    <color name="eco_bg">#F5F7F6</color>
+    <color name="eco_surface">#FFFFFF</color>
+    <color name="eco_text">#1C2420</color>
+    <color name="eco_text_muted">#5F6B66</color>
+    <color name="eco_divider">#E3E8E5</color>
+    <color name="eco_error">#C62828</color>
+    <color name="eco_error_tint">#FFEBEE</color>
+    <color name="eco_warning">#B26A00</color>
+    <color name="eco_warning_tint">#FFF4E0</color>
+    <color name="eco_info">#1565C0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="scrim">#99000000</color>
 </resources>

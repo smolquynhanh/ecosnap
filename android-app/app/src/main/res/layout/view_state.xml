@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trạng thái dùng chung: đang tải / trống / lỗi -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/stateRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/sp_6"
+    android:paddingVertical="@dimen/sp_6"
+    android:visibility="gone">
+
+    <ProgressBar
+        android:id="@+id/stateProgress"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:indeterminateTint="@color/eco_primary" />
+
+    <FrameLayout
+        android:id="@+id/stateIconWrap"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:background="@drawable/bg_circle_tint">
+        <ImageView
+            android:id="@+id/stateIcon"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_local_florist"
+            android:tint="@color/eco_primary" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/stateTitle"
+        style="@style/Eco.Text.Subtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/sp_4"
+        android:gravity="center"
+        android:text="Đang tải…" />
+
+    <TextView
+        android:id="@+id/stateMessage"
+        style="@style/Eco.Text.BodyMuted"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/sp_2"
+        android:gravity="center" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/stateAction"
+        style="@style/Eco.Button.Tonal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/sp_4"
+        android:text="@string/retry" />
+</LinearLayout>

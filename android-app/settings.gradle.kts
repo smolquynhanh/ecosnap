@@ -1,4 +1,4 @@
-`pluginManagement {
+pluginManagement {
     repositories {
         google {
             content {
@@ -19,6 +19,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

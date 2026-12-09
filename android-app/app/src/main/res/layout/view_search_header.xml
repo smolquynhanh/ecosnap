@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tilSearch"
+    style="@style/Eco.TextInput"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/sp_4"
+    android:layout_marginTop="@dimen/sp_2"
+    android:hint="Tìm theo tên hoặc email"
+    app:endIconMode="clear_text"
+    app:startIconDrawable="@drawable/ic_search">
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/etSearch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:textSize="@dimen/text_body" />
+</com.google.android.material.textfield.TextInputLayout>

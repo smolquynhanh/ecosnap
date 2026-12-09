@@ -1,3 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">EcoSnap</string>
+    <string name="tagline">Phân loại rác thông minh – tích Điểm Xanh</string>
+    <string name="notif_channel">Mã đổi cây</string>
+    <string name="retry">Thử lại</string>
 </resources>

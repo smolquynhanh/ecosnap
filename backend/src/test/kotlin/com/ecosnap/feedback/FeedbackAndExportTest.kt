@@ -2,6 +2,7 @@ package com.ecosnap.feedback
 
 import com.ecosnap.catalog.CategoryRepository
 import com.ecosnap.common.ApiException
+import com.ecosnap.model.ModelRepository
 import com.ecosnap.scan.ScanRepository
 import com.ecosnap.storage.StorageService
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,6 +24,7 @@ class FeedbackAndExportTest {
     private val feedbackRepository = mock(FeedbackRepository::class.java)
     private val scanRepository = mock(ScanRepository::class.java)
     private val categoryRepository = mock(CategoryRepository::class.java)
+    private val modelRepository = mock(ModelRepository::class.java)
     private val storageService = mock(StorageService::class.java)
     private val jsonMapper = JsonMapper.builder().build()
 
@@ -30,6 +32,7 @@ class FeedbackAndExportTest {
         feedbackRepository,
         scanRepository,
         categoryRepository,
+        modelRepository,
         storageService,
         jsonMapper,
     )
@@ -49,7 +52,6 @@ class FeedbackAndExportTest {
                 imagePath = "scans/s5.jpg",
                 pointsEarned = 0,
                 createdAt = LocalDateTime.now(),
-                totalPoints = null,
             )
         )
         `when`(categoryRepository.findIdAndNameByCode("paper"))
@@ -62,36 +64,46 @@ class FeedbackAndExportTest {
     }
 
     @Test
-    fun `reviewFeedback updates feedback and writes audit log when approved`() {
-        `when`(feedbackRepository.isAdminProfilePresent(1L)).thenReturn(true)
-        `when`(feedbackRepository.findById(11L)).thenReturn(
-            FeedbackRepository.FeedbackRow(
-                id = 11L,
-                scanId = 5L,
-                userId = 10L,
-                imagePath = "scans/s5.jpg",
-                confidence = 0.61,
-                modelVersion = "mobilenetv3_v1.0.0",
-                predictedCategoryId = 2L,
-                predictedCode = "paper",
-                predictedName = "Giấy / Carton",
-                suggestedCategoryId = 1L,
-                suggestedCode = "plastic",
-                suggestedName = "Nhựa tái chế",
-                verifiedCategoryId = null,
-                verifiedCode = null,
-                verifiedName = null,
-                note = "Chai nhựa bị bẹp",
-                reviewStatus = "pending",
-                trainedModelVersion = null,
-                reviewedAt = null,
-                createdAt = LocalDateTime.now(),
-            )
+    fun `reviewFeedback updates pending feedback and writes audit log when approved`() {
+        val pendingRow = FeedbackRepository.FeedbackRow(
+            id = 11L,
+            scanId = 5L,
+            userId = 10L,
+            imagePath = "scans/s5.jpg",
+            confidence = 0.61,
+            modelVersion = "mobilenetv3_v1.0.0",
+            predictedCategoryId = 2L,
+            predictedCode = "paper",
+            predictedName = "Giấy / Carton",
+            suggestedCategoryId = 1L,
+            suggestedCode = "plastic",
+            suggestedName = "Nhựa tái chế",
+            verifiedCategoryId = null,
+            verifiedCode = null,
+            verifiedName = null,
+            note = "Chai nhựa bị bẹp",
+            reviewStatus = "pending",
+            trainedModelVersion = null,
+            reviewedAt = null,
+            createdAt = LocalDateTime.now(),
         )
+        val approvedRow = pendingRow.copy(
+            verifiedCategoryId = 1L,
+            verifiedCode = "plastic",
+            verifiedName = "Nhựa tái chế",
+            reviewStatus = "approved",
+            reviewedAt = LocalDateTime.now(),
+        )
+
+        `when`(feedbackRepository.isAdminProfilePresent(1L)).thenReturn(true)
+        `when`(feedbackRepository.lockById(11L)).thenReturn(pendingRow)
         `when`(categoryRepository.findIdAndNameByCode("plastic"))
             .thenReturn(CategoryRepository.CategoryRef(1L, "plastic", "Nhựa tái chế"))
+        `when`(feedbackRepository.updateReview(11L, "approved", 1L, 1L)).thenReturn(1)
+        `when`(feedbackRepository.findById(11L)).thenReturn(approvedRow)
 
-        feedbackService.reviewFeedback(1L, 11L, ReviewFeedbackRequest(status = "approved"))
+        val result = feedbackService.reviewFeedback(1L, 11L, ReviewFeedbackRequest(status = "approved"))
+        assertEquals("approved", result.reviewStatus)
         verify(feedbackRepository).updateReview(11L, "approved", 1L, 1L)
         verify(feedbackRepository).insertAuditLog(
             1L,
@@ -107,6 +119,50 @@ class FeedbackAndExportTest {
                 )
             ),
         )
+    }
+
+    @Test
+    fun `reviewFeedback rejects re-reviewing already approved feedback`() {
+        val approvedRow = FeedbackRepository.FeedbackRow(
+            id = 11L,
+            scanId = 5L,
+            userId = 10L,
+            imagePath = "scans/s5.jpg",
+            confidence = 0.61,
+            modelVersion = "mobilenetv3_v1.0.0",
+            predictedCategoryId = 2L,
+            predictedCode = "paper",
+            predictedName = "Giấy / Carton",
+            suggestedCategoryId = 1L,
+            suggestedCode = "plastic",
+            suggestedName = "Nhựa tái chế",
+            verifiedCategoryId = 1L,
+            verifiedCode = "plastic",
+            verifiedName = "Nhựa tái chế",
+            note = null,
+            reviewStatus = "approved",
+            trainedModelVersion = "mobilenetv3_v2.0.0",
+            reviewedAt = LocalDateTime.now(),
+            createdAt = LocalDateTime.now(),
+        )
+        `when`(feedbackRepository.isAdminProfilePresent(1L)).thenReturn(true)
+        `when`(feedbackRepository.lockById(11L)).thenReturn(approvedRow)
+
+        val err = assertThrows(ApiException::class.java) {
+            feedbackService.reviewFeedback(1L, 11L, ReviewFeedbackRequest(status = "rejected"))
+        }
+        assertEquals("FEEDBACK_ALREADY_REVIEWED", err.code)
+    }
+
+    @Test
+    fun `markTrained reports samples skipped because they were already trained`() {
+        `when`(modelRepository.findIdByVersion("mobilenetv3_v2.0.0")).thenReturn(2L)
+        // 3 id gửi lên (1 id trùng) -> chỉ 1 mẫu chưa train được gắn phiên bản mới
+        `when`(feedbackRepository.markTrained(listOf(11L, 12L), 2L)).thenReturn(1)
+
+        val res = feedbackService.markTrained(MarkTrainedRequest(listOf(11L, 12L, 11L), "mobilenetv3_v2.0.0"))
+        assertEquals(1, res.updatedCount)
+        assertEquals(1, res.skippedCount)
     }
 
     @Test

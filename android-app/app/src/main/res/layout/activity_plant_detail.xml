@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/eco_primary_tint">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingBottom="96dp"
+        android:clipToPadding="false">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/ivPlant"
+                android:layout_width="match_parent"
+                android:layout_height="320dp"
+                android:contentDescription="Ảnh cây"
+                android:scaleType="centerCrop" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-28dp"
+                android:background="@drawable/bg_sheet"
+                android:minHeight="400dp"
+                android:orientation="vertical"
+                android:padding="@dimen/sp_5">
+                <TextView
+                    android:id="@+id/tvName"
+                    style="@style/Eco.Text.Title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="24sp" />
+                <TextView
+                    android:id="@+id/tvShop"
+                    style="@style/Eco.Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+
+                <!-- TRỌNG TÂM: giá điểm + tồn kho -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_4"
+                    android:gravity="center_vertical">
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            style="@style/Eco.Text.Overline"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="GIÁ ĐỔI" />
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="bottom">
+                            <TextView
+                                android:id="@+id/tvCost"
+                                style="@style/Eco.Text.DisplayLarge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/eco_primary_dark" />
+                            <TextView
+                                style="@style/Eco.Text.Subtitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/sp_1"
+                                android:layout_marginBottom="6dp"
+                                android:text="điểm"
+                                android:textColor="@color/eco_primary_dark" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/stockBox"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_info_box"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/sp_4"
+                        android:paddingVertical="@dimen/sp_2">
+                        <TextView
+                            android:id="@+id/tvStock"
+                            style="@style/Eco.Text.Title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                        <TextView
+                            android:id="@+id/tvStockLabel"
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="cây còn lại" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvMyPoints"
+                    style="@style/Eco.Text.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_3" />
+
+                <TextView
+                    style="@style/Eco.Text.Subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_5"
+                    android:text="Đặc điểm" />
+                <TextView
+                    android:id="@+id/tvCharacteristics"
+                    style="@style/Eco.Text.BodyMuted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_1" />
+                <TextView
+                    style="@style/Eco.Text.Subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_4"
+                    android:text="Lợi ích" />
+                <TextView
+                    android:id="@+id/tvBenefits"
+                    style="@style/Eco.Text.BodyMuted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_1" />
+                <TextView
+                    style="@style/Eco.Text.Subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_4"
+                    android:text="Cách chăm sóc" />
+                <TextView
+                    android:id="@+id/tvCare"
+                    style="@style/Eco.Text.BodyMuted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_1" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <include
+        android:id="@+id/state"
+        layout="@layout/view_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center" />
+
+    <ImageButton
+        android:id="@+id/btnBack"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_margin="@dimen/sp_3"
+        android:background="@drawable/bg_circle_white"
+        android:contentDescription="Quay lại"
+        android:elevation="2dp"
+        android:src="@drawable/ic_arrow_back"
+        app:tint="@color/eco_text" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/eco_surface"
+        android:elevation="12dp"
+        android:padding="@dimen/sp_4">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRedeem"
+            style="@style/Eco.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:text="Đổi cây"
+            android:textSize="18sp"
+            app:icon="@drawable/ic_local_florist"
+            app:iconGravity="textStart" />
+    </FrameLayout>
+</FrameLayout>

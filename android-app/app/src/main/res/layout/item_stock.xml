@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/sp_2">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:padding="@dimen/sp_3">
+        <ImageView
+            android:id="@+id/ivPlant"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/sp_3"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvName"
+                style="@style/Eco.Text.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvSub"
+                style="@style/Eco.Text.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <ImageButton
+            android:id="@+id/btnMinus"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Giảm tồn kho"
+            android:src="@drawable/ic_remove"
+            app:tint="@color/eco_primary" />
+        <TextView
+            android:id="@+id/tvStock"
+            style="@style/Eco.Text.Title"
+            android:layout_width="40dp"
+            android:layout_height="wrap_content"
+            android:gravity="center" />
+        <ImageButton
+            android:id="@+id/btnPlus"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Tăng tồn kho"
+            android:src="@drawable/ic_add"
+            app:tint="@color/eco_primary" />
+        <ImageButton
+            android:id="@+id/btnEdit"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Sửa thông tin cây"
+            android:src="@drawable/ic_edit"
+            app:tint="@color/eco_text_muted" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -3,16 +3,25 @@ package com.ecosnap.partner
 import com.ecosnap.auth.AuthRepository
 import com.ecosnap.common.ApiException
 import com.ecosnap.config.AppProperties
+import com.ecosnap.ledger.CustomerBalance
+import com.ecosnap.ledger.PointLedgerRepository
+import com.ecosnap.ledger.PointLedgerService
+import com.ecosnap.reward.ReservationRebalanceService
 import com.ecosnap.reward.RewardRepository
 import com.ecosnap.reward.RewardService
 import com.ecosnap.security.AuthenticatedUser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.SimpleTransactionStatus
 import java.time.LocalDateTime
 
 class PartnerAndRewardServiceTest {
@@ -20,15 +29,18 @@ class PartnerAndRewardServiceTest {
     private val rewardRepository = mock(RewardRepository::class.java)
     private val partnerRepository = mock(PartnerRepository::class.java)
     private val authRepository = mock(AuthRepository::class.java)
+    private val ledgerRepository = mock(PointLedgerRepository::class.java)
+    private val pointLedgerService = PointLedgerService(ledgerRepository)
     private val passwordEncoder = mock(PasswordEncoder::class.java)
-    private val rewardService = RewardService(rewardRepository, AppProperties())
-    private val partnerService = PartnerService(partnerRepository, authRepository, passwordEncoder)
+    private val properties = AppProperties()
+    private val rewardService = RewardService(rewardRepository, pointLedgerService, properties)
+    private val partnerService = PartnerService(partnerRepository, authRepository, passwordEncoder, properties)
 
     @Test
     fun `createRedemption rejects when customer has insufficient points`() {
-        `when`(rewardRepository.lockCustomer(10L)).thenReturn(RewardRepository.CustomerPoints(10L, 40))
-        `when`(rewardRepository.findPlantById(1L)).thenReturn(
-            RewardRepository.PlantRow(1L, "sen_da_nau", "Sen đá nâu mini", null, null, null, 50, true, 2L)
+        `when`(ledgerRepository.lockCustomerBalance(10L)).thenReturn(CustomerBalance(40, 100))
+        `when`(rewardRepository.lockPlantById(1L)).thenReturn(
+            RewardRepository.PlantRow(1L, "sen_da_nau", "Sen đá nâu mini", null, null, null, 50, true, 0L)
         )
 
         val err = assertThrows(ApiException::class.java) {
@@ -38,16 +50,179 @@ class PartnerAndRewardServiceTest {
     }
 
     @Test
-    fun `cancelRedemption marks expired in new tx and throws QR_EXPIRED when overdue`() {
+    fun `createRedemption rejects when pending reservations exhaust partner stock`() {
+        `when`(ledgerRepository.lockCustomerBalance(10L)).thenReturn(CustomerBalance(100, 200))
+        `when`(rewardRepository.lockPlantById(1L)).thenReturn(
+            RewardRepository.PlantRow(1L, "sen_da_nau", "Sen đá nâu mini", null, null, null, 50, true, 0L)
+        )
+        `when`(rewardRepository.countEffectiveGlobalStock(1L)).thenReturn(2L)
+        `when`(rewardRepository.findPartnerSummaryById(1L)).thenReturn(
+            RewardRepository.PartnerSummaryRow(1L, "ECO_GARDEN_Q1", "Eco Garden Q1", "123 Nguyễn Huệ", true)
+        )
+        `when`(rewardRepository.countEffectivePartnerStock(1L, 1L)).thenReturn(0L)
+
+        val err = assertThrows(ApiException::class.java) {
+            rewardService.createRedemption(10L, 1L, 1L)
+        }
+        assertEquals("OUT_OF_STOCK", err.code)
+    }
+
+    @Test
+    fun `cancelRedemption throws QR_EXPIRED with 30 days message without nested tx deadlock`() {
+        `when`(ledgerRepository.lockCustomerBalance(10L)).thenReturn(CustomerBalance(30, 100))
         `when`(rewardRepository.lockRedemptionForCancel(7L, 10L)).thenReturn(
-            RewardRepository.LockedRedemptionRow(7L, "pending", 50, isExpired = true)
+            RewardRepository.LockedRedemptionRow(7L, "pending", 50, isExpired = true, plantName = "Sen đá nâu mini")
         )
 
         val err = assertThrows(ApiException::class.java) {
             rewardService.cancelRedemption(10L, 7L)
         }
         assertEquals("QR_EXPIRED", err.code)
-        verify(rewardRepository).markExpiredInNewTx(7L)
+        assertTrue(err.message.contains("30 ngày"))
+    }
+
+    @Test
+    fun `verifyAndIssueReceipt locks item, marks redeemed and inserts receipt in service layer`() {
+        `when`(partnerRepository.isPartnerStaff(15L, 1L)).thenReturn(true)
+        `when`(partnerRepository.lockRedemptionByQr("ECO-ABC")).thenReturn(
+            PartnerRepository.LockedVerifyRedemptionRow(
+                id = 9L,
+                userId = 10L,
+                plantId = 1L,
+                partnerId = 1L,
+                pointsSpent = 50,
+                status = "pending",
+                isExpired = false,
+                todayYmd = "20261205",
+                customerName = "Minh",
+                plantName = "Sen đá nâu mini",
+            )
+        )
+        `when`(partnerRepository.findPartnerById(1L)).thenReturn(
+            PartnerRepository.PartnerRef(1L, "Eco Garden Q1", "123 Nguyễn Huệ", true)
+        )
+        `when`(partnerRepository.lockPlantItemByBarcode("ECO-SD-Q1-0001")).thenReturn(
+            PartnerRepository.LockedPlantItemRow(3L, 1L, 1L, "ECO-SD-Q1-0001", "available", "Sen đá nâu mini")
+        )
+        `when`(partnerRepository.markPlantItemRedeemed(3L)).thenReturn(1)
+        `when`(partnerRepository.markRedemptionRedeemed(9L, 1L, 3L, 15L)).thenReturn(1)
+
+        val expectedReceipt = ReceiptDto(
+            id = 1L,
+            receiptNo = "HD-20261205-000009",
+            redemptionId = 9L,
+            customerName = "Minh",
+            partnerName = "Eco Garden Q1",
+            partnerAddress = "123 Nguyễn Huệ",
+            plantName = "Sen đá nâu mini",
+            plantBarcode = "ECO-SD-Q1-0001",
+            pointsSpent = 50,
+            issuedAt = LocalDateTime.now(),
+            issuedByName = "Staff A",
+        )
+        `when`(partnerRepository.findReceiptByRedemptionId(9L, "Staff A")).thenReturn(expectedReceipt)
+
+        val res = partnerService.verifyAndIssueReceipt(1L, 15L, "Staff A", "ECO-ABC", "ECO-SD-Q1-0001")
+        assertEquals("redeemed", res.redemptionStatus)
+        assertEquals("HD-20261205-000009", res.receipt.receiptNo)
+        verify(partnerRepository).insertReceipt(
+            "HD-20261205-000009",
+            9L,
+            10L,
+            1L,
+            3L,
+            15L,
+            "Minh",
+            "Eco Garden Q1",
+            "123 Nguyễn Huệ",
+            "Sen đá nâu mini",
+            "ECO-SD-Q1-0001",
+            50,
+        )
+    }
+
+    private fun stubAnyStationRedemptionAtPartner1() {
+        `when`(partnerRepository.isPartnerStaff(15L, 1L)).thenReturn(true)
+        `when`(partnerRepository.lockRedemptionByQr("ECO-ANY")).thenReturn(
+            PartnerRepository.LockedVerifyRedemptionRow(
+                id = 21L,
+                userId = 10L,
+                plantId = 1L,
+                partnerId = null,
+                pointsSpent = 50,
+                status = "pending",
+                isExpired = false,
+                todayYmd = "20261208",
+                customerName = "Minh",
+                plantName = "Sen đá nâu mini",
+            )
+        )
+        `when`(partnerRepository.findPartnerById(1L)).thenReturn(
+            PartnerRepository.PartnerRef(1L, "Eco Garden Q1", "123 Nguyễn Huệ", true)
+        )
+        `when`(partnerRepository.lockPlantItemByBarcode("ECO-SD-Q1-0002")).thenReturn(
+            PartnerRepository.LockedPlantItemRow(4L, 1L, 1L, "ECO-SD-Q1-0002", "available", "Sen đá nâu mini")
+        )
+    }
+
+    @Test
+    fun `verifyAndIssueReceipt refuses any-station redemption when partner stock is fully reserved`() {
+        stubAnyStationRedemptionAtPartner1()
+        // Trạm còn 1 cây nhưng đã có 1 phiếu chọn đích danh trạm này
+        `when`(partnerRepository.countUnreservedStock(1L, 1L)).thenReturn(0L)
+
+        val err = assertThrows(ApiException::class.java) {
+            partnerService.verifyAndIssueReceipt(1L, 15L, "Staff A", "ECO-ANY", "ECO-SD-Q1-0002")
+        }
+        assertEquals("STOCK_RESERVED_AT_PARTNER", err.code)
+        verify(partnerRepository).lockPlant(1L)
+        verify(partnerRepository, never()).markPlantItemRedeemed(4L)
+    }
+
+    @Test
+    fun `verifyAndIssueReceipt lets any-station redemption take unreserved stock`() {
+        stubAnyStationRedemptionAtPartner1()
+        `when`(partnerRepository.countUnreservedStock(1L, 1L)).thenReturn(1L)
+        `when`(partnerRepository.markPlantItemRedeemed(4L)).thenReturn(1)
+        `when`(partnerRepository.markRedemptionRedeemed(21L, 1L, 4L, 15L)).thenReturn(1)
+        `when`(partnerRepository.findReceiptByRedemptionId(21L, "Staff A")).thenReturn(
+            ReceiptDto(2L, "HD-20261208-000021", 21L, "Minh", "Eco Garden Q1", "123 Nguyễn Huệ",
+                "Sen đá nâu mini", "ECO-SD-Q1-0002", 50, LocalDateTime.now(), "Staff A")
+        )
+
+        val res = partnerService.verifyAndIssueReceipt(1L, 15L, "Staff A", "ECO-ANY", "ECO-SD-Q1-0002")
+        assertEquals("redeemed", res.redemptionStatus)
+    }
+
+    @Test
+    fun `rebalance releases reservations at inactive station and refunds any-station overflow`() {
+        val txManager = mock(PlatformTransactionManager::class.java)
+        `when`(txManager.getTransaction(any())).thenReturn(SimpleTransactionStatus())
+        val rebalance = ReservationRebalanceService(rewardRepository, pointLedgerService, txManager)
+
+        // Phiếu #30 gắn trạm vừa tạm ngưng -> chuyển sang "trạm bất kỳ"
+        `when`(rewardRepository.findPendingAtInactivePartners())
+            .thenReturn(listOf(RewardRepository.AffectedRedemptionRow(30L, 10L, 50, "Sen đá")))
+        `when`(rewardRepository.findStationExcessReservations()).thenReturn(emptyList())
+        // Không còn cây dư ở trạm nào -> 1 phiếu "trạm bất kỳ" phải hủy + hoàn điểm
+        `when`(rewardRepository.findAnyStationOverflow())
+            .thenReturn(listOf(RewardRepository.AnyStationOverflowRow(plantId = 1L, overflow = 1)))
+        `when`(rewardRepository.findNewestAnyStationPending(1L, 1))
+            .thenReturn(listOf(RewardRepository.AffectedRedemptionRow(30L, 10L, 50, "Sen đá")))
+        `when`(rewardRepository.markCancelled(30L)).thenReturn(1)
+        `when`(ledgerRepository.lockCustomerBalance(10L)).thenReturn(CustomerBalance(5, 100))
+
+        val result = rebalance.rebalanceAll()
+
+        verify(rewardRepository).lockAllPlants()
+        verify(rewardRepository).releasePartnerReservations(listOf(30L))
+        verify(ledgerRepository).updateCustomerBalance(10L, 55, 100)
+        verify(ledgerRepository).insertTransaction(
+            10L, 50, 55, "redemption_refund", "redemptions", 30L,
+            "Hoàn điểm do hết cây tại các trạm đối tác: Sen đá", 0,
+        )
+        assertEquals(0, result.released)
+        assertEquals(1, result.cancelled)
     }
 
     @Test

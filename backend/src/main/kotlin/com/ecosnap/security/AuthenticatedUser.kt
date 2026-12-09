@@ -17,5 +17,8 @@ data class AuthenticatedUser(
         if (role == "partner" && !staffRole.isNullOrBlank()) {
             add(SimpleGrantedAuthority("ROLE_PARTNER_${staffRole.uppercase()}"))
         }
+        if (role == "admin" && !adminLevel.isNullOrBlank()) {
+            add(SimpleGrantedAuthority("ROLE_ADMIN_${adminLevel.uppercase()}"))
+        }
     }
 }

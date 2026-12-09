@@ -10,11 +10,15 @@ import org.springframework.web.multipart.MultipartFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.UUID
 
 interface StorageService {
-    fun saveScanImage(file: MultipartFile): String
+    fun prepareScanImage(file: MultipartFile): PreparedScanImage
+    fun savePreparedScanImage(prepared: PreparedScanImage): String
+    fun saveScanImage(file: MultipartFile): String = savePreparedScanImage(prepareScanImage(file))
+    fun saveAvatarImage(file: MultipartFile): String = savePreparedScanImage(prepareScanImage(file))
     fun saveModelFile(file: MultipartFile, version: String): StoredModelFile
     fun readBytes(relativeKey: String): ByteArray?
     fun deleteIfExists(relativeKey: String?)
@@ -38,6 +42,12 @@ interface StorageService {
         return true
     }
 
+    data class PreparedScanImage(
+        val bytes: ByteArray,
+        val extension: String,
+        val sha256: String,
+    )
+
     data class StoredModelFile(
         val relativeKey: String,
         val sha256: String,
@@ -53,7 +63,7 @@ class LocalStorageService(
         Paths.get(properties.uploadDir).toAbsolutePath().normalize()
     }
 
-    override fun saveScanImage(file: MultipartFile): String {
+    override fun prepareScanImage(file: MultipartFile): StorageService.PreparedScanImage {
         if (file.isEmpty) {
             throw ApiException(HttpStatus.BAD_REQUEST, "IMAGE_REQUIRED", "Thiếu file ảnh (field \"image\")")
         }
@@ -71,12 +81,30 @@ class LocalStorageService(
         val ext = resolveImageExtension(file.contentType, bytes)
             ?: throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILE_TYPE", "Chỉ chấp nhận ảnh JPEG hoặc PNG")
 
+        return StorageService.PreparedScanImage(
+            bytes = bytes,
+            extension = ext,
+            sha256 = sha256Hex(bytes),
+        )
+    }
+
+    override fun savePreparedScanImage(prepared: StorageService.PreparedScanImage): String {
         val scansDir = rootDir.resolve("scans").normalize()
         Files.createDirectories(scansDir)
 
-        val filename = "${UUID.randomUUID()}$ext"
-        Files.write(scansDir.resolve(filename), bytes)
+        val filename = "${UUID.randomUUID()}${prepared.extension}"
+        Files.write(scansDir.resolve(filename), prepared.bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
         return "scans/$filename"
+    }
+
+    override fun saveAvatarImage(file: MultipartFile): String {
+        val prepared = prepareScanImage(file)
+        val avatarsDir = rootDir.resolve("avatars").normalize()
+        Files.createDirectories(avatarsDir)
+
+        val filename = "${UUID.randomUUID()}${prepared.extension}"
+        Files.write(avatarsDir.resolve(filename), prepared.bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
+        return "avatars/$filename"
     }
 
     override fun saveModelFile(file: MultipartFile, version: String): StorageService.StoredModelFile {
@@ -88,13 +116,13 @@ class LocalStorageService(
             throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_MODEL_FILE", "Chỉ chấp nhận file định dạng .tflite")
         }
 
-        val safeVersion = version.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val safeVersion = version.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "model" }
         val modelsDir = rootDir.resolve("models").normalize()
         Files.createDirectories(modelsDir)
 
         val bytes = file.bytes
-        val filename = "$safeVersion.tflite"
-        Files.write(modelsDir.resolve(filename), bytes)
+        val filename = "${safeVersion}_${UUID.randomUUID()}.tflite"
+        Files.write(modelsDir.resolve(filename), bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
 
         return StorageService.StoredModelFile(
             relativeKey = "models/$filename",

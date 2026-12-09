@@ -22,6 +22,17 @@ class PartnerController(
     private val partnerService: PartnerService,
 ) {
 
+    @GetMapping("/receipts")
+    fun listReceipts(
+        @AuthenticationPrincipal user: AuthenticatedUser,
+        @RequestParam(name = "partner_id", required = false) requestedPartnerId: Long?,
+        @RequestParam(defaultValue = "1") page: Int,
+        @RequestParam(defaultValue = "20") limit: Int,
+    ): PageResponse<ReceiptDto> {
+        val partnerId = partnerService.resolvePartnerId(user, requestedPartnerId)
+        return partnerService.listStationReceipts(partnerId, page, limit)
+    }
+
     @GetMapping("/receipts/{receiptNo}")
     fun getReceipt(
         @AuthenticationPrincipal user: AuthenticatedUser,
@@ -32,6 +43,14 @@ class PartnerController(
             throw ApiException(HttpStatus.BAD_REQUEST, "RECEIPT_NO_REQUIRED", "Thiếu mã hóa đơn")
         }
         return partnerService.getReceipt(cleanNo, user)
+    }
+
+    @GetMapping("/plants")
+    fun listActivePlants(
+        @AuthenticationPrincipal user: AuthenticatedUser,
+    ): List<PartnerPlantOptionDto> {
+        partnerService.resolvePartnerId(user, null)
+        return partnerService.listActivePlants()
     }
 
     @GetMapping("/plants/items")
@@ -90,6 +109,19 @@ class PartnerController(
         val partnerId = partnerService.resolvePartnerId(user, request.partnerId)
         val status = request.status?.trim().orEmpty()
         return partnerService.updatePlantItemStatus(partnerId, id, status)
+    }
+
+    @GetMapping("/redemptions")
+    fun listRedemptions(
+        @AuthenticationPrincipal user: AuthenticatedUser,
+        @RequestParam(name = "partner_id", required = false) requestedPartnerId: Long?,
+        @RequestParam(required = false) status: String?,
+        @RequestParam(required = false) q: String?,
+        @RequestParam(defaultValue = "1") page: Int,
+        @RequestParam(defaultValue = "20") limit: Int,
+    ): PageResponse<PartnerRedemptionItemDto> {
+        val partnerId = partnerService.resolvePartnerId(user, requestedPartnerId)
+        return partnerService.listStationRedemptions(partnerId, status, q, page, limit)
     }
 
     @GetMapping("/redemptions/check")

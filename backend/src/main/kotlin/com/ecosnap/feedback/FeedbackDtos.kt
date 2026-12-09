@@ -37,6 +37,8 @@ data class MarkTrainedRequest(
 data class MarkTrainedResponse(
     val updatedCount: Int,
     val modelVersion: String,
+    /** Số id bị bỏ qua: không tồn tại, chưa approved hoặc đã gắn với một phiên bản model trước đó. */
+    val skippedCount: Int = 0,
 )
 
 data class CategoryLabelRef(

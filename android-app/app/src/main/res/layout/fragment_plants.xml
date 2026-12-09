@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/swipe"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="@dimen/sp_4"
+            android:paddingTop="@dimen/sp_4">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/Eco.Text.Title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Đổi cây xanh" />
+                <TextView
+                    android:id="@+id/tvShop"
+                    style="@style/Eco.Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Vườn Xanh Sài Gòn · TP. Thủ Đức" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/tvMyPoints"
+                style="@style/Eco.Text.Body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_tint"
+                android:drawablePadding="@dimen/sp_1"
+                android:paddingHorizontal="@dimen/sp_3"
+                android:paddingVertical="@dimen/sp_2"
+                android:textColor="@color/eco_primary_dark"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <include
+            android:id="@+id/state"
+            layout="@layout/view_state" />
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvPlants"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:padding="@dimen/sp_3" />
+    </LinearLayout>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
