@@ -190,24 +190,30 @@ def convert_to_tflite(
     quantization: str,
     representative_ds: tf.data.Dataset | None,
 ) -> bytes:
-    converter = tf.lite.TFLiteConverter.from_keras_model(model)
-    if quantization == "float16":
-        converter.optimizations = [tf.lite.Optimize.DEFAULT]
-        converter.target_spec.supported_types = [tf.float16]
-    elif quantization == "dynamic":
-        converter.optimizations = [tf.lite.Optimize.DEFAULT]
-    elif quantization == "int8":
-        if representative_ds is None:
-            raise ValueError("Chế độ int8 cần representative_ds để hiệu chuẩn.")
-        converter.optimizations = [tf.lite.Optimize.DEFAULT]
+    with tempfile.TemporaryDirectory() as saved_dir:
+        if hasattr(model, "export"):
+            model.export(saved_dir)
+            converter = tf.lite.TFLiteConverter.from_saved_model(saved_dir)
+        else:
+            converter = tf.lite.TFLiteConverter.from_keras_model(model)
 
-        def rep_data_gen():
-            for batch_imgs, _ in representative_ds.take(40):
-                for single in batch_imgs:
-                    yield [tf.expand_dims(single, axis=0)]
+        if quantization == "float16":
+            converter.optimizations = [tf.lite.Optimize.DEFAULT]
+            converter.target_spec.supported_types = [tf.float16]
+        elif quantization == "dynamic":
+            converter.optimizations = [tf.lite.Optimize.DEFAULT]
+        elif quantization == "int8":
+            if representative_ds is None:
+                raise ValueError("Chế độ int8 cần representative_ds để hiệu chuẩn.")
+            converter.optimizations = [tf.lite.Optimize.DEFAULT]
 
-        converter.representative_dataset = rep_data_gen
-    return converter.convert()
+            def rep_data_gen():
+                for batch_imgs, _ in representative_ds.take(40):
+                    for single in batch_imgs:
+                        yield [tf.expand_dims(single, axis=0)]
+
+            converter.representative_dataset = rep_data_gen
+        return converter.convert()
 
 
 def evaluate_and_save_metrics(
