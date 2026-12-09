@@ -1,34 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">EcoSnap</string>
-    <string name="map_search_hint">Tìm điểm thu gom hoặc nhập địa chỉ…</string>
-    <string name="map_filter_cd">Lọc điểm thu gom</string>
-    <string name="map_my_location_cd">Về vị trí của tôi</string>
-    <string name="map_back_cd">Quay lại</string>
-    <string name="map_clear_cd">Xóa tìm kiếm</string>
-    <string name="map_btn_details">Chi tiết</string>
-    <string name="map_btn_directions">Chỉ đường</string>
-    <string name="map_btn_go">Đường đi</string>
-    <string name="map_offline_banner">Đang hiển thị dữ liệu mẫu ngoại tuyến</string>
-    <string name="map_retry">Thử lại</string>
-    <string name="map_empty_title">Không tìm thấy điểm thu gom phù hợp</string>
-    <string name="map_empty_subtitle">Thử bỏ bớt bộ lọc hoặc mở rộng bán kính tìm kiếm.</string>
-    <string name="map_reset_filters">Đặt lại bộ lọc</string>
-    <string name="map_tab_overview">Tổng quan</string>
-    <string name="map_tab_waste_types">Rác tiếp nhận</string>
-    <string name="map_open_now">Đang mở cửa</string>
-    <string name="map_closed_now">Đã đóng cửa</string>
-    <string name="map_hazardous_badge">Nhận rác nguy hại</string>
-    <string name="map_eco_badge">Điểm thu gom EcoSnap</string>
-    <string name="map_copied_address">Đã sao chép địa chỉ</string>
-    <string name="map_open_gmaps_title">Mở Google Maps</string>
-    <string name="map_open_gmaps_message">Mở Google Maps để chỉ đường đến “%1$s”?</string>
-    <string name="map_cancel">Hủy</string>
-    <string name="map_open">Mở</string>
-    <string name="map_filter_title">Lọc điểm thu gom</string>
-    <string name="map_filter_categories">Loại rác tiếp nhận</string>
-    <string name="map_filter_radius">Khoảng cách tối đa</string>
-    <string name="map_filter_open_only">Chỉ hiển thị điểm đang mở cửa</string>
-    <string name="map_filter_apply">Áp dụng</string>
-    <string name="map_default_ref_label">TP. Thủ Đức, TP.HCM</string>
-    <string name="map_gps_ref_label">Vị trí hiện tại của bạn</string>
+    <string name="tagline">Phân loại rác thông minh – tích Điểm Xanh</string>
+    <string name="notif_channel">Mã đổi cây</string>
+    <string name="retry">Thử lại</string>
 </resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo EcoSnap (nền xanh) – sinh tự động bởi tools/brand.py (vẽ tay bằng hình học) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.55" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,14.91 V10.36 A6.36,6.36 0 0 1 10.36,4 H14.91" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.55" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M33.09,4 H37.64 A6.36,6.36 0 0 1 44,10.36 V14.91" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.55" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M44,33.09 V37.64 A6.36,6.36 0 0 1 37.64,44 H33.09" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.55" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M14.91,44 H10.36 A6.36,6.36 0 0 1 4,37.64 V33.09" />
+    <path android:strokeColor="#A5D6A7" android:strokeWidth="2.73" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M15.82,32.18 L12.64,35.36" />
+    <path android:fillColor="#A5D6A7" android:pathData="M15.36,32.64 C23.19,35.99 34,25.18 34,14 C22.82,14 12.01,24.81 15.36,32.64 Z" />
+    <path android:strokeColor="#2E7D32" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M18.09,29.91 L28.55,19.45" />
+</vector>

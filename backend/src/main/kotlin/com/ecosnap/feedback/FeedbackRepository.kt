@@ -1,7 +1,6 @@
 package com.ecosnap.feedback
 
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.time.LocalDateTime
@@ -46,13 +45,15 @@ class FeedbackRepository(
     )
 
     private val baseSelect = """
-        SELECT f.id, f.scan_id, f.user_id, s.image_path, s.confidence, s.model_version,
+        SELECT f.id, f.scan_id, f.user_id, s.image_path, s.confidence, mv.version AS model_version,
                f.predicted_category_id, pc.code AS predicted_code, pc.name AS predicted_name,
                f.suggested_category_id, sc.code AS suggested_code, sc.name AS suggested_name,
                f.verified_category_id, vc.code AS verified_code, vc.name AS verified_name,
-               f.note, f.review_status, f.trained_model_version, f.reviewed_at, f.created_at
+               f.note, f.review_status, tmv.version AS trained_model_version, f.reviewed_at, f.created_at
         FROM scan_feedbacks f
         JOIN scans s ON s.id = f.scan_id
+        LEFT JOIN model_versions mv  ON mv.id = s.model_version_id
+        LEFT JOIN model_versions tmv ON tmv.id = f.trained_model_version_id
         JOIN waste_categories pc ON pc.id = f.predicted_category_id
         JOIN waste_categories sc ON sc.id = f.suggested_category_id
         LEFT JOIN waste_categories vc ON vc.id = f.verified_category_id
@@ -64,12 +65,12 @@ class FeedbackRepository(
         predictedCategoryId: Long,
         suggestedCategoryId: Long,
         note: String?,
-    ): Long {
-        val keyHolder = GeneratedKeyHolder()
+    ): Long =
         jdbcClient.sql(
             """
             INSERT INTO scan_feedbacks (scan_id, user_id, predicted_category_id, suggested_category_id, note)
             VALUES (:scanId, :userId, :predictedCategoryId, :suggestedCategoryId, :note)
+            RETURNING id
             """.trimIndent()
         )
             .param("scanId", scanId)
@@ -77,12 +78,18 @@ class FeedbackRepository(
             .param("predictedCategoryId", predictedCategoryId)
             .param("suggestedCategoryId", suggestedCategoryId)
             .param("note", note)
-            .update(keyHolder)
-        return keyHolder.key!!.toLong()
-    }
+            .query(Long::class.java)
+            .single()
 
     fun findById(id: Long): FeedbackRow? =
         jdbcClient.sql("$baseSelect WHERE f.id = :id LIMIT 1")
+            .param("id", id)
+            .query { rs, _ -> mapFeedbackRow(rs) }
+            .optional()
+            .orElse(null)
+
+    fun lockById(id: Long): FeedbackRow? =
+        jdbcClient.sql("$baseSelect WHERE f.id = :id FOR UPDATE OF f")
             .param("id", id)
             .query { rs, _ -> mapFeedbackRow(rs) }
             .optional()
@@ -98,7 +105,7 @@ class FeedbackRepository(
         jdbcClient.sql(
             """
             $baseSelect
-            WHERE f.user_id = :userId AND s.deleted_at IS NULL
+            WHERE f.user_id = :userId
             ORDER BY f.created_at DESC
             LIMIT :limit OFFSET :offset
             """.trimIndent()
@@ -111,8 +118,9 @@ class FeedbackRepository(
 
     fun countAdmin(status: String?, onlyUntrained: Boolean): Long {
         val where = buildAdminFilter(status, onlyUntrained)
+        // Không lọc scans.deleted_at: khách xóa lần quét không rút lại mẫu báo sai (ảnh vẫn được giữ trên đĩa)
         var spec = jdbcClient.sql(
-            "SELECT COUNT(*) FROM scan_feedbacks f JOIN scans s ON s.id = f.scan_id WHERE s.deleted_at IS NULL$where"
+            "SELECT COUNT(*) FROM scan_feedbacks f WHERE 1 = 1$where"
         )
         if (status != null) spec = spec.param("status", status)
         return spec.query(Long::class.java).single()
@@ -123,7 +131,7 @@ class FeedbackRepository(
         var spec = jdbcClient.sql(
             """
             $baseSelect
-            WHERE s.deleted_at IS NULL$where
+            WHERE 1 = 1$where
             ORDER BY f.created_at DESC
             LIMIT :limit OFFSET :offset
             """.trimIndent()
@@ -150,7 +158,7 @@ class FeedbackRepository(
         jdbcClient.sql(
             """
             INSERT INTO audit_logs (admin_id, action, target_table, target_id, detail)
-            VALUES (:adminId, :action, :targetTable, :targetId, :detail)
+            VALUES (:adminId, :action, :targetTable, :targetId, CAST(:detail AS jsonb))
             """.trimIndent()
         )
             .param("adminId", adminId)
@@ -174,7 +182,7 @@ class FeedbackRepository(
                 verified_category_id = :verifiedCategoryId,
                 reviewed_by = :reviewedBy,
                 reviewed_at = NOW()
-            WHERE id = :id
+            WHERE id = :id AND review_status = 'pending'
             """.trimIndent()
         )
             .param("reviewStatus", reviewStatus)
@@ -184,19 +192,19 @@ class FeedbackRepository(
             .update()
 
     fun findApprovedForExport(onlyUntrained: Boolean, limit: Int): List<ExportSample> {
-        val untrainedClause = if (onlyUntrained) " AND f.trained_model_version IS NULL" else ""
+        val untrainedClause = if (onlyUntrained) " AND f.trained_model_version_id IS NULL" else ""
         return jdbcClient.sql(
             """
             SELECT f.id AS feedback_id, s.id AS scan_id, s.image_path,
                    pc.code AS predicted_code, sc.code AS suggested_code, vc.code AS verified_code,
-                   s.confidence, s.model_version, s.created_at
+                   s.confidence, mv.version AS model_version, s.created_at
             FROM scan_feedbacks f
             JOIN scans s ON s.id = f.scan_id
+            LEFT JOIN model_versions mv ON mv.id = s.model_version_id
             JOIN waste_categories pc ON pc.id = f.predicted_category_id
             JOIN waste_categories sc ON sc.id = f.suggested_category_id
             JOIN waste_categories vc ON vc.id = f.verified_category_id
             WHERE f.review_status = 'approved'
-              AND s.deleted_at IS NULL
               AND s.image_path IS NOT NULL$untrainedClause
             ORDER BY f.id ASC
             LIMIT :limit
@@ -219,22 +227,23 @@ class FeedbackRepository(
             .list()
     }
 
-    fun markTrained(feedbackIds: List<Long>, modelVersion: String): Int =
+    fun markTrained(feedbackIds: List<Long>, modelVersionId: Long): Int =
         jdbcClient.sql(
             """
             UPDATE scan_feedbacks
-            SET trained_model_version = :modelVersion
+            SET trained_model_version_id = :modelVersionId
             WHERE review_status = 'approved'
+              AND trained_model_version_id IS NULL
               AND id IN (:ids)
             """.trimIndent()
         )
-            .param("modelVersion", modelVersion)
+            .param("modelVersionId", modelVersionId)
             .param("ids", feedbackIds)
             .update()
 
     private fun buildAdminFilter(status: String?, onlyUntrained: Boolean): String = buildString {
         if (status != null) append(" AND f.review_status = :status")
-        if (onlyUntrained) append(" AND f.trained_model_version IS NULL")
+        if (onlyUntrained) append(" AND f.trained_model_version_id IS NULL")
     }
 
     private fun mapFeedbackRow(rs: ResultSet): FeedbackRow {

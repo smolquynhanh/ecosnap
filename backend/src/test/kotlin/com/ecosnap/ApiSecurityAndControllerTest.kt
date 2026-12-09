@@ -1,9 +1,12 @@
 package com.ecosnap
 
+import com.ecosnap.admin.AdminManagementController
+import com.ecosnap.admin.AdminManagementService
 import com.ecosnap.auth.AuthController
 import com.ecosnap.auth.AuthService
 import com.ecosnap.catalog.CategoryController
 import com.ecosnap.catalog.CategoryRepository
+import com.ecosnap.catalog.ItemLookupController
 import com.ecosnap.config.SecurityConfig
 import com.ecosnap.feedback.AdminFeedbackController
 import com.ecosnap.feedback.CategoryLabelRef
@@ -13,6 +16,7 @@ import com.ecosnap.feedback.FeedbackController
 import com.ecosnap.feedback.FeedbackService
 import com.ecosnap.feedback.ScanFeedbackDto
 import com.ecosnap.health.HealthController
+import com.ecosnap.map.AdminCollectionPointController
 import com.ecosnap.map.CollectionPointController
 import com.ecosnap.map.CollectionPointDto
 import com.ecosnap.map.CollectionPointService
@@ -60,6 +64,7 @@ import java.time.LocalDateTime
         HealthController::class,
         AuthController::class,
         CategoryController::class,
+        ItemLookupController::class,
         ScanController::class,
         RewardController::class,
         PartnerController::class,
@@ -68,6 +73,8 @@ import java.time.LocalDateTime
         ModelController::class,
         AdminModelController::class,
         CollectionPointController::class,
+        AdminCollectionPointController::class,
+        AdminManagementController::class,
     ]
 )
 @Import(SecurityConfig::class, JwtAuthFilter::class)
@@ -108,6 +115,9 @@ class ApiSecurityAndControllerTest {
 
     @MockitoBean
     private lateinit var collectionPointService: CollectionPointService
+
+    @MockitoBean
+    private lateinit var adminManagementService: AdminManagementService
 
     private fun authAs(
         role: String,
@@ -258,6 +268,7 @@ class ApiSecurityAndControllerTest {
                 confidence = 0.92,
                 modelVersion = "mobilenetv3_v1.0.0",
                 imageFile = image,
+                confirmed = true,
             )
         ).willReturn(expected)
 
@@ -372,5 +383,25 @@ class ApiSecurityAndControllerTest {
                 .content("""{"name":"Điểm mới","latitude":10.85,"longitude":106.75}""")
         )
             .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `unsupported HTTP method returns 405 instead of 500`() {
+        mockMvc.perform(
+            post("/api/v1/health")
+                .with(authentication(authAs("user")))
+        )
+            .andExpect(status().isMethodNotAllowed)
+            .andExpect(jsonPath("$.error.code").value("METHOD_NOT_ALLOWED"))
+    }
+
+    @Test
+    fun `scans endpoint forbids partner account with 403`() {
+        mockMvc.perform(
+            get("/api/v1/scans")
+                .with(authentication(authAs("partner", partnerId = 1L, staffRole = "staff")))
+        )
+            .andExpect(status().isForbidden)
+            .andExpect(jsonPath("$.error.code").value("FORBIDDEN"))
     }
 }

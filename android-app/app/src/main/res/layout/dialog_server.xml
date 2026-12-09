@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/sp_5"
+    android:paddingTop="@dimen/sp_2">
+
+    <TextView
+        style="@style/Eco.Text.BodyMuted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="• Máy ảo (emulator): http://10.0.2.2:3000/\n• Điện thoại thật: http://IP-LAN-của-máy-tính:3000/ (cùng Wi-Fi). IP được in ra khi chạy server." />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilUrl"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/sp_3"
+        android:hint="Địa chỉ server">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textUri"
+            android:textSize="@dimen/text_body" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/tvStatus"
+        style="@style/Eco.Text.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/sp_2" />
+</LinearLayout>

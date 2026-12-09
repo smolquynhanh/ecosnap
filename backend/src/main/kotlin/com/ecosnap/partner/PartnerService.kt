@@ -3,6 +3,9 @@ package com.ecosnap.partner
 import com.ecosnap.auth.AuthRepository
 import com.ecosnap.common.ApiException
 import com.ecosnap.common.PageResponse
+import com.ecosnap.config.AppProperties
+import com.ecosnap.mail.RedemptionEmailService
+import com.ecosnap.reward.ReservationRebalanceService
 import com.ecosnap.security.AuthenticatedUser
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
@@ -17,6 +20,9 @@ class PartnerService(
     private val partnerRepository: PartnerRepository,
     private val authRepository: AuthRepository,
     private val passwordEncoder: PasswordEncoder,
+    private val properties: AppProperties,
+    private val emailService: RedemptionEmailService? = null,
+    private val reservationRebalanceService: ReservationRebalanceService? = null,
 ) {
 
     fun resolvePartnerId(requester: AuthenticatedUser, requestedPartnerId: Long?): Long =
@@ -40,6 +46,11 @@ class PartnerService(
         return partnerId
     }
 
+    @Transactional(readOnly = true)
+    fun listActivePlants(): List<PartnerPlantOptionDto> =
+        partnerRepository.listActivePlants()
+
+    @Transactional(readOnly = true)
     fun listPlantItems(
         partnerId: Long,
         status: String?,
@@ -104,27 +115,30 @@ class PartnerService(
         }
 
         partnerRepository.updateItemStatus(itemId, status)
+        if (status == "damaged") {
+            // Cây hỏng có thể khiến phiếu đã giữ chỗ tại trạm không còn cây để nhận
+            reservationRebalanceService?.rebalanceAfterCommit()
+        }
         return UpdatePlantItemStatusResponse(id = itemId, status = status)
     }
 
+    @Transactional(readOnly = true)
     fun checkQrToken(partnerId: Long, qrToken: String): QrCheckResponse {
-        val rd = partnerRepository.findRedemptionByQrForCheck(qrToken)
+        val normalizedToken = qrToken.trim().uppercase()
+        val rd = partnerRepository.findRedemptionByQrForCheck(normalizedToken)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
 
-        val effectiveStatus = if (rd.status == "pending" && rd.isExpired) {
-            partnerRepository.markExpiredInNewTx(rd.id)
-            "expired"
-        } else {
-            rd.status
-        }
-
+        val effectiveStatus = if (rd.status == "pending" && rd.isExpired) "expired" else rd.status
         val wrongPartner = rd.partnerId != null && rd.partnerId != partnerId
-        val isValid = effectiveStatus == "pending" && !wrongPartner
+        val noUnreservedStock = effectiveStatus == "pending" && rd.partnerId == null &&
+            partnerRepository.countUnreservedStock(partnerId, rd.plantId) <= 0L
+        val isValid = effectiveStatus == "pending" && !wrongPartner && !noUnreservedStock
         val reason = when {
             effectiveStatus == "redeemed" -> "Mã QR đã được sử dụng và hết hiệu lực"
-            effectiveStatus == "expired" -> "Mã QR đã quá hạn 28 ngày"
+            effectiveStatus == "expired" -> "Mã QR đã quá hạn ${properties.reward.qrValidDays} ngày và mất hiệu lực"
             effectiveStatus == "cancelled" -> "Phiếu đổi thưởng đã bị hủy"
             wrongPartner -> "Phiếu này chỉ áp dụng tại \"${rd.preferredPartnerName}\""
+            noUnreservedStock -> "Toàn bộ \"${rd.plantName}\" tại trạm đã được giữ cho khách đặt trước, khách vui lòng tới trạm khác còn cây"
             else -> null
         }
 
@@ -150,6 +164,14 @@ class PartnerService(
         qrToken: String,
         barcode: String,
     ): VerifyRedemptionResponse {
+        // Khóa phiếu (FOR UPDATE OF r) và loại cây (FOR UPDATE) TRƯỚC khi kiểm tra trạng thái & tồn kho.
+        // Ở mức cô lập READ COMMITTED của PostgreSQL, mỗi câu đọc sau khi giữ khóa sẽ thấy dữ liệu đã commit
+        // mới nhất và tuần tự hóa các yêu cầu giao cây / đổi cây đồng thời cho cùng loại cây.
+        val normalizedToken = qrToken.trim().uppercase()
+        val rd = partnerRepository.lockRedemptionByQr(normalizedToken)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
+        partnerRepository.lockPlant(rd.plantId)
+
         if (!partnerRepository.isPartnerStaff(staffUserId, partnerId)) {
             throw ApiException(
                 HttpStatus.FORBIDDEN,
@@ -158,20 +180,17 @@ class PartnerService(
             )
         }
 
-        val rd = partnerRepository.lockRedemptionByQr(qrToken)
-            ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
-
         when {
             rd.status == "redeemed" ->
                 throw ApiException(HttpStatus.CONFLICT, "QR_ALREADY_USED", "Mã QR check-in đã được sử dụng và hết hiệu lực")
             rd.status == "cancelled" ->
                 throw ApiException(HttpStatus.BAD_REQUEST, "QR_CANCELLED", "Phiếu đổi thưởng này đã bị hủy")
-            rd.status == "expired" || (rd.status == "pending" && rd.isExpired) -> {
-                if (rd.status == "pending") {
-                    partnerRepository.markExpiredInNewTx(rd.id)
-                }
-                throw ApiException(HttpStatus.BAD_REQUEST, "QR_EXPIRED", "Mã QR check-in đã hết hiệu lực (quá 28 ngày)")
-            }
+            rd.status == "expired" || (rd.status == "pending" && rd.isExpired) ->
+                throw ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "QR_EXPIRED",
+                    "Mã QR check-in đã hết hiệu lực (quá ${properties.reward.qrValidDays} ngày)",
+                )
             rd.partnerId != null && rd.partnerId != partnerId ->
                 throw ApiException(HttpStatus.FORBIDDEN, "WRONG_PARTNER", "Phiếu đổi thưởng này thuộc địa điểm đối tác khác")
         }
@@ -199,11 +218,26 @@ class PartnerService(
                 )
         }
 
-        partnerRepository.markPlantItemRedeemed(item.id)
-        partnerRepository.markRedemptionRedeemed(rd.id, partnerId, item.id, staffUserId)
+        // Phiếu "trạm bất kỳ" chỉ được lấy cây chưa bị giữ cho phiếu đã chọn trạm này,
+        // nếu không khách đặt trước tại trạm sẽ đến nơi mà hết cây.
+        if (rd.partnerId == null && partnerRepository.countUnreservedStock(partnerId, rd.plantId) <= 0L) {
+            throw ApiException(
+                HttpStatus.CONFLICT,
+                "STOCK_RESERVED_AT_PARTNER",
+                "Toàn bộ \"${rd.plantName}\" tại trạm này đã được giữ cho khách đặt trước. Vui lòng hướng dẫn khách tới trạm khác còn cây.",
+            )
+        }
 
-        val receiptNo = "HD-${rd.todayYmd}-${rd.id.toString().padStart(6, '0')}"
-        val receiptId = partnerRepository.insertReceipt(
+        // Thực thi tường minh trong cùng @Transactional (thay cho SQL Trigger cũ)
+        if (partnerRepository.markPlantItemRedeemed(item.id) == 0) {
+            throw ApiException(HttpStatus.CONFLICT, "BARCODE_ALREADY_REDEEMED", "Cây \"$barcode\" vừa được giao ở giao dịch khác")
+        }
+        if (partnerRepository.markRedemptionRedeemed(rd.id, partnerId, item.id, staffUserId) == 0) {
+            throw ApiException(HttpStatus.CONFLICT, "QR_ALREADY_USED", "Phiếu QR này vừa được xử lý ở giao dịch khác")
+        }
+
+        val receiptNo = "HD-${rd.todayYmd}-%06d".format(rd.id)
+        partnerRepository.insertReceipt(
             receiptNo = receiptNo,
             redemptionId = rd.id,
             userId = rd.userId,
@@ -218,7 +252,7 @@ class PartnerService(
             pointsSpent = rd.pointsSpent,
         )
 
-        val receipt = partnerRepository.findReceiptById(receiptId, staffName)
+        val receipt = partnerRepository.findReceiptByRedemptionId(rd.id, staffName)
             ?: throw ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Không tải được hóa đơn vừa tạo")
 
         return VerifyRedemptionResponse(
@@ -228,6 +262,7 @@ class PartnerService(
         )
     }
 
+    @Transactional(readOnly = true)
     fun getReceipt(receiptNo: String, requester: AuthenticatedUser): ReceiptDto {
         val lookup = partnerRepository.findReceiptByNo(receiptNo)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "RECEIPT_NOT_FOUND", "Không tìm thấy hóa đơn")
@@ -243,6 +278,7 @@ class PartnerService(
         return lookup.dto
     }
 
+    @Transactional(readOnly = true)
     fun listStaff(partnerId: Long): List<PartnerStaffDto> {
         partnerRepository.findPartnerById(partnerId)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "PARTNER_NOT_FOUND", "Địa điểm đối tác không tồn tại")
@@ -255,7 +291,7 @@ class PartnerService(
         partnerId: Long,
         request: CreatePartnerStaffRequest,
     ): PartnerStaffDto {
-        partnerRepository.findActivePartner(partnerId)
+        val partner = partnerRepository.findActivePartner(partnerId)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "PARTNER_NOT_FOUND", "Địa điểm đối tác không tồn tại")
 
         val targetRole = request.staffRole?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: "staff"
@@ -270,7 +306,7 @@ class PartnerService(
             )
         }
 
-        val username = request.username.trim()
+        val username = request.username.trim().lowercase()
         val email = request.email.trim().lowercase()
         val fullName = request.fullName?.trim()?.takeIf { it.isNotEmpty() }
         val staffCode = request.staffCode?.trim()?.takeIf { it.isNotEmpty() }
@@ -289,6 +325,15 @@ class PartnerService(
         } catch (_: DuplicateKeyException) {
             throw ApiException(HttpStatus.CONFLICT, "DUPLICATE_STAFF", "Tên đăng nhập, email hoặc mã nhân viên đã tồn tại")
         }
+
+        emailService?.sendIssuedAccountEmail(
+            email = email,
+            fullName = fullName,
+            roleLabel = if (targetRole == "manager") "Quản lý trạm (Partner Manager)" else "Nhân viên quầy (Partner Staff)",
+            username = username,
+            rawPassword = request.password,
+            stationName = partner.name,
+        )
 
         return partnerRepository.findStaffInPartner(userId, partnerId)
             ?: throw ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Không tải được tài khoản nhân viên vừa tạo")
@@ -336,10 +381,44 @@ class PartnerService(
             ?: throw ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Không tải được thông tin trạm")
     }
 
+    @Transactional(readOnly = true)
     fun getPartnerStats(partnerId: Long): PartnerStatsDto {
         val partner = partnerRepository.findPartnerById(partnerId)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "PARTNER_NOT_FOUND", "Địa điểm đối tác không tồn tại")
         return partnerRepository.findPartnerStats(partnerId, partner.name)
+    }
+
+    @Transactional(readOnly = true)
+    fun listStationRedemptions(
+        partnerId: Long,
+        status: String?,
+        q: String?,
+        page: Int,
+        limit: Int,
+    ): PageResponse<PartnerRedemptionItemDto> {
+        val cleanStatus = status?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanStatus != null && cleanStatus !in setOf("pending", "redeemed", "expired", "cancelled")) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "status không hợp lệ")
+        }
+        val cleanQ = q?.trim()?.takeIf { it.isNotEmpty() }
+        val safePage = page.coerceAtLeast(1)
+        val safeLimit = limit.coerceIn(1, 100)
+        val offset = (safePage - 1) * safeLimit
+
+        val total = partnerRepository.countPartnerRedemptions(partnerId, cleanStatus, cleanQ)
+        val rows = partnerRepository.listPartnerRedemptions(partnerId, cleanStatus, cleanQ, safeLimit, offset)
+        return PageResponse(safePage, safeLimit, total, rows)
+    }
+
+    @Transactional(readOnly = true)
+    fun listStationReceipts(partnerId: Long, page: Int, limit: Int): PageResponse<ReceiptDto> {
+        val safePage = page.coerceAtLeast(1)
+        val safeLimit = limit.coerceIn(1, 100)
+        val offset = (safePage - 1) * safeLimit
+
+        val total = partnerRepository.countPartnerReceipts(partnerId)
+        val rows = partnerRepository.listPartnerReceipts(partnerId, safeLimit, offset)
+        return PageResponse(safePage, safeLimit, total, rows)
     }
 
     private fun parseLocalTime(raw: String, fieldName: String): LocalTime {

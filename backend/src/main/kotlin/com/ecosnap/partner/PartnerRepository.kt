@@ -1,10 +1,7 @@
 package com.ecosnap.partner
 
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Propagation
-import org.springframework.transaction.annotation.Transactional
 import java.sql.Time
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -114,15 +111,32 @@ class PartnerRepository(
         }.list()
     }
 
+    fun listActivePlants(): List<PartnerPlantOptionDto> =
+        jdbcClient.sql(
+            """
+            SELECT id, code, name, points_required
+            FROM plants
+            WHERE is_active = TRUE
+            ORDER BY points_required ASC, id ASC
+            """.trimIndent()
+        ).query { rs, _ ->
+            PartnerPlantOptionDto(
+                id = rs.getLong("id"),
+                code = rs.getString("code"),
+                name = rs.getString("name"),
+                pointsRequired = rs.getInt("points_required"),
+            )
+        }.list()
+
     fun findActivePlant(plantId: Long): PlantRef? =
-        jdbcClient.sql("SELECT id, name FROM plants WHERE id = :id AND is_active = 1 LIMIT 1")
+        jdbcClient.sql("SELECT id, name FROM plants WHERE id = :id AND is_active = TRUE LIMIT 1")
             .param("id", plantId)
             .query { rs, _ -> PlantRef(rs.getLong("id"), rs.getString("name")) }
             .optional()
             .orElse(null)
 
     fun findActivePartner(partnerId: Long): PartnerRef? =
-        jdbcClient.sql("SELECT id, name, address, is_active FROM partners WHERE id = :id AND is_active = 1 LIMIT 1")
+        jdbcClient.sql("SELECT id, name, address, is_active FROM partners WHERE id = :id AND is_active = TRUE LIMIT 1")
             .param("id", partnerId)
             .query { rs, _ ->
                 PartnerRef(
@@ -149,23 +163,22 @@ class PartnerRepository(
             .optional()
             .orElse(null)
 
-    fun insertPlantItem(plantId: Long, partnerId: Long, barcode: String): Long {
-        val keyHolder = GeneratedKeyHolder()
+    fun insertPlantItem(plantId: Long, partnerId: Long, barcode: String): Long =
         jdbcClient.sql(
             """
             INSERT INTO plant_items (plant_id, partner_id, barcode, status)
             VALUES (:plantId, :partnerId, :barcode, 'available')
+            RETURNING id
             """.trimIndent()
         )
             .param("plantId", plantId)
             .param("partnerId", partnerId)
             .param("barcode", barcode)
-            .update(keyHolder)
-        return keyHolder.key!!.toLong()
-    }
+            .query(Long::class.java)
+            .single()
 
     fun findItemStatus(itemId: Long, partnerId: Long): PlantItemStatusRow? =
-        jdbcClient.sql("SELECT id, status FROM plant_items WHERE id = :id AND partner_id = :partnerId LIMIT 1")
+        jdbcClient.sql("SELECT id, status FROM plant_items WHERE id = :id AND partner_id = :partnerId FOR UPDATE")
             .param("id", itemId)
             .param("partnerId", partnerId)
             .query { rs, _ -> PlantItemStatusRow(rs.getLong("id"), rs.getString("status")) }
@@ -231,14 +244,14 @@ class PartnerRepository(
             """
             SELECT r.id, r.user_id, r.plant_id, r.partner_id, r.points_spent, r.status,
                    (r.expires_at <= NOW()) AS is_expired,
-                   DATE_FORMAT(NOW(), '%Y%m%d') AS today_ymd,
+                   TO_CHAR(NOW(), 'YYYYMMDD') AS today_ymd,
                    COALESCE(u.full_name, u.username) AS customer_name,
                    pl.name AS plant_name
             FROM redemptions r
             JOIN users u   ON u.id = r.user_id
             JOIN plants pl ON pl.id = r.plant_id
             WHERE r.qr_token = :qrToken
-            FOR UPDATE
+            FOR UPDATE OF r
             """.trimIndent()
         )
             .param("qrToken", qrToken)
@@ -259,13 +272,6 @@ class PartnerRepository(
             .optional()
             .orElse(null)
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    fun markExpiredInNewTx(redemptionId: Long) {
-        jdbcClient.sql("UPDATE redemptions SET status = 'expired' WHERE id = :id AND status = 'pending'")
-            .param("id", redemptionId)
-            .update()
-    }
-
     fun lockPlantItemByBarcode(barcode: String): LockedPlantItemRow? =
         jdbcClient.sql(
             """
@@ -273,7 +279,7 @@ class PartnerRepository(
             FROM plant_items pi
             JOIN plants pl ON pl.id = pi.plant_id
             WHERE pi.barcode = :barcode
-            FOR UPDATE
+            FOR UPDATE OF pi
             """.trimIndent()
         )
             .param("barcode", barcode)
@@ -290,19 +296,46 @@ class PartnerRepository(
             .optional()
             .orElse(null)
 
-    fun markPlantItemRedeemed(itemId: Long) {
-        jdbcClient.sql("UPDATE plant_items SET status = 'redeemed', redeemed_at = NOW() WHERE id = :id")
-            .param("id", itemId)
-            .update()
+    /** Khóa dòng plants: cùng khóa với createRedemption để tuần tự hóa việc giữ chỗ và giao cây của một loại cây. */
+    fun lockPlant(plantId: Long) {
+        jdbcClient.sql("SELECT id FROM plants WHERE id = :id FOR UPDATE")
+            .param("id", plantId)
+            .query(Long::class.java)
+            .optional()
     }
 
-    fun markRedemptionRedeemed(redemptionId: Long, partnerId: Long, itemId: Long, staffUserId: Long) {
+    /**
+     * Số cây tại trạm CHƯA bị giữ cho phiếu gắn cứng trạm này
+     * (cây 'available' trừ phiếu 'pending' còn hạn có partner_id = trạm). Có thể âm khi cây bị báo hỏng.
+     */
+    fun countUnreservedStock(partnerId: Long, plantId: Long): Long =
         jdbcClient.sql(
+            """
+            SELECT
+              (SELECT COUNT(*) FROM plant_items
+               WHERE partner_id = :partnerId AND plant_id = :plantId AND status = 'available')
+              -
+              (SELECT COUNT(*) FROM redemptions
+               WHERE partner_id = :partnerId AND plant_id = :plantId AND status = 'pending' AND expires_at > NOW())
+            """.trimIndent()
+        )
+            .param("partnerId", partnerId)
+            .param("plantId", plantId)
+            .query(Long::class.java)
+            .single()
+
+    fun markPlantItemRedeemed(itemId: Long): Int =
+        jdbcClient.sql("UPDATE plant_items SET status = 'redeemed', redeemed_at = NOW() WHERE id = :id AND status = 'available'")
+            .param("id", itemId)
+            .update()
+
+    fun markRedemptionRedeemed(redemptionId: Long, partnerId: Long, itemId: Long, staffUserId: Long): Int {
+        val updated = jdbcClient.sql(
             """
             UPDATE redemptions
             SET status = 'redeemed', partner_id = :partnerId, plant_item_id = :itemId,
                 verified_by = :staffUserId, redeemed_at = NOW()
-            WHERE id = :id
+            WHERE id = :id AND status = 'pending' AND expires_at > NOW()
             """.trimIndent()
         )
             .param("partnerId", partnerId)
@@ -310,6 +343,21 @@ class PartnerRepository(
             .param("staffUserId", staffUserId)
             .param("id", redemptionId)
             .update()
+
+        if (updated > 0) {
+            jdbcClient.sql(
+                """
+                UPDATE email_codes ec
+                SET used = TRUE,
+                    code = 'USED',
+                    subject = REPLACE(ec.subject, r.qr_token, 'ECO-****-****'),
+                    body = REPLACE(ec.body, r.qr_token, 'ECO-****-****')
+                FROM redemptions r
+                WHERE r.id = :id AND ec.purpose = 'redemption' AND ec.code = r.qr_token AND ec.used = FALSE
+                """.trimIndent()
+            ).param("id", redemptionId).update()
+        }
+        return updated
     }
 
     fun insertReceipt(
@@ -325,8 +373,7 @@ class PartnerRepository(
         plantName: String,
         plantBarcode: String,
         pointsSpent: Int,
-    ): Long {
-        val keyHolder = GeneratedKeyHolder()
+    ): Long =
         jdbcClient.sql(
             """
             INSERT INTO redemption_receipts
@@ -335,6 +382,7 @@ class PartnerRepository(
             VALUES
               (:receiptNo, :redemptionId, :userId, :partnerId, :plantItemId, :issuedBy,
                :customerName, :partnerName, :partnerAddress, :plantName, :plantBarcode, :pointsSpent)
+            RETURNING id
             """.trimIndent()
         )
             .param("receiptNo", receiptNo)
@@ -349,21 +397,20 @@ class PartnerRepository(
             .param("plantName", plantName)
             .param("plantBarcode", plantBarcode)
             .param("pointsSpent", pointsSpent)
-            .update(keyHolder)
-        return keyHolder.key!!.toLong()
-    }
+            .query(Long::class.java)
+            .single()
 
-    fun findReceiptById(receiptId: Long, staffName: String): ReceiptDto? =
+    fun findReceiptByRedemptionId(redemptionId: Long, staffName: String): ReceiptDto? =
         jdbcClient.sql(
             """
             SELECT id, receipt_no, redemption_id, customer_name, partner_name, partner_address,
                    plant_name, plant_barcode, points_spent, issued_at
             FROM redemption_receipts
-            WHERE id = :id
+            WHERE redemption_id = :redemptionId
             LIMIT 1
             """.trimIndent()
         )
-            .param("id", receiptId)
+            .param("redemptionId", redemptionId)
             .query { rs, _ ->
                 ReceiptDto(
                     id = rs.getLong("id"),
@@ -426,7 +473,7 @@ class PartnerRepository(
             FROM partner_staffs ps
             JOIN users u ON u.id = ps.user_id
             WHERE ps.partner_id = :partnerId AND u.deleted_at IS NULL
-            ORDER BY FIELD(ps.staff_role, 'manager', 'staff'), u.created_at ASC
+            ORDER BY CASE ps.staff_role WHEN 'manager' THEN 1 WHEN 'staff' THEN 2 ELSE 3 END, u.created_at ASC
             """.trimIndent()
         )
             .param("partnerId", partnerId)
@@ -488,7 +535,7 @@ class PartnerRepository(
 
     fun updateUserActiveStatus(userId: Long, isActive: Boolean) {
         jdbcClient.sql("UPDATE users SET is_active = :isActive WHERE id = :userId AND deleted_at IS NULL")
-            .param("isActive", if (isActive) 1 else 0)
+            .param("isActive", isActive)
             .param("userId", userId)
             .update()
     }
@@ -585,9 +632,129 @@ class PartnerRepository(
         )
     }
 
+    fun countPartnerRedemptions(partnerId: Long, status: String?, q: String?): Long {
+        val where = buildRedemptionFilters(status, q)
+        var spec = jdbcClient.sql(
+            """
+            SELECT COUNT(*)
+            FROM redemptions r
+            JOIN users u ON u.id = r.user_id
+            WHERE r.partner_id = :partnerId$where
+            """.trimIndent()
+        ).param("partnerId", partnerId)
+        if (status != null && status !in setOf("pending", "expired")) spec = spec.param("status", status)
+        if (q != null) spec = spec.param("q", "%$q%").param("qRaw", q)
+        return spec.query(Long::class.java).single()
+    }
+
+    fun listPartnerRedemptions(
+        partnerId: Long,
+        status: String?,
+        q: String?,
+        limit: Int,
+        offset: Int,
+    ): List<PartnerRedemptionItemDto> {
+        val where = buildRedemptionFilters(status, q)
+        var spec = jdbcClient.sql(
+            """
+            SELECT r.id, r.qr_token, u.username AS customer_username,
+                   COALESCE(u.full_name, u.username) AS customer_name,
+                   pl.id AS plant_id, pl.name AS plant_name, r.points_spent,
+                   CASE WHEN r.status = 'pending' AND r.expires_at <= NOW() THEN 'expired' ELSE r.status END AS effective_status,
+                   r.expires_at, r.redeemed_at, r.created_at,
+                   rr.receipt_no, rr.plant_barcode
+            FROM redemptions r
+            JOIN users u                     ON u.id = r.user_id
+            JOIN plants pl                   ON pl.id = r.plant_id
+            LEFT JOIN redemption_receipts rr ON rr.redemption_id = r.id
+            WHERE r.partner_id = :partnerId$where
+            ORDER BY r.created_at DESC, r.id DESC
+            LIMIT :limit OFFSET :offset
+            """.trimIndent()
+        )
+            .param("partnerId", partnerId)
+            .param("limit", limit)
+            .param("offset", offset)
+        if (status != null && status !in setOf("pending", "expired")) spec = spec.param("status", status)
+        if (q != null) spec = spec.param("q", "%$q%").param("qRaw", q)
+
+        return spec.query { rs, _ ->
+            PartnerRedemptionItemDto(
+                id = rs.getLong("id"),
+                qrToken = rs.getString("qr_token"),
+                customerUsername = rs.getString("customer_username"),
+                customerName = rs.getString("customer_name"),
+                plantId = rs.getLong("plant_id"),
+                plantName = rs.getString("plant_name"),
+                pointsSpent = rs.getInt("points_spent"),
+                status = rs.getString("effective_status"),
+                expiresAt = rs.getTimestamp("expires_at").toLocalDateTime(),
+                redeemedAt = rs.getTimestamp("redeemed_at")?.toLocalDateTime(),
+                createdAt = rs.getTimestamp("created_at").toLocalDateTime(),
+                receiptNo = rs.getString("receipt_no"),
+                plantBarcode = rs.getString("plant_barcode"),
+            )
+        }.list()
+    }
+
+    fun countPartnerReceipts(partnerId: Long): Long =
+        jdbcClient.sql("SELECT COUNT(*) FROM redemption_receipts WHERE partner_id = :partnerId")
+            .param("partnerId", partnerId)
+            .query(Long::class.java)
+            .single()
+
+    fun listPartnerReceipts(partnerId: Long, limit: Int, offset: Int): List<ReceiptDto> =
+        jdbcClient.sql(
+            """
+            SELECT rr.id, rr.receipt_no, rr.redemption_id, rr.customer_name,
+                   rr.partner_name, rr.partner_address, rr.plant_name, rr.plant_barcode,
+                   rr.points_spent, rr.issued_at,
+                   COALESCE(staff.full_name, staff.username) AS issued_by_name
+            FROM redemption_receipts rr
+            JOIN users staff ON staff.id = rr.issued_by
+            WHERE rr.partner_id = :partnerId
+            ORDER BY rr.issued_at DESC, rr.id DESC
+            LIMIT :limit OFFSET :offset
+            """.trimIndent()
+        )
+            .param("partnerId", partnerId)
+            .param("limit", limit)
+            .param("offset", offset)
+            .query { rs, _ ->
+                ReceiptDto(
+                    id = rs.getLong("id"),
+                    receiptNo = rs.getString("receipt_no"),
+                    redemptionId = rs.getLong("redemption_id"),
+                    customerName = rs.getString("customer_name"),
+                    partnerName = rs.getString("partner_name"),
+                    partnerAddress = rs.getString("partner_address"),
+                    plantName = rs.getString("plant_name"),
+                    plantBarcode = rs.getString("plant_barcode"),
+                    pointsSpent = rs.getInt("points_spent"),
+                    issuedAt = rs.getTimestamp("issued_at").toLocalDateTime(),
+                    issuedByName = rs.getString("issued_by_name"),
+                )
+            }
+            .list()
+
+    private fun buildRedemptionFilters(status: String?, q: String?): String = buildString {
+        when (status) {
+            null -> {}
+            "pending" -> append(" AND (r.status = 'pending' AND r.expires_at > NOW())")
+            "expired" -> append(" AND (r.status = 'expired' OR (r.status = 'pending' AND r.expires_at <= NOW()))")
+            else -> append(" AND r.status = :status")
+        }
+        if (q != null) {
+            append(
+                " AND (r.qr_token ILIKE :q OR u.username ILIKE :q" +
+                    " OR immutable_unaccent_lower(u.full_name) LIKE '%' || immutable_unaccent_lower(:qRaw) || '%')"
+            )
+        }
+    }
+
     private fun buildItemFilters(status: String?, plantId: Long?, q: String?): String = buildString {
         if (status != null) append(" AND pi.status = :status")
         if (plantId != null) append(" AND pi.plant_id = :plantId")
-        if (q != null) append(" AND pi.barcode LIKE :q")
+        if (q != null) append(" AND pi.barcode ILIKE :q")
     }
 }

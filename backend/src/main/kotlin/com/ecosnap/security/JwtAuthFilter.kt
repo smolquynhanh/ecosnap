@@ -54,7 +54,7 @@ class JwtAuthFilter(
             LEFT JOIN admins a          ON a.user_id = u.id
             WHERE s.user_id = :userId
               AND s.token_hash = :tokenHash
-              AND s.revoked = 0
+              AND s.revoked = FALSE
               AND s.expires_at > NOW()
               AND u.deleted_at IS NULL
             LIMIT 1

@@ -29,22 +29,43 @@ class ScanController(
         @RequestParam("category_code") categoryCode: String,
         @RequestParam("confidence") confidence: Double,
         @RequestParam("model_version", required = false) modelVersion: String?,
+        @RequestParam("confirmed", defaultValue = "true") confirmed: Boolean,
+        @RequestParam("predicted_category_code", required = false) predictedCategoryCode: String?,
     ): ResponseEntity<CreateScanResponse> {
-        val result = scanService.createScan(
-            userId = user.id,
-            categoryCode = categoryCode,
-            confidence = confidence,
-            modelVersion = modelVersion,
-            imageFile = image,
-        )
+        val result = if (predictedCategoryCode == null) {
+            scanService.createScan(
+                userId = user.id,
+                categoryCode = categoryCode,
+                confidence = confidence,
+                modelVersion = modelVersion,
+                imageFile = image,
+                confirmed = confirmed,
+            )
+        } else {
+            scanService.createScanWithPrediction(
+                userId = user.id,
+                categoryCode = categoryCode,
+                confidence = confidence,
+                modelVersion = modelVersion,
+                imageFile = image,
+                confirmed = confirmed,
+                predictedCategoryCode = predictedCategoryCode,
+            )
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(result)
     }
+
+    @GetMapping("/stats")
+    fun stats(
+        @AuthenticationPrincipal user: AuthenticatedUser,
+        @RequestParam(defaultValue = "week") range: String,
+    ): ScanStatsResponse = scanService.getScanStats(user.id, range)
 
     @GetMapping
     fun list(
         @AuthenticationPrincipal user: AuthenticatedUser,
         @RequestParam(defaultValue = "1") page: Int,
-        @RequestParam(defaultValue = "20") limit: Int,
+        @RequestParam(defaultValue = "50") limit: Int,
         @RequestParam(required = false) from: String?,
         @RequestParam(required = false) to: String?,
     ): PageResponse<ScanItemDto> = scanService.listScans(user.id, page, limit, from, to)

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Thang chữ: Display 36 / Title 22 / Subtitle 18 / Body 16 / Caption 13 -->
+    <style name="Eco.Text" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:lineHeight" tools:targetApi="p">24sp</item>
+        <item name="lineHeight">24sp</item>
+        <item name="android:textColor">@color/eco_text</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:lineSpacingMultiplier">1.25</item>
+    </style>
+    <style name="Eco.Text.Display">
+        <item name="android:lineHeight" tools:targetApi="p">44sp</item>
+        <item name="lineHeight">44sp</item>
+        <item name="android:textSize">@dimen/text_display</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:lineSpacingMultiplier">1.2</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+    <style name="Eco.Text.DisplayLarge" parent="Eco.Text.Display">
+        <item name="android:lineHeight" tools:targetApi="p">50sp</item>
+        <item name="lineHeight">50sp</item>
+        <item name="android:textSize">40sp</item>
+    </style>
+    <style name="Eco.Text.Title">
+        <item name="android:lineHeight" tools:targetApi="p">30sp</item>
+        <item name="lineHeight">30sp</item>
+        <item name="android:textSize">@dimen/text_title</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:lineSpacingMultiplier">1.1</item>
+    </style>
+    <style name="Eco.Text.Subtitle">
+        <item name="android:lineHeight" tools:targetApi="p">25sp</item>
+        <item name="lineHeight">25sp</item>
+        <item name="android:textSize">@dimen/text_subtitle</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="Eco.Text.Body" />
+    <style name="Eco.Text.BodyMuted">
+        <item name="android:textColor">@color/eco_text_muted</item>
+    </style>
+    <style name="Eco.Text.Caption">
+        <item name="android:lineHeight" tools:targetApi="p">18sp</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textColor">@color/eco_text_muted</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+    <style name="Eco.Text.Overline" parent="Eco.Text.Caption">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="Eco.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">@color/eco_surface</item>
+        <item name="cardCornerRadius">@dimen/radius_card</item>
+        <item name="cardElevation">1dp</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+    <style name="Eco.Card.Outlined" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardBackgroundColor">@color/eco_surface</item>
+        <item name="cardCornerRadius">@dimen/radius_card</item>
+        <item name="strokeColor">@color/eco_divider</item>
+    </style>
+
+    <style name="Eco.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+    </style>
+    <style name="Eco.Button.Primary">
+        <item name="android:minHeight">@dimen/button_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <style name="Eco.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+    </style>
+    <style name="Eco.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+    </style>
+    <style name="Eco.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    <style name="Eco.Button.Danger" parent="Eco.Button">
+        <item name="backgroundTint">@color/eco_error</item>
+    </style>
+
+    <style name="Eco.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxBackgroundColor">@color/eco_surface</item>
+        <item name="boxStrokeColor">@color/eco_primary</item>
+    </style>
+
+    <style name="Eco.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textSize">15sp</item>
+        <item name="chipMinHeight">40dp</item>
+        <item name="chipCornerRadius">20dp</item>
+    </style>
+
+    <style name="Eco.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@color/eco_bg</item>
+        <item name="titleTextAppearance">@style/Eco.Text.Title</item>
+        <item name="navigationIconTint">@color/eco_text</item>
+    </style>
+
+    <style name="Eco.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/eco_surface</item>
+        <item name="itemActiveIndicatorStyle">@style/Eco.BottomNav.Indicator</item>
+        <item name="itemIconTint">@color/bottom_nav_item</item>
+        <item name="itemTextColor">@color/bottom_nav_item</item>
+        <item name="itemTextAppearanceActive">@style/Eco.BottomNav.Label.Active</item>
+        <item name="itemTextAppearanceInactive">@style/Eco.BottomNav.Label</item>
+        <item name="labelVisibilityMode">labeled</item>
+        <item name="elevation">8dp</item>
+    </style>
+    <style name="Eco.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/eco_primary_tint2</item>
+    </style>
+    <style name="Eco.BottomNav.Label" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="Eco.BottomNav.Label.Active">
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Eco.Shape.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+</resources>

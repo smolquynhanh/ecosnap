@@ -1,12 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Base.Theme.EcoSnap" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/eco_green_primary</item>
+    <style name="Theme.EcoSnap" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/eco_primary</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">@color/eco_green_soft</item>
-        <item name="colorOnPrimaryContainer">@color/eco_green_dark</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="colorPrimaryContainer">@color/eco_primary_tint</item>
+        <item name="colorOnPrimaryContainer">@color/eco_primary_dark</item>
+        <item name="colorSecondary">@color/eco_primary_dark</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/eco_primary_tint2</item>
+        <item name="colorOnSecondaryContainer">@color/eco_primary_dark</item>
+        <item name="colorTertiary">@color/eco_accent</item>
+        <item name="colorError">@color/eco_error</item>
+        <item name="android:colorBackground">@color/eco_bg</item>
+        <item name="colorSurface">@color/eco_surface</item>
+        <item name="colorOnSurface">@color/eco_text</item>
+        <item name="colorOnSurfaceVariant">@color/eco_text_muted</item>
+        <item name="colorOutline">@color/eco_divider</item>
+        <item name="colorSurfaceContainer">@color/eco_surface</item>
+        <item name="colorSurfaceContainerLow">@color/eco_surface</item>
+        <item name="android:windowBackground">@color/eco_bg</item>
+        <item name="android:statusBarColor">@color/eco_bg</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/eco_surface</item>
+        <item name="materialButtonStyle">@style/Eco.Button</item>
+        <item name="textInputStyle">@style/Eco.TextInput</item>
+        <item name="materialCardViewStyle">@style/Eco.Card</item>
+        <item name="chipStyle">@style/Eco.Chip</item>
+        <item name="android:textColorPrimary">@color/eco_text</item>
+        <item name="android:textColorSecondary">@color/eco_text_muted</item>
+        <item name="minTouchTargetSize">48dp</item>
     </style>
 
-    <style name="Theme.EcoSnap" parent="Base.Theme.EcoSnap" />
+    <style name="Theme.EcoSnap.Splash">
+        <item name="android:windowBackground">@color/eco_primary</item>
+        <item name="android:statusBarColor">@color/eco_primary</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.EcoSnap.Dark" parent="Theme.EcoSnap">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

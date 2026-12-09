@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_dashboard" android:icon="@drawable/ic_dashboard" android:title="Tổng quan" />
+    <item android:id="@+id/nav_users" android:icon="@drawable/ic_group" android:title="Tài khoản" />
+    <item android:id="@+id/nav_points" android:icon="@drawable/ic_place" android:title="Điểm gom" />
+    <item android:id="@+id/nav_catalog" android:icon="@drawable/ic_store" android:title="Danh mục" />
+    <item android:id="@+id/nav_email" android:icon="@drawable/ic_email" android:title="Email" />
+</menu>

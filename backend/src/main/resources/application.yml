@@ -7,29 +7,55 @@ spring:
   config:
     import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:ecosnap}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Ho_Chi_Minh
-    username: ${DB_USER:root}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ecosnap}}
+    username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    driver-class-name: org.postgresql.Driver
     hikari:
-      connection-init-sql: SET time_zone = '+07:00'
+      connection-init-sql: SET TIME ZONE 'Asia/Ho_Chi_Minh'
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
+    locations: classpath:db/migration
   jackson:
     property-naming-strategy: SNAKE_CASE
   servlet:
     multipart:
       max-file-size: 25MB
       max-request-size: 26MB
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          # Không để request/thread gửi mail treo vô hạn khi SMTP chậm hoặc bị chặn cổng
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
 
 app:
   public-base-url: ${PUBLIC_BASE_URL:http://localhost:3000}
   upload-dir: ${UPLOAD_DIR:./uploads}
+  # Chỉ bật trên máy dev: tạo tài khoản demo (mật khẩu cố định) và dữ liệu mẫu lúc khởi động
+  demo-bootstrap: ${DEMO_BOOTSTRAP:false}
+  mail:
+    # Để trống = dùng chính MAIL_USERNAME (Gmail chỉ cho gửi từ địa chỉ tài khoản hoặc alias đã xác minh)
+    from: ${MAIL_FROM:}
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-at-least-32-bytes-long}
     expiration-ms: ${JWT_EXPIRATION_MS:604800000}
   scan:
-    min-confidence: 0.7
+    min-confidence: 0.85
     points-per-scan: 10
-    daily-scan-limit: 5
-    max-image-mb: 5
+    daily-scan-limit: 10
+    daily-upload-limit: 50
+    max-image-mb: 8
   reward:
-    qr-valid-days: 28
+    qr-valid-days: 30

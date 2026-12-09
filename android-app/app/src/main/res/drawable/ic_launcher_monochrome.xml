@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon đơn sắc (Android 13 themed icon) – sinh tự động bởi tools/brand.py (vẽ tay bằng hình học) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M32,44 V39 A7,7 0 0 1 39,32 H44" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M64,32 H69 A7,7 0 0 1 76,39 V44" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M76,64 V69 A7,7 0 0 1 69,76 H64" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M44,76 H39 A7,7 0 0 1 32,69 V64" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M45,63 L41.5,66.5" />
+    <path android:fillColor="#FFFFFF" android:pathData="M44.5,63.5 C53.11,67.19 65,55.3 65,43 C52.7,43 40.81,54.89 44.5,63.5 Z" />
+</vector>

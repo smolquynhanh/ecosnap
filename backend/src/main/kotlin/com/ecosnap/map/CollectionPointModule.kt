@@ -7,23 +7,27 @@ import com.ecosnap.storage.StorageService
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Pattern
 import java.sql.ResultSet
 import java.sql.Time
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 data class CollectionPointDto(
@@ -77,7 +81,31 @@ data class SuggestedCollectionPointDto(
     val status: String,
 )
 
+data class AdminCollectionPointDto(
+    val id: Long,
+    val name: String,
+    val address: String?,
+    val latitude: Double,
+    val longitude: Double,
+    val openHours: String?,
+    val description: String?,
+    val phone: String?,
+    val status: String,
+    val suggestedByUsername: String?,
+    val categories: List<WasteCategoryDto>,
+)
+
+data class ReviewCollectionPointRequest(
+    @field:NotBlank(message = "Thiếu trạng thái duyệt (status)")
+    @field:Pattern(
+        regexp = "^(approved|rejected)$",
+        message = "status chỉ chấp nhận 'approved' hoặc 'rejected'",
+    )
+    val status: String,
+)
+
 object CollectionScheduleHelper {
+    val vnZone: ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
     private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     fun parseOpenDays(openDays: String?): Set<Int> {
@@ -121,7 +149,7 @@ object CollectionScheduleHelper {
         opensAt: LocalTime?,
         closesAt: LocalTime?,
         openDays: String?,
-        now: LocalDateTime = LocalDateTime.now(),
+        now: LocalDateTime = LocalDateTime.now(vnZone),
     ): Boolean? {
         if (opensAt == null || closesAt == null) return null
         val days = parseOpenDays(openDays)
@@ -175,16 +203,15 @@ class CollectionPointRepository(
         query: String?,
     ): List<PointRow> {
         val hasGeo = lat != null && lng != null
-        val pointWkt = if (hasGeo) "POINT($lng $lat)" else null
         val distanceSelect = if (hasGeo) {
-            "ROUND(ST_Distance_Sphere(cp.location, ST_GeomFromText(:pointSelect, 4326, 'axis-order=long-lat')) / 1000, 2) AS distance_km"
+            "ROUND((earth_distance(ll_to_earth(cp.latitude, cp.longitude), ll_to_earth(:latSelect, :lngSelect)) / 1000.0)::numeric, 2)::double precision AS distance_km"
         } else {
-            "NULL AS distance_km"
+            "NULL::double precision AS distance_km"
         }
 
         val conditions = mutableListOf("cp.status = 'approved'")
         if (!query.isNullOrBlank()) {
-            conditions += "(cp.name LIKE :q OR cp.address LIKE :q)"
+            conditions += "immutable_unaccent_lower(cp.name || ' ' || COALESCE(cp.address, '')) LIKE '%' || immutable_unaccent_lower(:q) || '%'"
         }
         if (categoryCodes.isNotEmpty()) {
             conditions += """
@@ -197,7 +224,10 @@ class CollectionPointRepository(
             """.trimIndent()
         }
         if (hasGeo && radiusKm != null && radiusKm > 0) {
-            conditions += "ST_Distance_Sphere(cp.location, ST_GeomFromText(:pointFilter, 4326, 'axis-order=long-lat')) <= :radiusMeters"
+            conditions += """
+                earth_box(ll_to_earth(:latFilter, :lngFilter), :radiusMeters) @> ll_to_earth(cp.latitude, cp.longitude)
+                AND earth_distance(ll_to_earth(cp.latitude, cp.longitude), ll_to_earth(:latFilter, :lngFilter)) <= :radiusMeters
+            """.trimIndent()
         }
 
         val orderBy = if (hasGeo) "ORDER BY distance_km ASC, cp.id ASC" else "ORDER BY cp.name ASC"
@@ -210,14 +240,18 @@ class CollectionPointRepository(
             FROM collection_points cp
             WHERE ${conditions.joinToString(" AND ")}
             $orderBy
+            LIMIT 200
             """.trimIndent()
         )
 
-        if (hasGeo && pointWkt != null) spec = spec.param("pointSelect", pointWkt)
-        if (!query.isNullOrBlank()) spec = spec.param("q", "%${query.trim()}%")
+        if (hasGeo) spec = spec.param("latSelect", lat).param("lngSelect", lng)
+        if (!query.isNullOrBlank()) spec = spec.param("q", query.trim())
         if (categoryCodes.isNotEmpty()) spec = spec.param("categoryCodes", categoryCodes)
-        if (hasGeo && pointWkt != null && radiusKm != null && radiusKm > 0) {
-            spec = spec.param("pointFilter", pointWkt).param("radiusMeters", radiusKm * 1000.0)
+        if (hasGeo && radiusKm != null && radiusKm > 0) {
+            spec = spec
+                .param("latFilter", lat)
+                .param("lngFilter", lng)
+                .param("radiusMeters", radiusKm * 1000.0)
         }
 
         return spec.query { rs, _ -> mapPointRow(rs) }.list()
@@ -225,11 +259,10 @@ class CollectionPointRepository(
 
     fun findApprovedById(id: Long, lat: Double?, lng: Double?): PointRow? {
         val hasGeo = lat != null && lng != null
-        val pointWkt = if (hasGeo) "POINT($lng $lat)" else null
         val distanceSelect = if (hasGeo) {
-            "ROUND(ST_Distance_Sphere(cp.location, ST_GeomFromText(:pointSelect, 4326, 'axis-order=long-lat')) / 1000, 2) AS distance_km"
+            "ROUND((earth_distance(ll_to_earth(cp.latitude, cp.longitude), ll_to_earth(:latSelect, :lngSelect)) / 1000.0)::numeric, 2)::double precision AS distance_km"
         } else {
-            "NULL AS distance_km"
+            "NULL::double precision AS distance_km"
         }
 
         var spec = jdbcClient.sql(
@@ -244,7 +277,7 @@ class CollectionPointRepository(
             """.trimIndent()
         ).param("id", id)
 
-        if (hasGeo && pointWkt != null) spec = spec.param("pointSelect", pointWkt)
+        if (hasGeo) spec = spec.param("latSelect", lat).param("lngSelect", lng)
 
         return spec.query { rs, _ -> mapPointRow(rs) }
             .optional()
@@ -290,8 +323,22 @@ class CollectionPointRepository(
             .list()
     }
 
+    fun isCustomerPresent(userId: Long): Boolean =
+        jdbcClient.sql("SELECT COUNT(*) FROM customers WHERE user_id = :userId")
+            .param("userId", userId)
+            .query(Long::class.java)
+            .single() > 0
+
+    fun isAdminPresent(userId: Long): Boolean =
+        jdbcClient.sql("SELECT COUNT(*) FROM admins WHERE user_id = :userId")
+            .param("userId", userId)
+            .query(Long::class.java)
+            .single() > 0
+
     fun insertSuggestedPoint(
-        userId: Long,
+        suggestedBy: Long?,
+        approvedBy: Long?,
+        status: String,
         name: String,
         address: String?,
         latitude: Double,
@@ -301,38 +348,89 @@ class CollectionPointRepository(
         openDays: String?,
         description: String?,
         phone: String?,
-    ): Long {
-        val keyHolder = GeneratedKeyHolder()
-        val pointWkt = "POINT($longitude $latitude)"
+    ): Long =
         jdbcClient.sql(
             """
             INSERT INTO collection_points
-              (name, address, latitude, longitude, location, opens_at, closes_at, open_days, description, phone, status, suggested_by)
+              (name, address, latitude, longitude, opens_at, closes_at, open_days, description, phone, status, suggested_by, approved_by)
             VALUES
               (:name, :address, :latitude, :longitude,
-               ST_GeomFromText(:pointWkt, 4326, 'axis-order=long-lat'),
-               :opensAt, :closesAt, :openDays, :description, :phone, 'pending', :suggestedBy)
+               :opensAt, :closesAt, :openDays, :description, :phone, :status, :suggestedBy, :approvedBy)
+            RETURNING id
             """.trimIndent()
         )
             .param("name", name)
             .param("address", address)
             .param("latitude", latitude)
             .param("longitude", longitude)
-            .param("pointWkt", pointWkt)
             .param("opensAt", opensAt?.let(Time::valueOf))
             .param("closesAt", closesAt?.let(Time::valueOf))
             .param("openDays", openDays)
             .param("description", description)
             .param("phone", phone)
-            .param("suggestedBy", userId)
-            .update(keyHolder)
-        return keyHolder.key!!.toLong()
+            .param("status", status)
+            .param("suggestedBy", suggestedBy)
+            .param("approvedBy", approvedBy)
+            .query(Long::class.java)
+            .single()
+
+    fun findByIdForReview(id: Long): Pair<PointRow, String>? =
+        jdbcClient.sql(
+            """
+            SELECT id, name, address, latitude, longitude, opens_at, closes_at, open_days,
+                   description, phone, image_path, NULL AS distance_km, status
+            FROM collection_points
+            WHERE id = :id
+            FOR UPDATE
+            """.trimIndent()
+        )
+            .param("id", id)
+            .query { rs, _ -> mapPointRow(rs) to rs.getString("status") }
+            .optional()
+            .orElse(null)
+
+    fun updateReviewStatus(id: Long, status: String, adminId: Long): Int =
+        jdbcClient.sql(
+            """
+            UPDATE collection_points
+            SET status = :status, approved_by = :adminId
+            WHERE id = :id AND status = 'pending'
+            """.trimIndent()
+        )
+            .param("status", status)
+            .param("adminId", adminId)
+            .param("id", id)
+            .update()
+
+    fun listForAdmin(status: String?): List<Triple<PointRow, String, String?>> {
+        val where = if (status != null) "WHERE cp.status = :status" else ""
+        var spec = jdbcClient.sql(
+            """
+            SELECT cp.id, cp.name, cp.address, cp.latitude, cp.longitude,
+                   cp.opens_at, cp.closes_at, cp.open_days,
+                   cp.description, cp.phone, cp.image_path, NULL AS distance_km,
+                   cp.status, u.username AS suggested_username
+            FROM collection_points cp
+            LEFT JOIN users u ON u.id = cp.suggested_by
+            $where
+            ORDER BY CASE cp.status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 WHEN 'rejected' THEN 3 ELSE 4 END, cp.created_at DESC
+            LIMIT 200
+            """.trimIndent()
+        )
+        if (status != null) spec = spec.param("status", status)
+        return spec.query { rs, _ ->
+            Triple(mapPointRow(rs), rs.getString("status"), rs.getString("suggested_username"))
+        }.list()
     }
 
     fun insertPointCategories(pointId: Long, categoryIds: List<Long>) {
         categoryIds.forEach { categoryId ->
             jdbcClient.sql(
-                "INSERT IGNORE INTO point_categories (point_id, category_id) VALUES (:pointId, :categoryId)"
+                """
+                INSERT INTO point_categories (point_id, category_id)
+                VALUES (:pointId, :categoryId)
+                ON CONFLICT (point_id, category_id) DO NOTHING
+                """.trimIndent()
             )
                 .param("pointId", pointId)
                 .param("categoryId", categoryId)
@@ -402,10 +500,26 @@ class CollectionPointService(
     }
 
     @Transactional
-    fun suggestPoint(userId: Long, request: SuggestCollectionPointRequest): SuggestedCollectionPointDto {
+    fun suggestPoint(requester: AuthenticatedUser, request: SuggestCollectionPointRequest): SuggestedCollectionPointDto {
+        val (suggestedBy, approvedBy, initialStatus) = when (requester.role) {
+            "user" -> {
+                if (!repository.isCustomerPresent(requester.id)) {
+                    throw ApiException(HttpStatus.FORBIDDEN, "CUSTOMER_ONLY", "Tài khoản chưa có hồ sơ khách hàng")
+                }
+                Triple(requester.id, null, "pending")
+            }
+            "admin" -> {
+                if (!repository.isAdminPresent(requester.id)) {
+                    throw ApiException(HttpStatus.FORBIDDEN, "ADMIN_PROFILE_REQUIRED", "Tài khoản chưa có hồ sơ quản trị")
+                }
+                Triple(null, requester.id, "approved")
+            }
+            else -> throw ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ khách hàng hoặc quản trị viên mới được đề xuất điểm thu gom")
+        }
+
         val name = request.name?.trim().orEmpty()
-        if (name.isEmpty()) {
-            throw ApiException(HttpStatus.BAD_REQUEST, "MISSING_NAME", "Thiếu tên điểm thu gom")
+        if (name.isEmpty() || name.length > 150) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_NAME", "Tên điểm thu gom phải từ 1–150 ký tự")
         }
         val lat = request.latitude
         val lng = request.longitude
@@ -414,6 +528,20 @@ class CollectionPointService(
         }
         if (lng == null || !lng.isFinite() || lng < -180.0 || lng > 180.0) {
             throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_LONGITUDE", "longitude không hợp lệ")
+        }
+
+        val address = request.address?.trim()?.takeIf { it.isNotEmpty() }
+        if (address != null && address.length > 255) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_ADDRESS", "Địa chỉ tối đa 255 ký tự")
+        }
+        val openDays = request.openDays?.trim()?.takeIf { it.isNotEmpty() }
+        if (openDays != null && !Regex("^[1-7](,[1-7])*$").matches(openDays)) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_OPEN_DAYS", "open_days phải gồm các số 1..7 cách nhau bằng dấu phẩy")
+        }
+        val description = request.description?.trim()?.takeIf { it.isNotEmpty() }
+        val phone = request.phone?.trim()?.takeIf { it.isNotEmpty() }
+        if (phone != null && phone.length > 30) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_PHONE", "Số điện thoại tối đa 30 ký tự")
         }
 
         val codes = request.categoryCodes
@@ -431,13 +559,10 @@ class CollectionPointService(
             emptyList()
         }
 
-        val address = request.address?.trim()?.takeIf { it.isNotEmpty() }
-        val openDays = request.openDays?.trim()?.takeIf { it.isNotEmpty() }
-        val description = request.description?.trim()?.takeIf { it.isNotEmpty() }
-        val phone = request.phone?.trim()?.takeIf { it.isNotEmpty() }
-
         val id = repository.insertSuggestedPoint(
-            userId = userId,
+            suggestedBy = suggestedBy,
+            approvedBy = approvedBy,
+            status = initialStatus,
             name = name,
             address = address,
             latitude = lat,
@@ -461,7 +586,58 @@ class CollectionPointService(
             openHours = CollectionScheduleHelper.formatOpenHours(request.opensAt, request.closesAt, openDays),
             description = description,
             phone = phone,
-            status = "pending",
+            status = initialStatus,
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun listAdminPoints(status: String?): List<AdminCollectionPointDto> {
+        val cleanStatus = status?.trim()?.takeIf { it.isNotEmpty() && it != "all" }
+        if (cleanStatus != null && cleanStatus !in setOf("pending", "approved", "rejected")) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS", "status phải là pending, approved hoặc rejected")
+        }
+        val rows = repository.listForAdmin(cleanStatus)
+        val categoriesByPoint = repository.findCategoriesByPointIds(rows.map { it.first.id })
+        return rows.map { (row, st, suggestedUser) ->
+            AdminCollectionPointDto(
+                id = row.id,
+                name = row.name,
+                address = row.address,
+                latitude = row.latitude,
+                longitude = row.longitude,
+                openHours = CollectionScheduleHelper.formatOpenHours(row.opensAt, row.closesAt, row.openDays),
+                description = row.description,
+                phone = row.phone,
+                status = st,
+                suggestedByUsername = suggestedUser,
+                categories = categoriesByPoint[row.id].orEmpty(),
+            )
+        }
+    }
+
+    @Transactional
+    fun reviewPoint(adminUserId: Long, pointId: Long, status: String): SuggestedCollectionPointDto {
+        if (!repository.isAdminPresent(adminUserId)) {
+            throw ApiException(HttpStatus.FORBIDDEN, "ADMIN_PROFILE_REQUIRED", "Tài khoản chưa có hồ sơ quản trị")
+        }
+        val (row, currentStatus) = repository.findByIdForReview(pointId)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "POINT_NOT_FOUND", "Không tìm thấy điểm thu gom")
+        if (currentStatus != "pending") {
+            throw ApiException(HttpStatus.CONFLICT, "POINT_ALREADY_REVIEWED", "Điểm thu gom này đã được duyệt trước đó ($currentStatus)")
+        }
+        if (repository.updateReviewStatus(pointId, status, adminUserId) == 0) {
+            throw ApiException(HttpStatus.CONFLICT, "POINT_ALREADY_REVIEWED", "Điểm thu gom này đã được duyệt trước đó")
+        }
+        return SuggestedCollectionPointDto(
+            id = row.id,
+            name = row.name,
+            address = row.address,
+            latitude = row.latitude,
+            longitude = row.longitude,
+            openHours = CollectionScheduleHelper.formatOpenHours(row.opensAt, row.closesAt, row.openDays),
+            description = row.description,
+            phone = row.phone,
+            status = status,
         )
     }
 
@@ -539,5 +715,25 @@ class CollectionPointController(
         @RequestBody request: SuggestCollectionPointRequest,
     ): ResponseEntity<SuggestedCollectionPointDto> =
         ResponseEntity.status(HttpStatus.CREATED)
-            .body(collectionPointService.suggestPoint(user.id, request))
+            .body(collectionPointService.suggestPoint(user, request))
+}
+
+@RestController
+@RequestMapping("/api/v1/admin/collection-points")
+class AdminCollectionPointController(
+    private val collectionPointService: CollectionPointService,
+) {
+    @GetMapping
+    fun list(
+        @RequestParam(required = false, defaultValue = "pending") status: String?,
+    ): List<AdminCollectionPointDto> =
+        collectionPointService.listAdminPoints(status)
+
+    @PatchMapping("/{id}/review")
+    fun review(
+        @AuthenticationPrincipal admin: AuthenticatedUser,
+        @PathVariable id: Long,
+        @Valid @RequestBody request: ReviewCollectionPointRequest,
+    ): SuggestedCollectionPointDto =
+        collectionPointService.reviewPoint(admin.id, id, request.status)
 }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/sp_2"
+    android:background="@drawable/bg_search"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:paddingHorizontal="@dimen/sp_4">
+    <TextView
+        android:id="@+id/tvRank"
+        style="@style/Eco.Text.Title"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:gravity="center"
+        android:textSize="18sp" />
+    <TextView
+        android:id="@+id/tvName"
+        style="@style/Eco.Text.Body"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/sp_2"
+        android:layout_weight="1" />
+    <TextView
+        android:id="@+id/tvScore"
+        style="@style/Eco.Text.Subtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/eco_primary_dark"
+        android:textStyle="bold" />
+</LinearLayout>

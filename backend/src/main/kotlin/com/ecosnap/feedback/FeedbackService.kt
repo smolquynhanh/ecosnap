@@ -3,6 +3,7 @@ package com.ecosnap.feedback
 import com.ecosnap.catalog.CategoryRepository
 import com.ecosnap.common.ApiException
 import com.ecosnap.common.PageResponse
+import com.ecosnap.model.ModelRepository
 import com.ecosnap.scan.ScanRepository
 import com.ecosnap.storage.StorageService
 import org.springframework.dao.DuplicateKeyException
@@ -16,6 +17,7 @@ class FeedbackService(
     private val feedbackRepository: FeedbackRepository,
     private val scanRepository: ScanRepository,
     private val categoryRepository: CategoryRepository,
+    private val modelRepository: ModelRepository,
     private val storageService: StorageService,
     private val jsonMapper: JsonMapper,
 ) {
@@ -32,7 +34,7 @@ class FeedbackService(
                 "suggested_category_code không tồn tại",
             )
 
-        if (suggested.id == scan.categoryId) {
+        if (suggested.id == scan.predictedCategoryId) {
             throw ApiException(
                 HttpStatus.BAD_REQUEST,
                 "SAME_CATEGORY",
@@ -45,7 +47,7 @@ class FeedbackService(
             feedbackRepository.insertFeedback(
                 scanId = scan.id,
                 userId = userId,
-                predictedCategoryId = scan.categoryId,
+                predictedCategoryId = scan.predictedCategoryId,
                 suggestedCategoryId = suggested.id,
                 note = note,
             )
@@ -105,8 +107,16 @@ class FeedbackService(
             throw ApiException(HttpStatus.FORBIDDEN, "ADMIN_PROFILE_REQUIRED", "Tài khoản chưa có hồ sơ quản trị (admins)")
         }
 
-        val existing = feedbackRepository.findById(feedbackId)
+        val existing = feedbackRepository.lockById(feedbackId)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "FEEDBACK_NOT_FOUND", "Không tìm thấy phản hồi")
+
+        if (existing.reviewStatus != "pending") {
+            throw ApiException(
+                HttpStatus.CONFLICT,
+                "FEEDBACK_ALREADY_REVIEWED",
+                "Phản hồi này đã được duyệt trước đó (${existing.reviewStatus})",
+            )
+        }
 
         var verifiedCode: String? = null
         val verifiedCategoryId = if (request.status == "approved") {
@@ -124,12 +134,15 @@ class FeedbackService(
             null
         }
 
-        feedbackRepository.updateReview(
+        val updated = feedbackRepository.updateReview(
             feedbackId = feedbackId,
             reviewStatus = request.status,
             verifiedCategoryId = verifiedCategoryId,
             adminUserId = adminUserId,
         )
+        if (updated == 0) {
+            throw ApiException(HttpStatus.CONFLICT, "FEEDBACK_ALREADY_REVIEWED", "Phản hồi này đã được duyệt trước đó")
+        }
 
         val action = if (request.status == "approved") "APPROVE_FEEDBACK" else "REJECT_FEEDBACK"
         val auditDetail = jsonMapper.writeValueAsString(
@@ -155,9 +168,16 @@ class FeedbackService(
     @Transactional
     fun markTrained(request: MarkTrainedRequest): MarkTrainedResponse {
         val cleanVersion = request.modelVersion.trim()
+        val modelVersionId = modelRepository.findIdByVersion(cleanVersion)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "MODEL_VERSION_NOT_FOUND", "Không tìm thấy phiên bản model $cleanVersion")
         val distinctIds = request.feedbackIds.distinct()
-        val updatedCount = feedbackRepository.markTrained(distinctIds, cleanVersion)
-        return MarkTrainedResponse(updatedCount = updatedCount, modelVersion = cleanVersion)
+        // Mẫu đã gắn phiên bản model trước đó giữ nguyên (không ghi đè lịch sử train)
+        val updatedCount = feedbackRepository.markTrained(distinctIds, modelVersionId)
+        return MarkTrainedResponse(
+            updatedCount = updatedCount,
+            modelVersion = cleanVersion,
+            skippedCount = distinctIds.size - updatedCount,
+        )
     }
 
     private fun FeedbackRepository.FeedbackRow.toDto(): ScanFeedbackDto = ScanFeedbackDto(

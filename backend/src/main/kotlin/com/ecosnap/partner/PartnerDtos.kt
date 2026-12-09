@@ -8,6 +8,13 @@ import jakarta.validation.constraints.Size
 import java.time.LocalDateTime
 import java.time.LocalTime
 
+data class PartnerPlantOptionDto(
+    val id: Long,
+    val code: String,
+    val name: String,
+    val pointsRequired: Int,
+)
+
 data class PlantInventoryItemDto(
     val id: Long,
     val barcode: String,
@@ -179,4 +186,20 @@ data class PartnerStatsDto(
     val damagedPlants: Long,
     val pendingRedemptions: Long,
     val completedRedemptions: Long,
+)
+
+data class PartnerRedemptionItemDto(
+    val id: Long,
+    val qrToken: String,
+    val customerUsername: String,
+    val customerName: String,
+    val plantId: Long,
+    val plantName: String,
+    val pointsSpent: Int,
+    val status: String,
+    val expiresAt: LocalDateTime,
+    val redeemedAt: LocalDateTime?,
+    val createdAt: LocalDateTime,
+    val receiptNo: String?,
+    val plantBarcode: String?,
 )

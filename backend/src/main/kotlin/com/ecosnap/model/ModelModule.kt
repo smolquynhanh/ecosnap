@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.jdbc.support.GeneratedKeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -54,7 +53,7 @@ class ModelRepository(
             """
             SELECT id, version, architecture, runtime, file_path, sha256, notes, is_active, created_at
             FROM model_versions
-            WHERE is_active = 1
+            WHERE is_active = TRUE
             ORDER BY id DESC
             LIMIT 1
             """.trimIndent()
@@ -88,8 +87,15 @@ class ModelRepository(
             .optional()
             .orElse(null)
 
+    fun findIdByVersion(version: String): Long? =
+        jdbcClient.sql("SELECT id FROM model_versions WHERE version = :version LIMIT 1")
+            .param("version", version)
+            .query { rs, _ -> rs.getLong("id") }
+            .optional()
+            .orElse(null)
+
     fun deactivateAll() {
-        jdbcClient.sql("UPDATE model_versions SET is_active = 0 WHERE is_active = 1").update()
+        jdbcClient.sql("UPDATE model_versions SET is_active = FALSE WHERE is_active = TRUE").update()
     }
 
     fun insert(
@@ -100,12 +106,12 @@ class ModelRepository(
         sha256: String?,
         notes: String?,
         isActive: Boolean,
-    ): Long {
-        val keyHolder = GeneratedKeyHolder()
+    ): Long =
         jdbcClient.sql(
             """
             INSERT INTO model_versions (version, architecture, runtime, file_path, sha256, notes, is_active)
             VALUES (:version, :architecture, :runtime, :filePath, :sha256, :notes, :isActive)
+            RETURNING id
             """.trimIndent()
         )
             .param("version", version)
@@ -114,10 +120,9 @@ class ModelRepository(
             .param("filePath", filePath)
             .param("sha256", sha256)
             .param("notes", notes)
-            .param("isActive", if (isActive) 1 else 0)
-            .update(keyHolder)
-        return keyHolder.key!!.toLong()
-    }
+            .param("isActive", isActive)
+            .query(Long::class.java)
+            .single()
 
     private fun mapRow(rs: ResultSet): ModelRow = ModelRow(
         id = rs.getLong("id"),
@@ -156,6 +161,9 @@ class ModelService(
         val cleanVersion = version.trim()
         if (cleanVersion.isEmpty() || cleanVersion.length > 50) {
             throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_VERSION", "version hợp lệ từ 1–50 ký tự")
+        }
+        if (modelRepository.findIdByVersion(cleanVersion) != null) {
+            throw ApiException(HttpStatus.CONFLICT, "MODEL_VERSION_EXISTS", "Phiên bản model đã tồn tại")
         }
 
         val stored = modelFile?.takeIf { !it.isEmpty }?.let {
