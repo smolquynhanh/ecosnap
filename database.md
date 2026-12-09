@@ -35,7 +35,7 @@ psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V2__seed_
 
 | Vai trò | Username | Email | Mật khẩu |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `eco_admin` | `admin@ecosnap.local` | `EcoAdmin@2026` |
+| **Admin** | `eco_admin` | `admin@ecosnap.local` | `EcoAdmin@2026` |
 | **Partner Manager** | `vuonxanh_mgr` | `shop@ecosnap.local` | `EcoShop@2026` |
 | **Partner Staff** | `vuonxanh_staff` | `staff@ecosnap.local` | `EcoStaff@2026` |
 | **Customer (User)** | `minhanh_eco` | `user@ecosnap.local` | `EcoUser@2026` |

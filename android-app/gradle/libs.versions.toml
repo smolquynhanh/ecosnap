@@ -25,6 +25,7 @@ osmdroid = "6.1.18"
 playServicesLocation = "21.3.0"
 zxingCore = "3.5.3"
 zxingEmbedded = "4.3.0"
+mediapipeTasksVision = "0.10.29"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -59,6 +60,7 @@ osmdroid-android = { group = "org.osmdroid", name = "osmdroid-android", version.
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
+mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

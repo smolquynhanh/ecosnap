@@ -19,6 +19,40 @@ data class WasteClassUiInfo(
  */
 object WasteCatalog {
 
+    /**
+     * Thứ tự 8 nhãn chuẩn khớp `V2__seed_catalog.sql`, `assets/labels.txt` và TFLite Metadata.
+     */
+    val CANONICAL_CODES: List<String> = listOf(
+        "plastic",
+        "paper",
+        "metal",
+        "glass",
+        "organic",
+        "battery",
+        "electronics",
+        "general",
+    )
+
+    private val aliasMap: Map<String, String> = mapOf(
+        "plastic" to "plastic",
+        "paper" to "paper",
+        "cardboard" to "paper",
+        "carton" to "paper",
+        "metal" to "metal",
+        "glass" to "glass",
+        "organic" to "organic",
+        "biological" to "organic",
+        "food" to "organic",
+        "battery" to "battery",
+        "hazardous" to "battery",
+        "electronics" to "electronics",
+        "e-waste" to "electronics",
+        "ewaste" to "electronics",
+        "general" to "general",
+        "trash" to "general",
+        "other" to "general",
+    )
+
     private val defaultList = listOf(
         WasteClassUiInfo(
             code = "plastic",
@@ -106,6 +140,30 @@ object WasteCatalog {
         }
     }
 
-    fun of(code: String?): WasteClassUiInfo =
-        all.firstOrNull { it.code == code || (code == "hazardous" && it.code == "battery") } ?: all[0]
+    /**
+     * Chuẩn hóa nhãn đầu ra từ MediaPipe / TFLite Metadata về đúng 1 trong 8 `category_code` của EcoSnap.
+     * Hỗ trợ cả nhãn chuỗi (có thể kèm chỉ số đầu dòng như `"0 plastic"`), bí danh phổ biến của dataset
+     * (`cardboard`, `trash`, `biological`...), hoặc rơi về `fallbackIndex` (`0..7`) nếu metadata chỉ trả index.
+     */
+    fun normalizeCategoryCode(rawLabel: String?, fallbackIndex: Int = -1): String? {
+        val cleaned = rawLabel
+            ?.trim()
+            ?.lowercase()
+            ?.replace(Regex("^\\d+[\\s:._-]+"), "")
+            ?.trim()
+            .orEmpty()
+
+        if (cleaned.isNotEmpty()) {
+            aliasMap[cleaned]?.let { return it }
+            cleaned.toIntOrNull()?.let { idx ->
+                if (idx in CANONICAL_CODES.indices) return CANONICAL_CODES[idx]
+            }
+        }
+        return CANONICAL_CODES.getOrNull(fallbackIndex)
+    }
+
+    fun of(code: String?): WasteClassUiInfo {
+        val normalized = normalizeCategoryCode(code) ?: code
+        return all.firstOrNull { it.code == normalized } ?: all.last()
+    }
 }
