@@ -90,7 +90,41 @@ Sau khi chạy xong:
      -F "version=mobilenetv3_v1.1.0" \
      -F "architecture=MobileNetV3" \
      -F "runtime=MediaPipe" \
-     -F "activate=true" \
+     -F "activate=false" \   # đổi thành true chỉ sau khi đã xem metrics
      -F "file=@outputs/waste_classifier.tflite"
    ```
 4. Đánh dấu các mẫu feedback đã được dùng để train qua `POST /api/v1/admin/dataset/mark-trained`.
+
+---
+
+## 5. Tự động hóa train lại (`auto_retrain.py` + Colab)
+
+**Quy tắc:** mỗi lần kiểm tra, nếu số mẫu phản hồi **đã duyệt, chưa train ≥ 50** thì train; nếu không đủ thì dừng.
+Mẫu chưa dùng **không bị mất**: chúng chỉ được đánh dấu "đã train" khi train thành công, nên tự cộng dồn sang lần sau.
+
+| Giai đoạn | Tần suất kiểm tra | Ngưỡng |
+| :--- | :--- | :--- |
+| Hiện tại (ít người dùng) | 6 tháng/lần | 50 mẫu |
+| Sau deploy | Hằng tháng, người dùng đông thì hằng tuần | 50 (giảm bằng `--min-samples`) |
+
+Đổi tần suất = sửa một dòng `cron` trong `.github/workflows/ml-retrain-check.yml`, không cần sửa code.
+
+**Chạy trên Google Colab (khuyến nghị):** mở `colab_retrain.ipynb`, chọn GPU T4, chạy lần lượt các ô.
+
+**Luồng của `auto_retrain.py`:** đếm mẫu → (đủ) tải ZIP → train → **cổng chất lượng** (val_accuracy mới không được thấp hơn
+model đang chạy quá `--max-drop`, mặc định 0.01) → đăng model (mặc định chưa kích hoạt OTA, thêm `--activate` để bật ngay) → đánh dấu đúng các mẫu trong ZIP.
+Độ chính xác được lưu vào `notes` của model (`val_accuracy=...`) để lần sau so sánh.
+
+```bash
+python auto_retrain.py --check-only                      # chỉ kiểm tra đủ mẫu chưa
+python auto_retrain.py --data-dir ./datasets/ecosnap_8cls   # kiểm tra + train + đăng model
+python auto_retrain.py --data-dir ...                 # đăng, chưa bật OTA (mặc định)
+```
+Biến môi trường: `ECOSNAP_API_BASE`, `ECOSNAP_ADMIN_EMAIL`, `ECOSNAP_ADMIN_PASSWORD`. Mã thoát: 0 xong/chưa đủ mẫu · 1 lỗi · 2 không đạt chất lượng.
+
+
+### Công cụ bổ sung
+- `taco_to_folders.py`: chuyển TACO (COCO) thành thư mục theo lớp (cắt bbox) để đưa vào `prepare_dataset.py --sources`. Xem `DATASETS.md`.
+- Sau khi train, `train_mobilenetv3.py` so Keras với TFLite (qua MediaPipe) trên cùng tập ảnh val; bất đồng top-1 quá `--max-tflite-gap` (1%) thì dừng với exit code 3.
+- `metrics.json` có thêm `reward_threshold_85_precision`, `realworld_val` (20% ảnh feedback giữ lại, không vào train), `val_fingerprint` (hash nội dung val) và `tflite_parity`.
+- `auto_retrain.py` tải TOÀN BỘ mẫu đã duyệt khi train (mẫu chưa train chỉ dùng để đếm ngưỡng), nên feedback cũ không bị quên và tập real-world val ổn định.
