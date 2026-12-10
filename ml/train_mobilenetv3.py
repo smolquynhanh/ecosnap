@@ -13,6 +13,7 @@ Lưu ý quan trọng về tiền xử lý:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import tempfile
@@ -38,8 +39,14 @@ def merge_training_workspace(
     feedback_zip: Path | None,
     feedback_oversample: int,
     workspace_train_dir: Path,
+    holdout_dir: Path | None = None,
+    holdout_percent: int = 20,
 ) -> dict[str, int]:
-    """Gộp tập train gốc với ảnh báo sai đã được Admin duyệt từ gói ZIP Active Learning."""
+    """Gộp tập train gốc với ảnh báo sai đã được Admin duyệt từ gói ZIP Active Learning.
+
+    Một phần ảnh feedback (mặc định 20%, chọn ổn định theo hash tên tệp nên các lần retrain
+    giữ nguyên tập này, miễn là ZIP chứa TOÀN BỘ mẫu đã duyệt) được tách vào `holdout_dir` làm tập "real-world val": KHÔNG bao giờ đưa vào train.
+    """
     counts: dict[str, int] = {cls: 0 for cls in CANONICAL_CLASSES}
     for cls in CANONICAL_CLASSES:
         src_cls = train_dir / cls
@@ -54,10 +61,15 @@ def merge_training_workspace(
                 shutil.copy2(img, dst_cls / f"base_{img.name}")
                 counts[cls] += 1
 
+    if holdout_dir is not None:
+        for cls in CANONICAL_CLASSES:  # Keras yêu cầu đủ thư mục khi truyền class_names
+            (holdout_dir / cls).mkdir(parents=True, exist_ok=True)
+
     if feedback_zip is not None:
         if not feedback_zip.is_file():
             raise FileNotFoundError(f"Không tìm thấy gói feedback ZIP: {feedback_zip}")
         added = 0
+        held = 0
         with tempfile.TemporaryDirectory() as extract_dir:
             extract_root = Path(extract_dir)
             with zipfile.ZipFile(feedback_zip, "r") as zf:
@@ -69,12 +81,17 @@ def merge_training_workspace(
                 for img in fb_cls_dir.iterdir():
                     if not img.is_file() or img.suffix.lower() not in IMAGE_EXTENSIONS:
                         continue
+                    bucket = int(hashlib.sha1(img.name.encode("utf-8")).hexdigest(), 16) % 100
+                    if holdout_dir is not None and bucket < holdout_percent:
+                        shutil.copy2(img, holdout_dir / cls / f"rw_{img.name}")
+                        held += 1
+                        continue
                     for rep in range(max(1, feedback_oversample)):
                         dst_name = f"fb_r{rep}_{img.name}"
                         shutil.copy2(img, workspace_train_dir / cls / dst_name)
                         counts[cls] += 1
                         added += 1
-        print(f"[ACTIVE LEARNING] Đã trộn thêm {added} mẫu ảnh thực tế (oversample={feedback_oversample}).")
+        print(f"[ACTIVE LEARNING] Đã trộn thêm {added} mẫu ảnh thực tế (oversample={feedback_oversample}); giữ {held} ảnh làm real-world val.")
 
     for cls, cnt in counts.items():
         if cnt == 0:
@@ -125,7 +142,9 @@ def build_datasets(
             tf.keras.layers.RandomFlip("horizontal"),
             tf.keras.layers.RandomRotation(0.08),
             tf.keras.layers.RandomZoom(0.12),
-            tf.keras.layers.RandomContrast(0.12),
+            tf.keras.layers.RandomContrast(0.25),
+            tf.keras.layers.RandomBrightness(0.25, value_range=(0, 255)),
+            tf.keras.layers.RandomTranslation(0.1, 0.1),
         ],
         name="data_augmentation",
     )
@@ -216,50 +235,134 @@ def convert_to_tflite(
         return converter.convert()
 
 
+def predict_arrays(model: tf.keras.Model, ds: tf.data.Dataset) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Một lần model.predict cho cả tập; trả về (y_true, y_pred, confidence)."""
+    y_true = np.concatenate([labels.numpy() for _, labels in ds])
+    probs = model.predict(ds.map(lambda x, y: x), verbose=0)
+    return y_true, np.argmax(probs, axis=1), np.max(probs, axis=1)
+
+
+def summarize(y_true: np.ndarray, y_pred: np.ndarray, conf: np.ndarray) -> dict:
+    correct = y_true == y_pred
+    high = conf >= 0.85
+    return {
+        "samples": int(len(y_true)),
+        "accuracy": round(float(np.mean(correct)), 4) if len(y_true) else None,
+        "mean_confidence_correct": round(float(np.mean(conf[correct])) if np.any(correct) else 0.0, 4),
+        "mean_confidence_wrong": round(float(np.mean(conf[~correct])) if np.any(~correct) else 0.0, 4),
+        "reward_threshold_85_coverage": round(float(np.mean(high)), 4) if len(y_true) else None,
+        # Độ chính xác của các dự đoán có conf >= 0.85 (quan trọng vì gắn với điểm thưởng)
+        "reward_threshold_85_precision": round(float(np.mean(correct[high])), 4) if np.any(high) else None,
+    }
+
+
+def dir_fingerprint(root: Path) -> str:
+    """Hash NỘI DUNG toàn bộ ảnh val (theo lớp + hash từng ảnh) để nhận ra tập val đã đổi."""
+    h = hashlib.sha256()
+    entries = []
+    for p in root.rglob("*"):
+        if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS:
+            entries.append((p.parent.name, hashlib.sha256(p.read_bytes()).hexdigest()))
+    for cls, digest in sorted(entries):
+        h.update(f"{cls}:{digest}\n".encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
 def evaluate_and_save_metrics(
     model: tf.keras.Model,
     val_ds: tf.data.Dataset,
     output_dir: Path,
     model_version: str,
+    val_fingerprint: str = "",
+    realworld_ds: tf.data.Dataset | None = None,
 ) -> dict:
-    y_true: list[int] = []
-    y_pred: list[int] = []
-    confidences: list[float] = []
-
-    for images, labels in val_ds:
-        probs = model.predict(images, verbose=0)
-        preds = np.argmax(probs, axis=1)
-        max_probs = np.max(probs, axis=1)
-        y_true.extend(labels.numpy().tolist())
-        y_pred.extend(preds.tolist())
-        confidences.extend(max_probs.tolist())
-
+    y_true, y_pred, conf = predict_arrays(model, val_ds)
+    labels_all = list(range(len(CANONICAL_CLASSES)))
     report = classification_report(
         y_true,
         y_pred,
+        labels=labels_all,
         target_names=CANONICAL_CLASSES,
         output_dict=True,
         zero_division=0,
     )
-    cm = confusion_matrix(y_true, y_pred, labels=list(range(len(CANONICAL_CLASSES)))).tolist()
-    correct_mask = np.array(y_true) == np.array(y_pred)
-    conf_arr = np.array(confidences)
+    cm = confusion_matrix(y_true, y_pred, labels=labels_all).tolist()
+    summary = summarize(y_true, y_pred, conf)
 
     metrics = {
         "model_version": model_version,
         "classes": CANONICAL_CLASSES,
-        "val_samples": len(y_true),
-        "val_accuracy": round(float(np.mean(correct_mask)), 4),
-        "mean_confidence_correct": round(float(np.mean(conf_arr[correct_mask])) if np.any(correct_mask) else 0.0, 4),
-        "mean_confidence_wrong": round(float(np.mean(conf_arr[~correct_mask])) if np.any(~correct_mask) else 0.0, 4),
-        "reward_threshold_85_coverage": round(float(np.mean(conf_arr >= 0.85)), 4),
+        "val_fingerprint": val_fingerprint,
+        "val_samples": summary["samples"],
+        "val_accuracy": summary["accuracy"],
+        "mean_confidence_correct": summary["mean_confidence_correct"],
+        "mean_confidence_wrong": summary["mean_confidence_wrong"],
+        "reward_threshold_85_coverage": summary["reward_threshold_85_coverage"],
+        "reward_threshold_85_precision": summary["reward_threshold_85_precision"],
         "per_class": {cls: report[cls] for cls in CANONICAL_CLASSES},
         "confusion_matrix": cm,
     }
+    if realworld_ds is not None:
+        rt, rp, rc = predict_arrays(model, realworld_ds)
+        metrics["realworld_val"] = summarize(rt, rp, rc)
+        print(f"[REAL-WORLD VAL] {metrics['realworld_val']}")
+    else:
+        metrics["realworld_val"] = None
+        print("[REAL-WORLD VAL] Chưa có đủ ảnh feedback để tách tập đo thực tế.")
     metrics_path = output_dir / "metrics.json"
     metrics_path.write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[METRICS] Val Accuracy = {metrics['val_accuracy']*100:.2f}% · Lưu chi tiết tại {metrics_path}")
+    print(
+        f"[METRICS] Val Accuracy = {metrics['val_accuracy']*100:.2f}% · "
+        f"precision@0.85 = {metrics['reward_threshold_85_precision']} · Lưu chi tiết tại {metrics_path}"
+    )
     return metrics
+
+
+def parity_check(
+    model: tf.keras.Model, tflite_path: Path, val_dir: Path, input_size: int, limit: int = 2000
+) -> dict:
+    """So Keras và TFLite (qua MediaPipe, đúng đường chạy Android) trên CÙNG một tập ảnh val."""
+    import mediapipe as mp
+    from mediapipe.tasks import python as mp_python
+    from mediapipe.tasks.python import vision as mp_vision
+
+    files: list[tuple[Path, int]] = []
+    for idx, cls in enumerate(CANONICAL_CLASSES):
+        for img in sorted((val_dir / cls).glob("*")):
+            if img.is_file() and img.suffix.lower() in IMAGE_EXTENSIONS:
+                files.append((img, idx))
+    if len(files) > limit:
+        pick = np.random.default_rng(0).choice(len(files), limit, replace=False)
+        files = [files[i] for i in sorted(pick)]
+
+    def load(path: Path) -> np.ndarray:
+        raw = tf.io.read_file(str(path))
+        img = tf.io.decode_image(raw, channels=3, expand_animations=False)
+        img = tf.image.resize(img, (input_size, input_size))
+        return (img.numpy() - 127.5) / 127.5
+
+    keras_pred: list[int] = []
+    for i in range(0, len(files), 64):
+        batch = np.stack([load(p) for p, _ in files[i : i + 64]])
+        keras_pred.extend(np.argmax(model.predict(batch, verbose=0), axis=1).tolist())
+
+    options = mp_vision.ImageClassifierOptions(
+        base_options=mp_python.BaseOptions(model_asset_path=str(tflite_path)), max_results=1
+    )
+    tfl_pred: list[int] = []
+    with mp_vision.ImageClassifier.create_from_options(options) as clf:
+        for path, _ in files:
+            top = clf.classify(mp.Image.create_from_file(str(path))).classifications[0].categories[0]
+            tfl_pred.append(CANONICAL_CLASSES.index(top.category_name))
+
+    y = np.array([lbl for _, lbl in files])
+    kp, tp = np.array(keras_pred), np.array(tfl_pred)
+    return {
+        "samples": len(files),
+        "keras_accuracy": round(float(np.mean(kp == y)), 4),
+        "tflite_accuracy": round(float(np.mean(tp == y)), 4),
+        "top1_agreement": round(float(np.mean(kp == tp)), 4),
+    }
 
 
 def main() -> None:
@@ -296,6 +399,14 @@ def main() -> None:
         action="store_true",
         help="Tự động chép tệp .tflite hoàn chỉnh vào android-app/app/src/main/assets/waste_classifier.tflite",
     )
+    parser.add_argument(
+        "--max-tflite-gap",
+        type=float,
+        default=0.01,
+        help="Dừng (exit 3) nếu tỷ lệ dự đoán top-1 của Keras và TFLite bất đồng quá mức này",
+    )
+    parser.add_argument("--feedback-holdout-percent", type=int, default=20,
+                        help="%% ảnh feedback tách làm real-world val (không đưa vào train)")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -311,11 +422,14 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp_ws:
         merged_train_dir = Path(tmp_ws) / "train"
+        realworld_dir = Path(tmp_ws) / "realworld_val"
         counts = merge_training_workspace(
             train_dir=train_src,
             feedback_zip=args.feedback_zip,
             feedback_oversample=args.feedback_oversample,
             workspace_train_dir=merged_train_dir,
+            holdout_dir=realworld_dir,
+            holdout_percent=args.feedback_holdout_percent,
         )
         print(f"[DATASET] Số mẫu train mỗi lớp: {counts}")
         class_weights = compute_class_weights(counts)
@@ -327,6 +441,13 @@ def main() -> None:
             batch_size=args.batch_size,
             seed=args.seed,
         )
+
+        realworld_ds = None
+        if realworld_dir.is_dir() and any(p.is_file() for p in realworld_dir.rglob("*")):
+            realworld_ds = tf.keras.utils.image_dataset_from_directory(
+                realworld_dir, labels="inferred", label_mode="int", class_names=CANONICAL_CLASSES,
+                image_size=(args.input_size, args.input_size), batch_size=args.batch_size, shuffle=False,
+            ).map(lambda x, y: ((tf.cast(x, tf.float32) - 127.5) / 127.5, y))
 
         model, backbone = build_mobilenetv3_model(
             variant=args.variant,
@@ -378,7 +499,10 @@ def main() -> None:
                 callbacks=callbacks,
             )
 
-        evaluate_and_save_metrics(model, val_ds, args.output_dir, args.model_version)
+        metrics = evaluate_and_save_metrics(
+            model, val_ds, args.output_dir, args.model_version,
+            val_fingerprint=dir_fingerprint(val_src), realworld_ds=realworld_ds,
+        )
 
         raw_tflite = args.output_dir / f"{args.model_version}_raw.tflite"
         final_tflite = args.output_dir / "waste_classifier.tflite"
@@ -392,6 +516,19 @@ def main() -> None:
             normalization="minus_one_to_one",
         )
         verify_with_mediapipe(final_tflite, input_size=args.input_size)
+
+        # Kiểm tra độ khớp Keras <-> TFLite trên đường chạy thật của Android (MediaPipe), cùng tập ảnh
+        parity = parity_check(model, final_tflite, val_src, args.input_size)
+        metrics["tflite_parity"] = parity
+        metrics["tflite_val_accuracy"] = parity["tflite_accuracy"]
+        (args.output_dir / "metrics.json").write_text(
+            json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        print(f"[PARITY] {parity}")
+        if 1.0 - parity["top1_agreement"] > args.max_tflite_gap:
+            print(f"[LỖI] Keras và TFLite bất đồng top-1 quá {args.max_tflite_gap:.2%}: "
+                  "kiểm tra normalization/quantization. Dừng (exit 3).")
+            raise SystemExit(3)
 
         digest = sha256_file(final_tflite)
         size_mb = final_tflite.stat().st_size / (1024 * 1024)
