@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+.idea/
+build/
+uploads/*
+!uploads/.gitkeep
+.env
+*.iml
+*.log

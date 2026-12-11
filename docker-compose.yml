@@ -1,0 +1,63 @@
+# =====================================================================
+# EcoSnap Local Stack — Chạy trọn bộ PostgreSQL 16 + Spring Boot Backend bằng 1 lệnh:
+#   docker compose up -d --build
+# Dừng hệ thống (giữ nguyên dữ liệu DB & ảnh đã quét):
+#   docker compose stop
+# =====================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ecosnap-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ecosnap}
+      POSTGRES_USER: ${DB_USER:-ecosnap}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ecosnap_local_2026}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      # Dùng mặc định 5433 trên máy host để KHÔNG xung đột với dịch vụ PostgreSQL 16 cài sẵn trên Windows (cổng 5432).
+      # Bên trong mạng Docker, backend vẫn nối thẳng vào postgres:5432.
+      - "${DB_EXTERNAL_PORT:-5433}:5432"
+    volumes:
+      - ecosnap_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ecosnap} -d ${DB_NAME:-ecosnap}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ecosnap-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-ecosnap}
+      DB_USER: ${DB_USER:-ecosnap}
+      DB_PASSWORD: ${DB_PASSWORD:-ecosnap_local_2026}
+      JWT_SECRET: ${JWT_SECRET:-ecosnap-local-docker-jwt-secret-key-at-least-32-bytes}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      UPLOAD_DIR: /app/uploads
+      # Đặt true để sẵn sàng 4 tài khoản Demo điền nhanh trên màn Đăng nhập + kho cây & trạm mẫu
+      DEMO_BOOTSTRAP: ${DEMO_BOOTSTRAP:-true}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - ecosnap_uploads:/app/uploads
+
+volumes:
+  ecosnap_pgdata:
+  ecosnap_uploads:
