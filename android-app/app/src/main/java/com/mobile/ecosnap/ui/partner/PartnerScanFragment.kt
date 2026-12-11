@@ -16,6 +16,8 @@ import com.mobile.ecosnap.core.ui.setDebouncedClickListener
 import com.mobile.ecosnap.core.ui.showEcoSnackbar
 import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.FormatUtil
+import com.mobile.ecosnap.core.util.PlantArtHelper
+import com.mobile.ecosnap.core.util.QrCodeGenerator
 import com.mobile.ecosnap.databinding.FragmentShopScanBinding
 
 /**
@@ -30,9 +32,10 @@ class PartnerScanFragment : Fragment() {
 
     private var checked: QrCheckResponse? = null
 
-    private val qrScanner = PartnerFlow.registerScanner(this) { code ->
-        _b?.etCode?.setText(code.uppercase())
-        checkCode(code)
+    private val qrScanner = PartnerFlow.registerScanner(this) { raw ->
+        val parsed = QrCodeGenerator.parsePayload(raw).orEmpty()
+        _b?.etCode?.setText(parsed)
+        checkCode(parsed)
     }
     private val potScanner = PartnerFlow.registerScanner(this) { barcode ->
         _b?.etPotBarcode?.setText(barcode.uppercase())
@@ -57,6 +60,19 @@ class PartnerScanFragment : Fragment() {
         b.btnPickAvailablePot.setDebouncedClickListener { pickAvailablePot() }
         b.btnConfirmHandover.setDebouncedClickListener { confirmHandover() }
         renderHeaderFromSession()
+        setStep2Enabled(false)
+    }
+
+    /** Bước 2 luôn hiển thị; chỉ cho thao tác sau khi QR của khách hợp lệ. */
+    private fun setStep2Enabled(enabled: Boolean) {
+        _b?.let {
+            it.tilPotBarcode.isEnabled = enabled
+            it.etPotBarcode.isEnabled = enabled
+            it.btnScanPotBarcode.isEnabled = enabled
+            it.btnPickAvailablePot.isEnabled = enabled
+            it.btnConfirmHandover.isEnabled = enabled
+            it.cardBarcodeStep.alpha = if (enabled) 1f else 0.6f
+        }
     }
 
     override fun onResume() {
@@ -90,18 +106,21 @@ class PartnerScanFragment : Fragment() {
     private fun resetFlow() {
         checked = null
         _b?.let {
-            it.cardBarcodeStep.visible(false)
+            it.layoutPlantInfo.visible(false)
+            it.tvCheckedSummary.text = "Bước 2: Đối chiếu Barcode chậu cây"
+            it.tvCheckedMeta.text = "Hãy quét mã QR của khách ở bước 1 trước. Sau đó quét Barcode dán trên đúng chậu cây sẽ giao."
             it.etCode.setText("")
             it.etPotBarcode.setText("")
             it.tilCode.error = null
             it.tilPotBarcode.error = null
         }
+        setStep2Enabled(false)
     }
 
     // ---------------- BƯỚC 1: kiểm tra QR ----------------
 
     private fun checkCode(raw: String) {
-        val code = raw.trim().uppercase()
+        val code = QrCodeGenerator.parsePayload(raw).orEmpty()
         if (code.length < 6) {
             b.tilCode.error = "Nhập mã dạng ECO-XXXX-XXXX"
             return
@@ -125,11 +144,28 @@ class PartnerScanFragment : Fragment() {
                 return@launchApi
             }
             checked = res
-            b.cardBarcodeStep.visible(true)
-            b.tvCheckedSummary.text = "✓ Khách hợp lệ: ${res.customerName} · Cây cần giao: ${res.plant.name}"
+            setStep2Enabled(true)
+            b.tvCheckedSummary.text = "✓ Khách hợp lệ: ${res.customerName}"
             b.tvCheckedMeta.text = "Mã ${res.qrToken} · ${res.pointsSpent} điểm · HSD ${FormatUtil.date(res.expiresAt)}\n" +
-                "Bước 2: Quét hoặc nhập Barcode dán trên chậu \"${res.plant.name}\" để xác nhận đúng cây."
+                "Quét hoặc nhập Barcode dán trên chậu \"${res.plant.name}\" để xác nhận đúng cây."
+            showPlantInfo(res)
             b.etPotBarcode.requestFocus()
+        }
+    }
+
+    // ---------------- Thông tin cây cần giao ----------------
+
+    private fun showPlantInfo(res: QrCheckResponse) {
+        b.layoutPlantInfo.visible(true)
+        PlantArtHelper.load(b.ivCheckedPlant, res.plant.imageUrl, res.plant.code)
+        b.tvPlantHead.text = "Cây cần giao: ${res.plant.name}"
+        b.tvPlantDetail.text = "Đang tải thông tin cây…"
+        launchApi({ container.ecoRepository.getPartnerPlantsSummary() }, onError = { _b?.tvPlantDetail?.text = "" }) { list ->
+            val p = list.firstOrNull { it.id == res.plant.id } ?: return@launchApi
+            _b?.let {
+                it.tvPlantHead.text = "Cây cần giao: ${p.name}\n${p.pointsCost} điểm · còn ${p.available} chậu sẵn có"
+                it.tvPlantDetail.text = "Đặc điểm: ${p.characteristics}\nLợi ích: ${p.benefits}\nChăm sóc: ${p.care}"
+            }
         }
     }
 
