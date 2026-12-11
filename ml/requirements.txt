@@ -1,6 +1,6 @@
 # Môi trường khuyến nghị: Python 3.10 - 3.12 (hỗ trợ sẵn trên Google Colab & máy local)
 tensorflow>=2.16.1,<2.20.0
-mediapipe>=0.10.14
+mediapipe>=0.10.14,<1.0   # cần bản 0.10.x để có metadata writer (Python 3.10-3.12)
 numpy>=1.26.0,<2.2.0
 Pillow>=10.2.0
 scikit-learn>=1.4.0

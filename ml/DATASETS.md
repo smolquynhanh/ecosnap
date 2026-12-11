@@ -6,7 +6,7 @@ Các slug/link dưới đây chưa được kiểm tra lại: hãy mở trang g�
 | Nguồn | Lớp liên quan | Giấy phép | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | Kaggle `mostafaabla/garbage-classification` | plastic, paper, metal, glass, organic, battery, general | _chưa xác nhận_ | Đang dùng | Nền sạch, nhiều ảnh gần trùng |
-| Kaggle E-Waste Image Dataset (slug tự chọn) | electronics, battery | _chưa xác nhận_ | Cần điền `EWASTE_SLUG` | Thư mục washing machine chưa có trong bảng ánh xạ |
+| Kaggle `akshat103/e-waste-image-dataset` | electronics, battery | Apache 2.0 (theo trang Kaggle, cần xác nhận lại) | Đã đặt `EWASTE_SLUG` | Có Battery, Player, Microwave, Mobile, Mouse, PCB, Printer, TV, Washing Machine, Keyboard |
 | TrashNet | plastic, paper, metal, glass | _chưa xác nhận_ | Tùy chọn | ~2.5k ảnh, nền trắng, chỉ bổ sung |
 | TrashBox (GitHub) | plastic, paper, metal, glass, electronics | _chưa xác nhận_ | Tùy chọn | ~17k ảnh |
 | TACO | plastic, metal, glass, paper, general | CC BY 4.0 (cần ghi nguồn) | Dùng `taco_to_folders.py` | Định dạng COCO, script cắt bbox ra thư mục theo lớp |
