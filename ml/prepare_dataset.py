@@ -64,6 +64,8 @@ FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
     "speaker": "electronics",
     "television": "electronics",
     "microwave": "electronics",
+    "washing machine": "electronics",
+    "washing_machine": "electronics",
     # 8. general (rác sinh hoạt khác / không tái chế)
     "general": "general",
     "trash": "general",

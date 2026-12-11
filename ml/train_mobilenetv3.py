@@ -15,7 +15,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -27,9 +30,15 @@ from sklearn.metrics import classification_report, confusion_matrix
 from attach_metadata import (
     CANONICAL_CLASSES,
     sha256_file,
-    verify_with_mediapipe,
-    write_classifier_metadata,
 )
+
+HERE = Path(__file__).resolve().parent
+
+
+def mp_python() -> str:
+    """Python dùng để chạy MediaPipe (metadata + đánh giá TFLite). Đặt ECOSNAP_MP_PYTHON khi Python chính
+    không cài được mediapipe 0.10.x (ví dụ Colab Python 3.13)."""
+    return os.environ.get("ECOSNAP_MP_PYTHON") or sys.executable
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
@@ -322,10 +331,6 @@ def parity_check(
     model: tf.keras.Model, tflite_path: Path, val_dir: Path, input_size: int, limit: int = 2000
 ) -> dict:
     """So Keras và TFLite (qua MediaPipe, đúng đường chạy Android) trên CÙNG một tập ảnh val."""
-    import mediapipe as mp
-    from mediapipe.tasks import python as mp_python
-    from mediapipe.tasks.python import vision as mp_vision
-
     files: list[tuple[Path, int]] = []
     for idx, cls in enumerate(CANONICAL_CLASSES):
         for img in sorted((val_dir / cls).glob("*")):
@@ -346,14 +351,15 @@ def parity_check(
         batch = np.stack([load(p) for p, _ in files[i : i + 64]])
         keras_pred.extend(np.argmax(model.predict(batch, verbose=0), axis=1).tolist())
 
-    options = mp_vision.ImageClassifierOptions(
-        base_options=mp_python.BaseOptions(model_asset_path=str(tflite_path)), max_results=1
-    )
-    tfl_pred: list[int] = []
-    with mp_vision.ImageClassifier.create_from_options(options) as clf:
-        for path, _ in files:
-            top = clf.classify(mp.Image.create_from_file(str(path))).classifications[0].categories[0]
-            tfl_pred.append(CANONICAL_CLASSES.index(top.category_name))
+    with tempfile.TemporaryDirectory() as tmp:
+        files_json, out_json = Path(tmp) / "files.json", Path(tmp) / "out.json"
+        files_json.write_text(json.dumps([str(p) for p, _ in files]), encoding="utf-8")
+        subprocess.run(
+            [mp_python(), str(HERE / "mp_eval.py"), "--tflite", str(tflite_path),
+             "--files-json", str(files_json), "--out", str(out_json)],
+            check=True,
+        )
+        tfl_pred = [CANONICAL_CLASSES.index(n) for n in json.loads(out_json.read_text(encoding="utf-8"))]
 
     y = np.array([lbl for _, lbl in files])
     kp, tp = np.array(keras_pred), np.array(tfl_pred)
@@ -407,6 +413,8 @@ def main() -> None:
     )
     parser.add_argument("--feedback-holdout-percent", type=int, default=20,
                         help="%% ảnh feedback tách làm real-world val (không đưa vào train)")
+    parser.add_argument("--init-weights", type=Path, default=None,
+                        help="Nạp trọng số đã lưu (model.weights.h5). Kèm --head-epochs 0 --finetune-epochs 0 để chỉ đánh giá + xuất lại")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -454,6 +462,9 @@ def main() -> None:
             input_size=args.input_size,
             num_classes=len(CANONICAL_CLASSES),
         )
+
+        if args.init_weights is not None:
+            model.load_weights(args.init_weights)
 
         # Pha 1: Huấn luyện tầng phân loại mới (backbone đóng băng)
         print(f"\n--- PHA 1: Huấn luyện Classification Head ({args.head_epochs} epochs) ---")
@@ -504,18 +515,21 @@ def main() -> None:
             val_fingerprint=dir_fingerprint(val_src), realworld_ds=realworld_ds,
         )
 
+        # Lưu trọng số để nếu bước sau lỗi thì khỏi train lại: dùng --init-weights ... --head-epochs 0 --finetune-epochs 0
+        model.save_weights(args.output_dir / "model.weights.h5")
+
         raw_tflite = args.output_dir / f"{args.model_version}_raw.tflite"
         final_tflite = args.output_dir / "waste_classifier.tflite"
         raw_bytes = convert_to_tflite(model, args.quantization, train_ds)
         raw_tflite.write_bytes(raw_bytes)
 
-        write_classifier_metadata(
-            raw_tflite_path=raw_tflite,
-            output_tflite_path=final_tflite,
-            labels=CANONICAL_CLASSES,
-            normalization="minus_one_to_one",
+        # Ghi TFLite Metadata + smoke test MediaPipe (chạy bằng Python có mediapipe 0.10.x)
+        subprocess.run(
+            [mp_python(), str(HERE / "attach_metadata.py"), "--input", str(raw_tflite),
+             "--output", str(final_tflite), "--normalization", "minus_one_to_one",
+             "--input-size", str(args.input_size)],
+            check=True,
         )
-        verify_with_mediapipe(final_tflite, input_size=args.input_size)
 
         # Kiểm tra độ khớp Keras <-> TFLite trên đường chạy thật của Android (MediaPipe), cùng tập ảnh
         parity = parity_check(model, final_tflite, val_src, args.input_size)

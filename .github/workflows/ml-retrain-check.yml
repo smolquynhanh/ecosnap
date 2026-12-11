@@ -1,0 +1,41 @@
+# Kiểm tra định kỳ: đã đủ mẫu phản hồi đã duyệt để train lại model chưa? (KHÔNG train, chỉ kiểm tra)
+# Khi đủ mẫu, job báo THẤT BẠI (GitHub gửi email cho bạn) -> mở notebook Colab ml/colab_retrain.ipynb để train.
+#
+# Trước khi Backend deploy lên Cloud: chưa bật lịch (Backend chỉ chạy local, GitHub không truy cập được).
+# Sau khi deploy: thêm Secrets ECOSNAP_API_BASE / ECOSNAP_ADMIN_EMAIL / ECOSNAP_ADMIN_PASSWORD rồi bỏ comment 1 dòng cron.
+name: ML retrain check
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_samples:
+        description: Số mẫu đã duyệt tối thiểu
+        default: "50"
+  # schedule:
+  #   - cron: "0 2 1 */6 *"   # Giai đoạn đầu: 6 tháng/lần (ngày 1, 02:00 UTC)
+  #   - cron: "0 2 1 * *"     # Sau deploy, nhiều người dùng: mỗi tháng
+  #   - cron: "0 2 * * 1"     # Người dùng đông: mỗi tuần (thứ Hai)
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      ECOSNAP_API_BASE: ${{ secrets.ECOSNAP_API_BASE }}
+      ECOSNAP_ADMIN_EMAIL: ${{ secrets.ECOSNAP_ADMIN_EMAIL }}
+      ECOSNAP_ADMIN_PASSWORD: ${{ secrets.ECOSNAP_ADMIN_PASSWORD }}
+      MIN_SAMPLES: ${{ github.event.inputs.min_samples || '50' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Đếm mẫu đã duyệt chưa train
+        run: |
+          set -o pipefail
+          python ml/auto_retrain.py --check-only --min-samples "$MIN_SAMPLES" | tee check.log
+          # Đủ mẫu -> làm job thất bại để GitHub gửi email nhắc đi train
+          if grep -q "ĐỦ MẪU" check.log; then
+            echo "::error::Đã đủ mẫu để train lại model. Mở ml/colab_retrain.ipynb trên Colab."
+            exit 1
+          fi
