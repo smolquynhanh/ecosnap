@@ -3,6 +3,7 @@ package com.ecosnap.config
 import com.ecosnap.common.ErrorResponse
 import com.ecosnap.security.JwtAuthFilter
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -24,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper
 class SecurityConfig(
     private val jwtAuthFilter: JwtAuthFilter,
     private val jsonMapper: JsonMapper,
+    private val appPropertiesProvider: ObjectProvider<AppProperties>,
 ) {
 
     @Bean
@@ -32,7 +34,7 @@ class SecurityConfig(
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration().apply {
-            allowedOriginPatterns = listOf("*")
+            allowedOriginPatterns = appPropertiesProvider.ifAvailable?.parsedCorsOriginPatterns() ?: listOf("*")
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("*")
         }

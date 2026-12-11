@@ -103,6 +103,34 @@ data class PartnerStationSummaryDto(
     val pendingRedemptions: Long,
 )
 
+data class PartnerStatsDto(
+    val redeemedToday: Long,
+    val redeemedWeek: Long,
+    val redeemedMonth: Long,
+    val totalRedeemed: Long,
+    val uniqueCustomers: Long,
+    val pendingRedemptions: Long,
+    val availablePlants: Long,
+    val damagedPlants: Long,
+    /** 14 ngày gần nhất, đủ cả ngày không có đơn */
+    val daily: List<PartnerDailyStatDto>,
+    val byPlant: List<PartnerPlantStatDto>,
+)
+
+data class PartnerDailyStatDto(
+    val date: String,
+    val redeemed: Int,
+)
+
+data class PartnerPlantStatDto(
+    val plantId: Long,
+    val name: String,
+    val redeemed: Long,
+    val available: Long,
+    val damaged: Long,
+    val pending: Long,
+)
+
 data class PartnerPlantStockSummaryDto(
     val id: Long,
     val code: String,
@@ -132,6 +160,42 @@ data class AdminDashboardStatsDto(
     val pendingFeedbacks: Long,
     val byClass: List<ClassChartStatDto>,
     val daily: List<DailyChartStatDto>,
+    val model: ModelQualityDto,
+)
+
+/**
+ * Chất lượng model ƯỚC TÍNH từ hành vi người dùng (30 ngày gần nhất): một lượt quét được tính là
+ * "AI đoán sai" khi người dùng đổi sang nhóm khác với dự đoán. Người dùng chấp nhận kết quả chưa chắc là đúng,
+ * nên đây là cận trên của độ chính xác thật; số chính xác thật chỉ có khi train (metrics.json).
+ */
+data class ModelQualityDto(
+    val activeVersion: String?,
+    val windowDays: Int,
+    val scans: Long,
+    val corrected: Long,
+    /** Tỷ lệ người dùng đồng ý với AI (0..1), null nếu chưa có lượt quét */
+    val agreementRate: Double?,
+    val byClass: List<ClassAccuracyDto>,
+    val versions: List<ModelVersionQualityDto>,
+    val feedbackPending: Long,
+    val feedbackApprovedUntrained: Long,
+)
+
+data class ClassAccuracyDto(
+    val classCode: String,
+    val className: String,
+    val color: String,
+    val scans: Long,
+    val corrected: Long,
+    val agreementRate: Double?,
+)
+
+data class ModelVersionQualityDto(
+    val version: String,
+    val isActive: Boolean,
+    val scans: Long,
+    val corrected: Long,
+    val agreementRate: Double?,
 )
 
 data class AdminUserFullUpdateRequest(
@@ -305,7 +369,12 @@ class PortalExtensionService(
 
     @Transactional(readOnly = true)
     fun getRedemptionByCode(requester: AuthenticatedUser, rawCode: String): RedemptionContractDto {
-        val code = rawCode.trim().uppercase()
+        val trimmed = rawCode.trim()
+        val code = if (trimmed.startsWith("ECOSNAP:", ignoreCase = true)) {
+            trimmed.substring("ECOSNAP:".length).trim().uppercase()
+        } else {
+            trimmed.uppercase()
+        }
         val row = jdbcClient.sql(
             """
             SELECT r.id, r.qr_token, r.user_id, r.plant_id, r.partner_id, r.points_spent, r.status,
@@ -431,6 +500,74 @@ class PortalExtensionService(
         )
     }
 
+    /** Thống kê của riêng cửa hàng (chỉ Quản lý): đơn đã giao theo ngày, theo loại cây, tồn kho */
+    @Transactional(readOnly = true)
+    fun getPartnerStats(user: AuthenticatedUser, requestedPartnerId: Long?): PartnerStatsDto {
+        val partnerId = partnerService.resolveManagerPartnerId(user, requestedPartnerId)
+        fun count(sql: String): Long =
+            jdbcClient.sql(sql).param("id", partnerId).query(Long::class.java).single()
+
+        val base = "FROM redemptions WHERE partner_id = :id AND status = 'redeemed'"
+        val days = 14
+        val startDate = LocalDate.now().minusDays((days - 1).toLong())
+        val dailyMap = jdbcClient.sql(
+            """
+            SELECT redeemed_at::date AS d, COUNT(*) AS cnt
+            FROM redemptions
+            WHERE partner_id = :id AND status = 'redeemed' AND redeemed_at::date >= :startDate
+            GROUP BY redeemed_at::date
+            """.trimIndent()
+        )
+            .param("id", partnerId)
+            .param("startDate", java.sql.Date.valueOf(startDate))
+            .query { rs, _ -> rs.getDate("d").toLocalDate().toString() to rs.getInt("cnt") }
+            .list()
+            .toMap()
+        val daily = (0 until days).map { i ->
+            val d = startDate.plusDays(i.toLong()).toString()
+            PartnerDailyStatDto(d, dailyMap[d] ?: 0)
+        }
+
+        val byPlant = jdbcClient.sql(
+            """
+            SELECT pl.id, pl.name,
+                   (SELECT COUNT(*) FROM redemptions r WHERE r.partner_id = :id AND r.plant_id = pl.id AND r.status = 'redeemed') AS redeemed,
+                   (SELECT COUNT(*) FROM plant_items pi WHERE pi.partner_id = :id AND pi.plant_id = pl.id AND pi.status = 'available') AS available,
+                   (SELECT COUNT(*) FROM plant_items pi WHERE pi.partner_id = :id AND pi.plant_id = pl.id AND pi.status = 'damaged') AS damaged,
+                   (SELECT COUNT(*) FROM redemptions r WHERE r.partner_id = :id AND r.plant_id = pl.id AND r.status = 'pending' AND r.expires_at >= NOW()) AS pending
+            FROM plants pl
+            ORDER BY pl.points_required ASC, pl.id ASC
+            """.trimIndent()
+        )
+            .param("id", partnerId)
+            .query { rs, _ ->
+                PartnerPlantStatDto(
+                    plantId = rs.getLong("id"),
+                    name = rs.getString("name"),
+                    redeemed = rs.getLong("redeemed"),
+                    available = rs.getLong("available"),
+                    damaged = rs.getLong("damaged"),
+                    pending = rs.getLong("pending"),
+                )
+            }
+            .list()
+
+        return PartnerStatsDto(
+            redeemedToday = count("SELECT COUNT(*) $base AND redeemed_at::date = CURRENT_DATE"),
+            redeemedWeek = count("SELECT COUNT(*) $base AND redeemed_at::date >= CURRENT_DATE - INTERVAL '6 days'"),
+            redeemedMonth = count("SELECT COUNT(*) $base AND redeemed_at::date >= CURRENT_DATE - INTERVAL '29 days'"),
+            totalRedeemed = count("SELECT COUNT(*) $base"),
+            uniqueCustomers = count("SELECT COUNT(DISTINCT user_id) $base"),
+            pendingRedemptions = count(
+                "SELECT COUNT(*) FROM redemptions WHERE partner_id = :id AND status = 'pending' AND expires_at >= NOW()"
+            ),
+            availablePlants = count("SELECT COUNT(*) FROM plant_items WHERE partner_id = :id AND status = 'available'"),
+            damagedPlants = count("SELECT COUNT(*) FROM plant_items WHERE partner_id = :id AND status = 'damaged'"),
+            daily = daily,
+            byPlant = byPlant,
+        )
+    }
+
     @Transactional(readOnly = true)
     fun listPartnerPlantStockSummary(user: AuthenticatedUser, requestedPartnerId: Long?): List<PartnerPlantStockSummaryDto> {
         val partnerId = partnerService.resolvePartnerId(user, requestedPartnerId)
@@ -536,6 +673,8 @@ class PortalExtensionService(
             )
         }.list()
 
+        val model = buildModelQuality(pendingFeedbacks)
+
         return AdminDashboardStatsDto(
             totalUsers = totalUsers,
             newUsersWeek = newUsersWeek,
@@ -549,6 +688,90 @@ class PortalExtensionService(
             pendingFeedbacks = pendingFeedbacks,
             byClass = byClass,
             daily = daily,
+            model = model,
+        )
+    }
+
+    private fun rate(scans: Long, corrected: Long): Double? =
+        if (scans > 0) (scans - corrected).toDouble() / scans else null
+
+    private fun buildModelQuality(pendingFeedbacks: Long): ModelQualityDto {
+        val windowDays = 30
+        val activeVersion = jdbcClient.sql("SELECT version FROM model_versions WHERE is_active = TRUE ORDER BY id DESC LIMIT 1")
+            .query(String::class.java).optional().orElse(null)
+
+        val (scans, corrected) = jdbcClient.sql(
+            """
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN predicted_category_id <> category_id THEN 1 ELSE 0 END), 0) AS corrected
+            FROM scans
+            WHERE deleted_at IS NULL AND created_at >= NOW() - INTERVAL '30 days'
+            """.trimIndent()
+        ).query { rs, _ -> rs.getLong("total") to rs.getLong("corrected") }.single()
+
+        // Theo nhóm AI dự đoán: nhóm nào bị người dùng sửa nhiều nhất
+        val byClass = jdbcClient.sql(
+            """
+            SELECT wc.code, wc.name, wc.color_hex,
+                   COUNT(s.id) AS total,
+                   COALESCE(SUM(CASE WHEN s.predicted_category_id <> s.category_id THEN 1 ELSE 0 END), 0) AS corrected
+            FROM waste_categories wc
+            LEFT JOIN scans s ON s.predicted_category_id = wc.id AND s.deleted_at IS NULL
+                             AND s.created_at >= NOW() - INTERVAL '30 days'
+            GROUP BY wc.id, wc.code, wc.name, wc.color_hex
+            ORDER BY wc.id ASC
+            """.trimIndent()
+        ).query { rs, _ ->
+            val t = rs.getLong("total")
+            val c = rs.getLong("corrected")
+            ClassAccuracyDto(
+                classCode = rs.getString("code"),
+                className = rs.getString("name"),
+                color = rs.getString("color_hex") ?: "#2E7D32",
+                scans = t,
+                corrected = c,
+                agreementRate = rate(t, c),
+            )
+        }.list()
+
+        // Theo phiên bản model (toàn thời gian) để so sánh khi cập nhật model mới
+        val versions = jdbcClient.sql(
+            """
+            SELECT mv.version, mv.is_active,
+                   COUNT(s.id) AS total,
+                   COALESCE(SUM(CASE WHEN s.predicted_category_id <> s.category_id THEN 1 ELSE 0 END), 0) AS corrected
+            FROM model_versions mv
+            LEFT JOIN scans s ON s.model_version_id = mv.id AND s.deleted_at IS NULL
+            GROUP BY mv.id, mv.version, mv.is_active
+            ORDER BY mv.id DESC
+            LIMIT 5
+            """.trimIndent()
+        ).query { rs, _ ->
+            val t = rs.getLong("total")
+            val c = rs.getLong("corrected")
+            ModelVersionQualityDto(
+                version = rs.getString("version"),
+                isActive = rs.getBoolean("is_active"),
+                scans = t,
+                corrected = c,
+                agreementRate = rate(t, c),
+            )
+        }.list()
+
+        val approvedUntrained = jdbcClient.sql(
+            "SELECT COUNT(*) FROM scan_feedbacks WHERE review_status = 'approved' AND trained_model_version_id IS NULL"
+        ).query(Long::class.java).single()
+
+        return ModelQualityDto(
+            activeVersion = activeVersion,
+            windowDays = windowDays,
+            scans = scans,
+            corrected = corrected,
+            agreementRate = rate(scans, corrected),
+            byClass = byClass,
+            versions = versions,
+            feedbackPending = pendingFeedbacks,
+            feedbackApprovedUntrained = approvedUntrained,
         )
     }
 
@@ -838,6 +1061,12 @@ class PortalExtensionController(
         @AuthenticationPrincipal user: AuthenticatedUser,
         @RequestParam(name = "partner_id", required = false) partnerId: Long?,
     ): PartnerStationSummaryDto = service.getPartnerStationSummary(user, partnerId)
+
+    @GetMapping("/partner/stats")
+    fun getPartnerStats(
+        @AuthenticationPrincipal user: AuthenticatedUser,
+        @RequestParam(name = "partner_id", required = false) partnerId: Long?,
+    ): PartnerStatsDto = service.getPartnerStats(user, partnerId)
 
     @GetMapping("/partner/plants/summary")
     fun getPartnerPlantsSummary(

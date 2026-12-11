@@ -95,8 +95,8 @@ data class UserSummary(
     val adminLevel: String?,
     val totalPoints: Int?,
     val lifetimePoints: Int?,
-    val scansToday: Int? = null,
-    val dailyLimit: Int? = null,
+    val pointsToday: Int? = null,
+    val dailyPointsCap: Int? = null,
     val totalScans: Int? = null,
 )
 

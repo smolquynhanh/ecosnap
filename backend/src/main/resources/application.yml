@@ -1,7 +1,11 @@
 server:
   port: ${PORT:3000}
+  shutdown: graceful
+  forward-headers-strategy: framework
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   application:
     name: ecosnap-backend
   config:
@@ -43,8 +47,14 @@ spring:
 app:
   public-base-url: ${PUBLIC_BASE_URL:http://localhost:3000}
   upload-dir: ${UPLOAD_DIR:./uploads}
-  # Chỉ bật trên máy dev: tạo tài khoản demo (mật khẩu cố định) và dữ liệu mẫu lúc khởi động
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:*}
+  # Chỉ bật trên máy dev hoặc bản demo đồ án: tạo tài khoản demo (mật khẩu cố định) và dữ liệu mẫu lúc khởi động
   demo-bootstrap: ${DEMO_BOOTSTRAP:false}
+  bootstrap-admin:
+    email: ${INITIAL_ADMIN_EMAIL:}
+    password: ${INITIAL_ADMIN_PASSWORD:}
+    username: ${INITIAL_ADMIN_USERNAME:admin}
+    full-name: ${INITIAL_ADMIN_FULL_NAME:EcoSnap Administrator}
   mail:
     # Để trống = dùng chính MAIL_USERNAME (Gmail chỉ cho gửi từ địa chỉ tài khoản hoặc alias đã xác minh)
     from: ${MAIL_FROM:}
@@ -54,8 +64,7 @@ app:
   scan:
     min-confidence: 0.85
     points-per-scan: 10
-    daily-scan-limit: 10
-    daily-upload-limit: 50
+    daily-points-cap: 100
     max-image-mb: 8
   reward:
     qr-valid-days: 30

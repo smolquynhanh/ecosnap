@@ -1,0 +1,42 @@
+# =====================================================================
+# Render Blueprint — Deploy Backend EcoSnap chạy Cloud 24/7 (không cần bật máy tính)
+# Kết hợp tốt nhất với PostgreSQL 16 miễn phí không hết hạn trên Neon.tech hoặc Supabase.
+# =====================================================================
+
+services:
+  - type: web
+    name: ecosnap-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "3000"
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      # Render tự sinh khóa bí mật ngẫu nhiên an toàn cho Production
+      - key: JWT_SECRET
+        generateValue: true
+      # Dán chuỗi kết nối PostgreSQL từ Neon.tech hoặc Supabase (dạng postgresql://user:pass@host/db?sslmode=require)
+      - key: DATABASE_URL
+        sync: false
+      # Đặt bằng đúng URL HTTPS của service trên Render (VD: https://ecosnap-api.onrender.com)
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # Để true khi nộp/demo đồ án (tự tạo 4 tài khoản Demo trên màn Login + kho cây + trạm mẫu).
+      # Nếu vận hành thực tế không dùng tài khoản mẫu: đổi thành false và điền INITIAL_ADMIN_EMAIL / INITIAL_ADMIN_PASSWORD.
+      - key: DEMO_BOOTSTRAP
+        value: "true"
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false

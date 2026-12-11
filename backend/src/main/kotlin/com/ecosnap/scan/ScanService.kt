@@ -78,14 +78,8 @@ class ScanService(
         val category = categoryRepository.findIdAndNameByCode(normalizedCode)
             ?: throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_CATEGORY", "category_code không tồn tại")
 
+        // Không giới hạn số lần quét; chỉ giới hạn tổng điểm được cộng mỗi ngày
         val todayLimit = scanRepository.findTodayLimit(userId)
-        if (todayLimit.scanCount >= properties.scan.dailyUploadLimit) {
-            throw ApiException(
-                HttpStatus.TOO_MANY_REQUESTS,
-                "DAILY_UPLOAD_LIMIT_REACHED",
-                "Bạn đã đạt giới hạn tối đa ${properties.scan.dailyUploadLimit} lần tải ảnh trong ngày",
-            )
-        }
 
         if (scanRepository.existsByImageSha256(preparedImage.sha256)) {
             throw ApiException(
@@ -108,9 +102,11 @@ class ScanService(
             selectedPts
         }
         val eligible = confirmed && normalizedConfidence >= properties.scan.minConfidence
-        val underLimit = todayLimit.rewardedCount < properties.scan.dailyScanLimit
-        val pointsEarned = if (eligible && underLimit) rewardForCategory else 0
-        val dailyLimitReached = eligible && !underLimit
+        val cap = properties.scan.dailyPointsCap
+        val remaining = (cap - todayLimit.pointsToday).coerceAtLeast(0)
+        val pointsEarned = if (eligible) minOf(rewardForCategory, remaining) else 0
+        val pointsForfeited = if (eligible) rewardForCategory - pointsEarned else 0
+        val dailyLimitReached = pointsForfeited > 0
 
         val imagePath = storageService.savePreparedScanImage(preparedImage)
         val registeredHook = storageService.deleteOnRollback(imagePath)
@@ -162,14 +158,14 @@ class ScanService(
             val saved = scanRepository.findById(scanId)
                 ?: throw ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Không thể đọc lại bản ghi quét")
 
-            val newScansToday = todayLimit.rewardedCount + (if (pointsEarned > 0) 1 else 0)
             CreateScanResponse(
                 scan = saved.toDto(),
                 totalPoints = finalBalance.totalPoints,
                 lifetimePoints = finalBalance.lifetimePoints,
                 dailyLimitReached = dailyLimitReached,
-                scansToday = newScansToday,
-                dailyLimit = properties.scan.dailyScanLimit,
+                pointsToday = todayLimit.pointsToday + pointsEarned,
+                dailyPointsCap = cap,
+                pointsForfeited = pointsForfeited,
             )
         } catch (ex: Throwable) {
             if (!registeredHook) {
@@ -193,8 +189,8 @@ class ScanService(
             totalPoints = daily.sumOf { it.points },
             totalScans = daily.sumOf { it.scans },
             totalConfirmedScans = categories.sumOf { it.confirmedCount },
-            todayRewardedScans = todayLimit.rewardedCount,
-            dailyScanLimit = properties.scan.dailyScanLimit,
+            todayPoints = todayLimit.pointsToday,
+            dailyPointsCap = properties.scan.dailyPointsCap,
             categories = categories,
             daily = daily,
             byClass = byClass,

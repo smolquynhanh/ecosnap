@@ -3,6 +3,7 @@ package com.ecosnap.security
 import com.ecosnap.config.AppProperties
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -32,5 +33,15 @@ class JwtServiceTest {
 
         val expired = jwtService.generateToken(7L, now = Instant.now().minusSeconds(7200))
         assertNull(jwtService.parseUserId(expired.rawToken))
+    }
+
+    @Test
+    fun `two tokens issued at the same instant are different`() {
+        // Hai lần đăng nhập trong cùng 1 giây từng sinh ra cùng token -> vi phạm UNIQUE(token_hash) -> 409
+        val now = Instant.now()
+        val a = jwtService.generateToken(1L, now)
+        val b = jwtService.generateToken(1L, now)
+        assertNotEquals(a.rawToken, b.rawToken)
+        assertNotEquals(a.tokenHash, b.tokenHash)
     }
 }

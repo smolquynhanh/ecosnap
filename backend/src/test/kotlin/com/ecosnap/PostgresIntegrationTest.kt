@@ -406,4 +406,22 @@ class PostgresIntegrationTest {
             .param("id", savedUserId).query(Long::class.java).single()
         assertEquals(1L, persisted)
     }
+
+    @Test
+    fun `admin dashboard and catalog statistics queries run on real PostgreSQL`() {
+        val stats = portalExtensionService.getAdminStats()
+        // Tỷ lệ đồng ý với AI luôn nằm trong [0, 1] hoặc null khi chưa có lượt quét
+        stats.model.agreementRate?.let { assertTrue(it in 0.0..1.0) }
+        assertTrue(stats.model.corrected <= stats.model.scans)
+        assertTrue(stats.model.byClass.isNotEmpty())
+
+        val plants = adminManagementService.listPlants()
+        plants.forEach { assertTrue(it.redeemerCount <= it.redeemedCount) }
+
+        val partner = adminManagementService.listPartners().firstOrNull()
+        if (partner != null) {
+            val inv = adminManagementService.partnerInventory(partner.id)
+            assertEquals(partner.availablePlants, inv.sumOf { it.available })
+        }
+    }
 }

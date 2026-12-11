@@ -22,9 +22,12 @@ data class CreateScanResponse(
     val scan: ScanItemDto,
     val totalPoints: Int,
     val lifetimePoints: Int,
+    /** true khi lần quét này bị cắt bớt điểm vì chạm trần điểm ngày */
     val dailyLimitReached: Boolean,
-    val scansToday: Int = 0,
-    val dailyLimit: Int = 20,
+    val pointsToday: Int = 0,
+    val dailyPointsCap: Int = 100,
+    /** Số điểm lẽ ra được cộng nhưng bị bỏ do vượt trần (không cộng dồn sang hôm sau) */
+    val pointsForfeited: Int = 0,
 )
 
 data class CategoryScanStatDto(
@@ -59,8 +62,8 @@ data class ScanStatsResponse(
     val totalPoints: Int = 0,
     val totalScans: Int = 0,
     val totalConfirmedScans: Long,
-    val todayRewardedScans: Int,
-    val dailyScanLimit: Int,
+    val todayPoints: Int,
+    val dailyPointsCap: Int,
     val categories: List<CategoryScanStatDto>,
     val daily: List<DailyChartStatDto> = emptyList(),
     val byClass: List<ClassChartStatDto> = emptyList(),

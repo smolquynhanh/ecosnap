@@ -121,6 +121,18 @@ data class AdminPlantItemDto(
     val pointsRequired: Int,
     val isActive: Boolean,
     val totalAvailableStock: Long,
+    /** Số khách khác nhau đã nhận loại cây này (đơn đã hoàn tất) */
+    val redeemerCount: Long = 0,
+    /** Tổng số chậu loại cây này đã được đổi */
+    val redeemedCount: Long = 0,
+)
+
+data class PartnerPlantStockDto(
+    val plantId: Long,
+    val plantName: String,
+    val available: Long,
+    val redeemed: Long,
+    val damaged: Long,
 )
 
 data class CreatePlantRequest(
@@ -344,7 +356,11 @@ class AdminManagementRepository(
         jdbcClient.sql(
             """
             SELECT p.id, p.code, p.name, p.description, p.care_guide, p.image_url, p.points_required, p.is_active,
-                   COALESCE(SUM(CASE WHEN pi.status = 'available' THEN 1 ELSE 0 END), 0) AS avail_stock
+                   COALESCE(SUM(CASE WHEN pi.status = 'available' THEN 1 ELSE 0 END), 0) AS avail_stock,
+                   (SELECT COUNT(DISTINCT r.user_id) FROM redemptions r
+                     WHERE r.plant_id = p.id AND r.status = 'redeemed') AS redeemer_count,
+                   (SELECT COUNT(*) FROM redemptions r
+                     WHERE r.plant_id = p.id AND r.status = 'redeemed') AS redeemed_count
             FROM plants p
             LEFT JOIN plant_items pi ON pi.plant_id = p.id
             GROUP BY p.id
@@ -362,6 +378,33 @@ class AdminManagementRepository(
                     pointsRequired = rs.getInt("points_required"),
                     isActive = rs.getBoolean("is_active"),
                     totalAvailableStock = rs.getLong("avail_stock"),
+                    redeemerCount = rs.getLong("redeemer_count"),
+                    redeemedCount = rs.getLong("redeemed_count"),
+                )
+            }
+            .list()
+
+    fun listPartnerInventory(partnerId: Long): List<PartnerPlantStockDto> =
+        jdbcClient.sql(
+            """
+            SELECT p.id, p.name,
+                   COALESCE(SUM(CASE WHEN pi.status = 'available' THEN 1 ELSE 0 END), 0) AS available,
+                   COALESCE(SUM(CASE WHEN pi.status = 'redeemed'  THEN 1 ELSE 0 END), 0) AS redeemed,
+                   COALESCE(SUM(CASE WHEN pi.status = 'damaged'   THEN 1 ELSE 0 END), 0) AS damaged
+            FROM plants p
+            LEFT JOIN plant_items pi ON pi.plant_id = p.id AND pi.partner_id = :partnerId
+            GROUP BY p.id
+            ORDER BY p.points_required ASC, p.id ASC
+            """.trimIndent()
+        )
+            .param("partnerId", partnerId)
+            .query { rs, _ ->
+                PartnerPlantStockDto(
+                    plantId = rs.getLong("id"),
+                    plantName = rs.getString("name"),
+                    available = rs.getLong("available"),
+                    redeemed = rs.getLong("redeemed"),
+                    damaged = rs.getLong("damaged"),
                 )
             }
             .list()
@@ -593,6 +636,13 @@ class AdminManagementService(
     @Transactional(readOnly = true)
     fun listPlants(): List<AdminPlantItemDto> = repository.listPlants()
 
+    @Transactional(readOnly = true)
+    fun partnerInventory(partnerId: Long): List<PartnerPlantStockDto> {
+        repository.findPartnerById(partnerId)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "PARTNER_NOT_FOUND", "Không tìm thấy cửa hàng")
+        return repository.listPartnerInventory(partnerId)
+    }
+
     @Transactional
     fun createPlant(adminId: Long, req: CreatePlantRequest): AdminPlantItemDto {
         requireAdminProfile(adminId)
@@ -682,6 +732,9 @@ class AdminManagementController(
         @PathVariable id: Long,
         @Valid @RequestBody request: UpdatePartnerStatusRequest,
     ): AdminPartnerItemDto = service.updatePartnerStatus(admin.id, id, request.isActive!!)
+
+    @GetMapping("/partners/{id}/inventory")
+    fun partnerInventory(@PathVariable id: Long): List<PartnerPlantStockDto> = service.partnerInventory(id)
 
     @GetMapping("/plants")
     fun listPlants(): List<AdminPlantItemDto> = service.listPlants()

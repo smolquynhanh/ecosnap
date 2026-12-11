@@ -106,7 +106,8 @@ class PartnerController(
         if (id <= 0) {
             throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_ID", "ID cây không hợp lệ")
         }
-        val partnerId = partnerService.resolvePartnerId(user, request.partnerId)
+        // Nhân viên chỉ xem kho; chỉ Quản lý mới được đánh dấu chậu hỏng / sẵn có
+        val partnerId = partnerService.resolveManagerPartnerId(user, request.partnerId)
         val status = request.status?.trim().orEmpty()
         return partnerService.updatePlantItemStatus(partnerId, id, status)
     }

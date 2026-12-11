@@ -32,8 +32,7 @@ class ScanServiceTest {
         scan = AppProperties.ScanProperties(
             minConfidence = 0.7,
             pointsPerScan = 10,
-            dailyScanLimit = 5,
-            dailyUploadLimit = 30,
+            dailyPointsCap = 100,
             maxImageMb = 5,
         )
     )
@@ -122,13 +121,13 @@ class ScanServiceTest {
     }
 
     @Test
-    fun `createScan sets dailyLimitReached true when rewardedCount reaches daily limit`() {
+    fun `createScan awards nothing and forfeits points when daily cap already reached`() {
         `when`(categoryRepository.findIdAndNameByCode("plastic"))
             .thenReturn(CategoryRepository.CategoryRef(1L, "plastic", "Nhựa tái chế"))
         `when`(storageService.prepareScanImage(dummyImage)).thenReturn(prepared)
         `when`(ledgerRepository.lockCustomerBalance(10L)).thenReturn(CustomerBalance(50, 150))
         `when`(scanRepository.findTodayLimit(10L))
-            .thenReturn(ScanRepository.DailyLimitState(scanCount = 5, rewardedCount = 5, pointsToday = 50))
+            .thenReturn(ScanRepository.DailyLimitState(scanCount = 25, rewardedCount = 10, pointsToday = 100))
         `when`(scanRepository.existsByImageSha256(prepared.sha256)).thenReturn(false)
         `when`(storageService.savePreparedScanImage(prepared)).thenReturn("scans/limit.jpg")
         `when`(scanRepository.insertScan(10L, 1L, 0.85, null, "scans/limit.jpg", prepared.sha256, 0, 1L)).thenReturn(100L)
@@ -150,6 +149,61 @@ class ScanServiceTest {
         val res = scanService.createScan(10L, "plastic", 0.85, null, dummyImage)
         assertEquals(0, res.scan.pointsEarned)
         assertTrue(res.dailyLimitReached)
+        assertEquals(10, res.pointsForfeited)
+        assertEquals(100, res.pointsToday)
+    }
+
+    @Test
+    fun `createScan truncates reward to remaining points of the day cap`() {
+        // Đã có 91 điểm hôm nay, lần quét này đáng 12 điểm -> chỉ cộng 9, bỏ 3 điểm
+        `when`(categoryRepository.findIdAndNameByCode("plastic"))
+            .thenReturn(CategoryRepository.CategoryRef(1L, "plastic", "Nhựa tái chế", rewardPoints = 12))
+        `when`(storageService.prepareScanImage(dummyImage)).thenReturn(prepared)
+        `when`(ledgerRepository.lockCustomerBalance(10L)).thenReturn(CustomerBalance(91, 91))
+        `when`(scanRepository.findTodayLimit(10L))
+            .thenReturn(ScanRepository.DailyLimitState(scanCount = 40, rewardedCount = 9, pointsToday = 91))
+        `when`(scanRepository.existsByImageSha256(prepared.sha256)).thenReturn(false)
+        `when`(storageService.savePreparedScanImage(prepared)).thenReturn("scans/cap.jpg")
+        `when`(scanRepository.insertScan(10L, 1L, 0.9, null, "scans/cap.jpg", prepared.sha256, 9, 1L)).thenReturn(101L)
+        `when`(scanRepository.findById(101L)).thenReturn(
+            ScanRepository.ScanRow(
+                id = 101L, userId = 10L, categoryId = 1L, categoryCode = "plastic", categoryName = "Nhựa tái chế",
+                confidence = 0.9, modelVersion = null, imagePath = "scans/cap.jpg", pointsEarned = 9,
+                createdAt = LocalDateTime.now(),
+            )
+        )
+
+        val res = scanService.createScan(10L, "plastic", 0.9, null, dummyImage)
+        assertEquals(9, res.scan.pointsEarned)
+        assertEquals(3, res.pointsForfeited)
+        assertEquals(100, res.pointsToday)
+        assertEquals(100, res.dailyPointsCap)
+        assertTrue(res.dailyLimitReached)
+        verify(scanRepository).recordDailyScanUsage(10L, 9)
+    }
+
+    @Test
+    fun `createScan has no limit on number of scans per day`() {
+        `when`(categoryRepository.findIdAndNameByCode("plastic"))
+            .thenReturn(CategoryRepository.CategoryRef(1L, "plastic", "Nhựa tái chế"))
+        `when`(storageService.prepareScanImage(dummyImage)).thenReturn(prepared)
+        `when`(ledgerRepository.lockCustomerBalance(10L)).thenReturn(CustomerBalance(100, 100))
+        `when`(scanRepository.findTodayLimit(10L))
+            .thenReturn(ScanRepository.DailyLimitState(scanCount = 500, rewardedCount = 10, pointsToday = 100))
+        `when`(scanRepository.existsByImageSha256(prepared.sha256)).thenReturn(false)
+        `when`(storageService.savePreparedScanImage(prepared)).thenReturn("scans/many.jpg")
+        `when`(scanRepository.insertScan(10L, 1L, 0.9, null, "scans/many.jpg", prepared.sha256, 0, 1L)).thenReturn(102L)
+        `when`(scanRepository.findById(102L)).thenReturn(
+            ScanRepository.ScanRow(
+                id = 102L, userId = 10L, categoryId = 1L, categoryCode = "plastic", categoryName = "Nhựa tái chế",
+                confidence = 0.9, modelVersion = null, imagePath = "scans/many.jpg", pointsEarned = 0,
+                createdAt = LocalDateTime.now(),
+            )
+        )
+
+        // Không ném lỗi dù đã quét 500 lần trong ngày
+        val res = scanService.createScan(10L, "plastic", 0.9, null, dummyImage)
+        assertEquals(0, res.scan.pointsEarned)
     }
 
     @Test

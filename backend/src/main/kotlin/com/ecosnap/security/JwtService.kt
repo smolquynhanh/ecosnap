@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.Date
+import java.util.UUID
 import javax.crypto.SecretKey
 
 @Service
@@ -26,6 +27,8 @@ class JwtService(
     fun generateToken(userId: Long, now: Instant = Instant.now()): GeneratedToken {
         val expiresAt = now.plusMillis(properties.jwt.expirationMs)
         val token = Jwts.builder()
+            // jti ngẫu nhiên: hai lần đăng nhập trong cùng 1 giây vẫn ra token khác nhau (token_hash là UNIQUE)
+            .id(UUID.randomUUID().toString())
             .subject(userId.toString())
             .issuedAt(Date.from(now))
             .expiration(Date.from(expiresAt))
