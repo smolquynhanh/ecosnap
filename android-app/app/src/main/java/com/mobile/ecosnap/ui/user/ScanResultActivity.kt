@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.ai.OnDeviceWasteClassifier
 import com.mobile.ecosnap.core.ai.WasteCatalog
@@ -241,10 +242,10 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                     binding.saved.visible(true)
                     binding.tvSavedPoints.text = "+${data.scan.pointsEarned} điểm"
                     binding.tvSavedTotal.text =
-                        "Tổng Điểm Xanh: ${FormatUtil.points(data.totalPoints)} · Hôm nay ${data.scansToday}/${data.dailyLimit} lượt"
+                        "Tổng Điểm Xanh: ${FormatUtil.points(data.totalPoints)} · Hôm nay ${data.pointsToday}/${data.dailyPointsCap} điểm"
                     binding.tvSavedMsg.text = when {
                         data.dailyLimitReached && data.scan.pointsEarned == 0 ->
-                            "Đã lưu lịch sử ${data.scan.category.name} (Đã đạt hạn mức lượt thưởng trong ngày)."
+                            "Đã lưu lịch sử ${data.scan.category.name} (Hôm nay bạn đã đạt tối đa ${data.dailyPointsCap} điểm)."
                         data.scan.pointsEarned == 0 ->
                             "Đã lưu lịch sử ${data.scan.category.name} (Độ tin cậy dưới ngưỡng thưởng 85%)."
                         else ->
@@ -254,6 +255,7 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                     binding.btnPrimary.text = "Quét tiếp"
                     binding.btnPrimary.setIconResource(R.drawable.ic_photo_camera)
                     binding.btnSecondary.text = "Trang chủ"
+                    if (data.pointsForfeited > 0) showDailyCapDialog(data.dailyPointsCap)
                 }
                 is ApiResult.Error -> {
                     binding.btnPrimary.isEnabled = true
@@ -262,6 +264,16 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                 }
             }
         }
+    }
+
+    private fun showDailyCapDialog(cap: Int) {
+        if (isFinishing) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Đã đạt giới hạn điểm trong ngày")
+            .setMessage("Cộng tối đa 1 ngày $cap điểm nên số điểm còn dư sẽ bị xoá và không cộng dồn cho hôm sau.")
+            .setCancelable(false)
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun showError(msg: String) {

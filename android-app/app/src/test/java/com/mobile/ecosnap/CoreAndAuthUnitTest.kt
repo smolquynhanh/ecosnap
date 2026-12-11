@@ -5,6 +5,7 @@ import com.mobile.ecosnap.core.data.AuthResponseDto
 import com.mobile.ecosnap.core.model.ErrorEnvelope
 import com.mobile.ecosnap.core.network.NetworkClient
 import com.mobile.ecosnap.core.util.FormatUtil
+import com.mobile.ecosnap.core.util.QrCodeGenerator
 import com.mobile.ecosnap.core.util.Validators
 import com.mobile.ecosnap.ui.partner.PartnerStockFragment
 import com.mobile.ecosnap.ui.partner.PlantEditActivity
@@ -31,6 +32,9 @@ class CoreAndAuthUnitTest {
             "https://demo.ngrok-free.app/api/v1/",
             AppConfig.normalizeApiBaseUrl("https://demo.ngrok-free.app/"),
         )
+        assertTrue(AppConfig.isLocalHostUrl("http://10.0.2.2:3000/api/v1/"))
+        assertTrue(AppConfig.isLocalHostUrl("http://192.168.1.15:3000"))
+        assertEquals(false, AppConfig.isLocalHostUrl("https://ecosnap-api.onrender.com/api/v1/"))
     }
 
     @Test
@@ -97,5 +101,12 @@ class CoreAndAuthUnitTest {
 
         assertEquals("Quản lý tiệm", FormatUtil.roleLabel("partner", "manager"))
         assertEquals("Nhân viên tiệm", FormatUtil.roleLabel("partner", "staff"))
+
+        // Cắt tiền tố ECOSNAP: khi quét camera QR tại quầy
+        assertEquals("ECO-ABCD-1234", QrCodeGenerator.parsePayload("ECOSNAP:eco-abcd-1234"))
+        assertEquals("ECO-ABCD-1234", QrCodeGenerator.parsePayload("  eco-abcd-1234 "))
+
+        // Micro-giây (.987654) từ PostgreSQL TIMESTAMPTZ không bị cộng dồn +16 phút thành 10:07
+        assertEquals("09:51, 10/12/2026", FormatUtil.dateTime("2026-12-10T09:51:38.987654"))
     }
 }

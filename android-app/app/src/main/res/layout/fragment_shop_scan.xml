@@ -129,7 +129,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sp_4"
-            android:visibility="gone"
             app:cardBackgroundColor="@color/eco_primary_tint"
             app:strokeColor="@color/eco_primary">
             <LinearLayout
@@ -143,7 +142,7 @@
                     style="@style/Eco.Text.Subtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="✓ Khách hợp lệ · Cây cần giao: Lưỡi hổ"
+                    android:text="Bước 2: Đối chiếu Barcode chậu cây"
                     android:textColor="@color/eco_primary_dark" />
 
                 <TextView
@@ -152,7 +151,42 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Bước 2: Quét hoặc nhập Barcode dán trên chậu cây thực tế để xác nhận đúng cây" />
+                    android:text="Hãy quét mã QR của khách ở bước 1 trước. Sau đó quét Barcode dán trên đúng chậu cây sẽ giao." />
+
+                <!-- Thông tin cây cần giao (hiện sau khi QR hợp lệ) -->
+                <LinearLayout
+                    android:id="@+id/layoutPlantInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/sp_3"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <ImageView
+                            android:id="@+id/ivCheckedPlant"
+                            android:layout_width="72dp"
+                            android:layout_height="72dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter" />
+                        <TextView
+                            android:id="@+id/tvPlantHead"
+                            style="@style/Eco.Text.Body"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/sp_3"
+                            android:layout_weight="1" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/tvPlantDetail"
+                        style="@style/Eco.Text.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/sp_2" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"

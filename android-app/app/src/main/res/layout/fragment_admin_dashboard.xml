@@ -105,6 +105,57 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardFeedback"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="@dimen/sp_1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="@color/eco_primary_tint">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="64dp"
+                        android:padding="@dimen/sp_3">
+                        <TextView
+                            android:id="@+id/tvFeedbackCount"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_circle_tint"
+                            android:gravity="center"
+                            android:text="0"
+                            android:textColor="@color/eco_primary_dark"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/sp_3"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/tvFeedbackTitle"
+                                style="@style/Eco.Text.Body"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textStyle="bold" />
+                            <TextView
+                                style="@style/Eco.Text.Caption"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Duyệt ảnh AI nhận sai · xuất dữ liệu train lại model" />
+                        </LinearLayout>
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/eco_text_muted" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
@@ -117,6 +168,48 @@
                     <include android:id="@+id/kpiPoints" layout="@layout/item_kpi" />
                     <include android:id="@+id/kpiRedeem" layout="@layout/item_kpi" />
                 </LinearLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardModel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="@dimen/sp_1">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/sp_4">
+                        <TextView
+                            style="@style/Eco.Text.Subtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Chất lượng AI nhận diện rác" />
+                        <TextView
+                            android:id="@+id/tvModelRate"
+                            style="@style/Eco.Text.Title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/sp_2"
+                            android:textSize="34sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvModelSub"
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+                        <com.github.mikephil.charting.charts.HorizontalBarChart
+                            android:id="@+id/modelChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="300dp"
+                            android:layout_marginTop="@dimen/sp_3" />
+                        <TextView
+                            android:id="@+id/tvModelVersions"
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/sp_2" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"

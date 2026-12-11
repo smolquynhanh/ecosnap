@@ -126,8 +126,8 @@ class EcoSnapRepository(
                     cur.copy(
                         totalPoints = res.totalPoints,
                         lifetimePoints = res.lifetimePoints,
-                        scansToday = res.scansToday,
-                        dailyLimit = res.dailyLimit,
+                        pointsToday = res.pointsToday,
+                        dailyPointsCap = res.dailyPointsCap,
                     )
                 )
             }
@@ -200,6 +200,9 @@ class EcoSnapRepository(
     suspend fun getPartnerSummary(): ApiResult<PartnerStationSummaryDto> =
         networkClient.safeApiCall { api.getPartnerSummary() }
 
+    suspend fun getPartnerStats(): ApiResult<PartnerStatsDto> =
+        networkClient.safeApiCall { api.getPartnerStats() }
+
     suspend fun getPartnerPlantsSummary(): ApiResult<List<PartnerPlantStockSummaryDto>> =
         networkClient.safeApiCall { api.getPartnerPlantsSummary() }
 
@@ -221,8 +224,36 @@ class EcoSnapRepository(
     suspend fun markPlantItemStatus(itemId: Long, status: String): ApiResult<UpdatePlantItemStatusResponse> =
         networkClient.safeApiCall { api.updatePartnerItemStatus(itemId, UpdatePlantItemStatusRequest(status)) }
 
-    suspend fun listPartnerRedemptions(status: String? = null): ApiResult<List<PartnerRedemptionItemDto>> =
-        when (val res = networkClient.safeApiCall { api.listPartnerRedemptions(status) }) {
+    // -------- Active Learning: Admin duyệt phản hồi AI, xuất dataset, đánh dấu đã train --------
+
+    suspend fun listAdminFeedbacks(
+        status: String?,
+        onlyUntrained: Boolean = false,
+        page: Int = 1,
+        limit: Int = 50,
+    ): ApiResult<PageResponse<ScanFeedbackDto>> =
+        networkClient.safeApiCall { api.listAdminFeedbacks(status, onlyUntrained, page, limit) }
+
+    suspend fun reviewAdminFeedback(id: Long, approve: Boolean, verifiedCode: String?): ApiResult<ScanFeedbackDto> =
+        networkClient.safeApiCall {
+            api.reviewAdminFeedback(id, ReviewFeedbackRequest(if (approve) "approved" else "rejected", verifiedCode))
+        }
+
+    /** Tải gói ZIP (ảnh theo thư mục nhãn + manifest.csv) của các mẫu đã duyệt, chưa dùng để train. */
+    suspend fun downloadFeedbackDataset(dest: java.io.File, onlyUntrained: Boolean = true): ApiResult<java.io.File> =
+        networkClient.safeApiCall {
+            api.exportFeedbackDataset(onlyUntrained).use { body ->
+                dest.parentFile?.mkdirs()
+                body.byteStream().use { input -> dest.outputStream().use { input.copyTo(it) } }
+            }
+            dest
+        }
+
+    suspend fun markFeedbackTrained(ids: List<Long>, modelVersion: String): ApiResult<MarkTrainedResponse> =
+        networkClient.safeApiCall { api.markFeedbackTrained(MarkTrainedRequest(ids, modelVersion)) }
+
+    suspend fun listPartnerRedemptions(status: String? = null, q: String? = null): ApiResult<List<PartnerRedemptionItemDto>> =
+        when (val res = networkClient.safeApiCall { api.listPartnerRedemptions(status, q?.takeIf { it.isNotBlank() }) }) {
             is ApiResult.Success -> ApiResult.Success(res.data.items)
             is ApiResult.Error -> res
         }
@@ -260,6 +291,9 @@ class EcoSnapRepository(
 
     suspend fun listAdminPartners(): ApiResult<List<AdminPartnerItemDto>> =
         networkClient.safeApiCall { api.listAdminPartners() }
+
+    suspend fun getAdminPartnerInventory(partnerId: Long): ApiResult<List<PartnerPlantStockDto>> =
+        networkClient.safeApiCall { api.getAdminPartnerInventory(partnerId) }
 
     suspend fun createAdminPartner(req: CreatePartnerRequest): ApiResult<AdminPartnerItemDto> =
         networkClient.safeApiCall { api.createAdminPartner(req) }

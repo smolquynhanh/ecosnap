@@ -53,12 +53,6 @@ class HomeFragment : Fragment() {
         b.searchBar.setDebouncedClickListener {
             startActivity(Intent(requireContext(), LookupActivity::class.java))
         }
-        b.cardPlants.setDebouncedClickListener {
-            (activity as? UserMainActivity)?.selectTab(R.id.nav_plants)
-        }
-        b.cardLeaderboard.setDebouncedClickListener {
-            startActivity(Intent(requireContext(), LeaderboardActivity::class.java))
-        }
 
         b.swipe.setColorSchemeResources(R.color.eco_primary)
         b.swipe.setOnRefreshListener { loadHomeData() }
@@ -101,7 +95,7 @@ class HomeFragment : Fragment() {
         val u = container.sessionManager.currentUser.value ?: return
         b.tvName.text = u.displayName
         b.tvPoints.text = FormatUtil.points(u.points)
-        b.tvScansToday.text = "Hôm nay: ${u.scansToday ?: 0}/${u.dailyLimit ?: 20} lượt quét"
+        b.tvScansToday.text = "Hôm nay: ${u.pointsToday ?: 0}/${u.dailyPointsCap ?: 100} điểm"
     }
 
     private fun loadHomeData() {
@@ -119,11 +113,6 @@ class HomeFragment : Fragment() {
                 confirmedCounts = st.data.categories.associate { it.code to it.confirmedCount }
             }
             _b?.let { classesAdapter.submit(WasteCatalog.all) }
-
-            (container.ecoRepository.getLeaderboard("month") as? ApiResult.Success)?.let { lb ->
-                _b?.tvRank?.text = lb.data.me?.let { "Bạn đang hạng #${it.rank} tháng này" }
-                    ?: "Quét rác để lên bảng nhé"
-            }
             _b?.swipe?.isRefreshing = false
         }
     }

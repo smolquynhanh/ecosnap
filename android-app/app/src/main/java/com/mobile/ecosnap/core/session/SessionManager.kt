@@ -69,6 +69,16 @@ class SessionManager(
         }
     }
 
+    @Volatile
+    private var detectedLocalOrigin: String = "http://127.0.0.1:3000"
+
+    fun updateDetectedLocalOrigin(origin: String) {
+        val clean = origin.trim().trimEnd('/')
+        if (clean.isNotEmpty()) {
+            detectedLocalOrigin = clean
+        }
+    }
+
     fun hasCustomApiBaseUrl(): Boolean =
         !prefs.getString(KEY_CUSTOM_BASE_URL, null).isNullOrBlank()
 
@@ -81,21 +91,28 @@ class SessionManager(
         getApiBaseUrl().substringBefore("/api/v1").trimEnd('/')
 
     fun getDisplayServerLabel(): String =
-        if (hasCustomApiBaseUrl()) {
+        if (hasCustomApiBaseUrl() || !AppConfig.isDefaultBaseLocal()) {
             getServerOrigin().removePrefix("http://").removePrefix("https://")
         } else {
-            "127.0.0.1 / 10.0.2.2:3000"
+            "Local (127.0.0.1 / 10.0.2.2:3000)"
         }
 
     /**
      * Chuẩn hóa đường dẫn ảnh `/static/...` hoặc `http://localhost:3000/uploads/...`
-     * sang đúng host máy chủ đang kết nối (Emulator `127.0.0.1` / `10.0.2.2` hoặc IP LAN máy thật).
+     * sang đúng host máy chủ đang kết nối (Cloud HTTPS, IP LAN máy thật hoặc Local Emulator/USB).
      */
     fun resolveAssetUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
-        val origin = if (hasCustomApiBaseUrl()) getServerOrigin() else "http://127.0.0.1:3000"
+        val origin = if (hasCustomApiBaseUrl() || !AppConfig.isDefaultBaseLocal()) {
+            getServerOrigin()
+        } else {
+            detectedLocalOrigin
+        }
         if (url.startsWith("http://localhost:3000")) {
             return origin + url.removePrefix("http://localhost:3000")
+        }
+        if (url.startsWith("http://127.0.0.1:3000")) {
+            return origin + url.removePrefix("http://127.0.0.1:3000")
         }
         if (url.startsWith("http://") || url.startsWith("https://")) return url
         return "$origin/${url.trimStart('/')}"

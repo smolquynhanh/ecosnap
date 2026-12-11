@@ -12,16 +12,17 @@ import com.mobile.ecosnap.core.ui.showEcoSnackbar
 import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.PlantArtHelper
 import com.mobile.ecosnap.databinding.DialogNumberBinding
+import com.mobile.ecosnap.databinding.DialogPlantInfoBinding
 import com.mobile.ecosnap.databinding.ItemStockBinding
 
 /**
  * Tab "Kho cây": mỗi loại cây có nhiều chậu, mỗi chậu mang 1 Barcode riêng (`plant_items.barcode`).
- * - Nhân viên & Quản lý: xem tồn kho, đánh dấu chậu hỏng / sẵn có.
- * - Quản lý: nhập chậu mới bằng Barcode, sửa thông tin cây.
+ * - Nhân viên: CHỈ XEM thông tin loại cây và số lượng (tự trừ khi xuất hợp đồng giao cây).
+ * - Quản lý: xem từng chậu, đánh dấu hỏng / sẵn có, nhập chậu mới bằng Barcode (số lượng tự cập nhật), sửa thông tin cây.
  */
 class PartnerStockFragment : BaseListFragment() {
     override val title = "Kho cây"
-    override val subtitle = "Chạm vào cây để xem từng chậu theo Barcode"
+    override val subtitle get() = if (isManager) "Chạm vào cây để xem thông tin và từng chậu theo Barcode" else "Chạm vào cây để xem thông tin chi tiết"
 
     private lateinit var adapter: SimpleBindingAdapter<PartnerPlantStockSummaryDto, ItemStockBinding>
     private val isManager get() = container.sessionManager.currentUser.value?.isPartnerManager == true
@@ -59,6 +60,7 @@ class PartnerStockFragment : BaseListFragment() {
         ib.btnPlus.visible(isManager)
         ib.btnEdit.visible(isManager)
         ib.btnPlus.setOnClickListener { showAddBarcodes(p.id, p.name) }
+        ib.btnMinus.visible(isManager)
         ib.btnMinus.setOnClickListener { showPots(p, onlyAvailable = true) }
         ib.btnEdit.setOnClickListener {
             PlantEditActivity.start(
@@ -71,7 +73,7 @@ class PartnerStockFragment : BaseListFragment() {
                 container.gson,
             )
         }
-        ib.root.setOnClickListener { showPots(p, onlyAvailable = false) }
+        ib.root.setOnClickListener { showPlantInfo(p) }
     }
 
     override fun load() {
@@ -80,6 +82,29 @@ class PartnerStockFragment : BaseListFragment() {
         launchApi({ container.ecoRepository.getPartnerPlantsSummary() }, onError = { showError(it.message) }) { list ->
             showList(adapter, list, "Kho đang trống", "Chưa có loại cây nào trong danh mục.", R.drawable.ic_inventory_2)
         }
+    }
+
+    // ---------- Thông tin cây (cả Nhân viên & Quản lý) ----------
+
+    private fun showPlantInfo(p: PartnerPlantStockSummaryDto) {
+        val d = DialogPlantInfoBinding.inflate(layoutInflater)
+        PlantArtHelper.load(d.ivPlant, p.imageUrl, p.code)
+        d.tvMeta.text = "${p.pointsCost} điểm · đổi được ${p.available} · hỏng ${p.damagedCount} · đã giao ${p.redeemedCount}"
+        d.tvCharacteristics.text = p.characteristics.ifBlank { "Chưa có thông tin" }
+        d.tvBenefits.text = p.benefits.ifBlank { "Chưa có thông tin" }
+        d.tvCare.text = p.care.ifBlank { "Chưa có thông tin" }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(p.name)
+            .setView(d.root)
+            .apply {
+                if (isManager) {
+                    setNegativeButton("Đóng", null)
+                    setPositiveButton("Xem các chậu") { _, _ -> showPots(p, onlyAvailable = false) }
+                } else {
+                    setPositiveButton("Đóng", null)
+                }
+            }
+            .show()
     }
 
     // ---------- Danh sách chậu theo Barcode ----------

@@ -24,12 +24,14 @@ object PartnerFlow {
     fun qrOptions(): ScanOptions = ScanOptions()
         .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
         .setPrompt("Đưa mã QR đổi cây của khách vào khung")
+        .setCaptureActivity(ScannerActivity::class.java)
         .setBeepEnabled(true)
         .setOrientationLocked(false)
 
     fun potBarcodeOptions(): ScanOptions = ScanOptions()
         .setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
         .setPrompt("Quét Barcode dán trên chậu cây")
+        .setCaptureActivity(ScannerActivity::class.java)
         .setBeepEnabled(true)
         .setOrientationLocked(false)
 

@@ -76,16 +76,21 @@ class NetworkClient(
             return@Interceptor chain.proceed(targetReq)
         }
 
-        // Chế độ tự động mặc định: thử kết nối nhanh qua `127.0.0.1:3000` (adb reverse - tránh lỗi treo AndroidWifi 10.0.2.16),
-        // nếu chưa bật adb reverse (bị từ chối kết nối ngay trong vài ms) thì tự chuyển sang `10.0.2.2:3000`.
-        val loopbackBase = AppConfig.ADB_LOOPBACK_BASE_URL.toHttpUrlOrNull()
-        val canReplayBody = original.body?.isOneShot() != true
-        if (loopbackBase != null && canReplayBody) {
-            try {
-                val loopbackReq = rewriteBaseUrl(original, defaultBase, loopbackBase)
-                return@Interceptor chain.withConnectTimeout(2, TimeUnit.SECONDS).proceed(loopbackReq)
-            } catch (_: IOException) {
-                // Tự động dự phòng sang 10.0.2.2:3000 bên dưới
+        // Chế độ tự động mặc định cho Local Dev: chỉ thử nhanh `127.0.0.1:3000` (adb reverse) khi DEFAULT_BASE_URL là địa chỉ cục bộ.
+        // Nếu APK được đóng gói trỏ thẳng lên Cloud HTTPS (VD: Render), đi thẳng tới Cloud không qua loopback.
+        if (AppConfig.isDefaultBaseLocal()) {
+            val loopbackBase = AppConfig.ADB_LOOPBACK_BASE_URL.toHttpUrlOrNull()
+            val canReplayBody = original.body?.isOneShot() != true
+            if (loopbackBase != null && canReplayBody) {
+                try {
+                    val loopbackReq = rewriteBaseUrl(original, defaultBase, loopbackBase)
+                    val response = chain.withConnectTimeout(2, TimeUnit.SECONDS).proceed(loopbackReq)
+                    sessionManager.updateDetectedLocalOrigin("http://127.0.0.1:3000")
+                    return@Interceptor response
+                } catch (_: IOException) {
+                    // Tự động dự phòng sang 10.0.2.2:3000 bên dưới và đồng bộ host tải ảnh cho Glide
+                    sessionManager.updateDetectedLocalOrigin("${defaultBase.scheme}://${defaultBase.host}:${defaultBase.port}")
+                }
             }
         }
 

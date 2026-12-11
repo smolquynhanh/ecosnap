@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quản lý tiệm: ưu tiên quản lý (thống kê, kho, lịch sử, nhân sự); quét mã là việc phụ nên để cuối -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_stats" android:icon="@drawable/ic_insert_chart" android:title="Thống kê" />
+    <item android:id="@+id/nav_stock" android:icon="@drawable/ic_inventory_2" android:title="Kho cây" />
+    <item android:id="@+id/nav_history" android:icon="@drawable/ic_history" android:title="Lịch sử đổi" />
+    <item android:id="@+id/nav_staff" android:icon="@drawable/ic_group" android:title="Nhân sự" />
+    <item android:id="@+id/nav_scan" android:icon="@drawable/ic_qr_code_scanner" android:title="Quét mã" />
+</menu>

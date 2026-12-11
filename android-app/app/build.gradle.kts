@@ -18,7 +18,21 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        buildConfigField("String", "DEFAULT_BASE_URL", "\"http://10.0.2.2:3000/api/v1/\"")
+        val configuredBaseUrl = ((project.findProperty("ECOSNAP_BASE_URL") as String?)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: System.getenv("ECOSNAP_BASE_URL")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "http://10.0.2.2:3000/api/v1/")
+            .let { raw ->
+                val clean = raw.trimEnd('/')
+                when {
+                    clean.endsWith("/api/v1", ignoreCase = true) -> "$clean/"
+                    clean.endsWith("/api", ignoreCase = true) -> "$clean/v1/"
+                    else -> "$clean/api/v1/"
+                }
+            }
+
+        buildConfigField("String", "DEFAULT_BASE_URL", "\"$configuredBaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -6,7 +6,6 @@ import com.mobile.ecosnap.core.data.AdminPartnerItemDto
 import com.mobile.ecosnap.core.data.AdminPlantItemDto
 import com.mobile.ecosnap.core.data.CreatePartnerRequest
 import com.mobile.ecosnap.core.data.UpdatePartnerInfoRequest
-import com.mobile.ecosnap.core.data.UpsertPlantCatalogRequest
 import com.mobile.ecosnap.core.ui.BaseListFragment
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.confirmDialog
@@ -17,37 +16,39 @@ import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.PlantArtHelper
 import com.mobile.ecosnap.core.util.Validators
 import com.mobile.ecosnap.databinding.DialogShopBinding
+import com.mobile.ecosnap.databinding.ViewChartCardBinding
+import com.mobile.ecosnap.core.ui.EcoChartsHelper
 import com.mobile.ecosnap.databinding.ItemShopBinding
 import com.mobile.ecosnap.databinding.ItemStockBinding
 import com.mobile.ecosnap.ui.partner.PlantEditActivity
 
 /**
- * Tab "Danh mục": quản lý Cây xanh đổi thưởng & Cửa hàng đối tác (kèm cấp tài khoản Partner Manager).
- * Nhấn giữ một mục để xoá / tạm ngưng.
+ * Tab "Danh mục": thống kê Cây xanh (số người đã đổi, tồn kho) và quản lý Cửa hàng đối tác
+ * (cấp tài khoản Partner Manager). Nhấn vào cửa hàng để xem số cây từng loại; nhấn giữ để xoá / tạm ngưng.
  */
 class AdminCatalogFragment : BaseListFragment() {
     override val title = "Tiệm & Cây xanh"
-    override val subtitle = "Admin cấp tài khoản Quản lý tiệm tại đây · Nhấn giữ mục để xoá"
+    override val subtitle = "Thống kê cây xanh · Admin cấp tài khoản Quản lý tiệm ở tab Cửa hàng"
 
     private lateinit var plantAdapter: SimpleBindingAdapter<AdminPlantItemDto, ItemStockBinding>
     private lateinit var shopAdapter: SimpleBindingAdapter<AdminPartnerItemDto, ItemShopBinding>
     private var tab = "plants"
+    private var chartCard: ViewChartCardBinding? = null
 
     override fun onListReady() {
+        chartCard = ViewChartCardBinding.inflate(layoutInflater, b.header, true)
         plantAdapter = SimpleBindingAdapter(ItemStockBinding::inflate) { ib, p, _ -> bindPlant(ib, p) }
         shopAdapter = SimpleBindingAdapter(ItemShopBinding::inflate) { ib, s, _ -> bindShop(ib, s) }
         b.chips.setupFilterChips(listOf("plants" to "Cây xanh", "shops" to "Cửa hàng đối tác")) {
             tab = it ?: "plants"
             load()
         }
-        b.fab.visible(true)
-        b.fab.setOnClickListener {
-            if (tab == "plants") {
-                PlantEditActivity.start(requireContext(), PlantEditActivity.Args(asAdmin = true), container.gson)
-            } else {
-                showShopDialog(null)
-            }
-        }
+        b.fab.setOnClickListener { showShopDialog(null) }
+    }
+
+    override fun onDestroyView() {
+        chartCard = null
+        super.onDestroyView()
     }
 
     override fun onResume() {
@@ -60,55 +61,17 @@ class AdminCatalogFragment : BaseListFragment() {
     private fun bindPlant(ib: ItemStockBinding, p: AdminPlantItemDto) {
         PlantArtHelper.load(ib.ivPlant, p.imageUrl, p.code)
         ib.tvName.text = p.name + if (!p.isActive) " (đang ẩn)" else ""
-        ib.tvSub.text = "${p.pointsRequired} điểm · Tổng sẵn có: ${p.totalAvailableStock} chậu"
+        ib.tvSub.text = "${p.pointsRequired} điểm · ${p.redeemerCount} người đã đổi (${p.redeemedCount} chậu)\n" +
+            "Đang sẵn có: ${p.totalAvailableStock} chậu"
         ib.tvStock.text = p.totalAvailableStock.toString()
         ib.root.alpha = if (p.isActive) 1f else 0.6f
+        // Admin chỉ xem thống kê: không sửa, không thêm, không ẩn cây
         ib.btnMinus.visible(false)
         ib.btnPlus.visible(false)
-        val openEdit = {
-            PlantEditActivity.start(
-                requireContext(),
-                PlantEditActivity.Args(
-                    id = p.id,
-                    name = p.name,
-                    pointsCost = p.pointsRequired,
-                    stock = p.totalAvailableStock,
-                    characteristics = p.description.orEmpty(),
-                    benefits = "",
-                    care = p.careGuide.orEmpty(),
-                    imageUrl = p.imageUrl,
-                    active = p.isActive,
-                    asAdmin = true,
-                ),
-                container.gson,
-            )
-        }
-        ib.btnEdit.setOnClickListener { openEdit() }
-        ib.root.setOnClickListener { openEdit() }
-        ib.root.setOnLongClickListener {
-            if (p.isActive) {
-                confirmDialog(
-                    "Ẩn cây \"${p.name}\"?",
-                    "Cây sẽ ẩn khỏi danh mục đổi mới. Các mã đã tạo trước đó vẫn giữ nguyên.",
-                    "Ẩn cây",
-                ) {
-                    launchApi({ container.ecoRepository.deleteAdminPlant(p.id) }) {
-                        b.root.showEcoSnackbar("Đã ẩn \"${p.name}\"")
-                        load()
-                    }
-                }
-            } else {
-                confirmDialog("Hiện lại cây \"${p.name}\"?", "Khách hàng có thể đổi lại loại cây này.", "Hiện lại") {
-                    launchApi({
-                        container.ecoRepository.updateAdminPlant(p.id, UpsertPlantCatalogRequest(active = true))
-                    }) {
-                        b.root.showEcoSnackbar("Đã mở lại \"${p.name}\"")
-                        load()
-                    }
-                }
-            }
-            true
-        }
+        ib.btnEdit.visible(false)
+        ib.root.setOnClickListener(null)
+        ib.root.setOnLongClickListener(null)
+        ib.root.isClickable = false
     }
 
     // ---------------- Cửa hàng đối tác + Cấp TK Partner Manager ----------------
@@ -120,7 +83,7 @@ class AdminCatalogFragment : BaseListFragment() {
             (s.phone?.let { " · $it" } ?: "")
         ib.root.alpha = if (s.isActive) 1f else 0.6f
         ib.btnEdit.setOnClickListener { showShopDialog(s) }
-        ib.root.setOnClickListener { showShopDialog(s) }
+        ib.root.setOnClickListener { showShopInventory(s) }
         ib.root.setOnLongClickListener {
             confirmDialog(
                 "Xoá / tạm ngưng \"${s.name}\"?",
@@ -133,6 +96,21 @@ class AdminCatalogFragment : BaseListFragment() {
                 }
             }
             true
+        }
+    }
+
+    /** Số cây từng loại đang có tại cửa hàng (sẵn có / đã đổi / hỏng) */
+    private fun showShopInventory(s: AdminPartnerItemDto) {
+        launchApi({ container.ecoRepository.getAdminPartnerInventory(s.id) }) { rows ->
+            val body = if (rows.isEmpty()) "Chưa có dữ liệu cây." else rows.joinToString("\n\n") { r ->
+                "${r.plantName}\n   Sẵn có: ${r.available} · Đã đổi: ${r.redeemed}" +
+                    (if (r.damaged > 0) " · Hỏng: ${r.damaged}" else "")
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("${s.name} · ${s.availablePlants} chậu sẵn có")
+                .setMessage(body)
+                .setPositiveButton("Đóng", null)
+                .show()
         }
     }
 
@@ -233,18 +211,59 @@ class AdminCatalogFragment : BaseListFragment() {
         dlg.show()
     }
 
+    private fun sizeChart(rows: Int) {
+        val c = chartCard ?: return
+        val dp = resources.displayMetrics.density
+        c.chart.layoutParams = c.chart.layoutParams.apply { height = (maxOf(rows, 2) * 38 * dp).toInt() }
+    }
+
+    /** Biểu đồ: số người đã đổi theo từng loại cây (xếp nhiều nhất lên đầu) */
+    private fun renderPlantChart(list: List<AdminPlantItemDto>) {
+        val c = chartCard ?: return
+        c.root.visible(list.isNotEmpty())
+        c.tvChartTitle.text = "Số người đã đổi theo loại cây"
+        c.tvChartNote.text = "Chỉ tính đơn đã nhận cây"
+        val sorted = list.sortedByDescending { it.redeemerCount }
+        sizeChart(sorted.size)
+        EcoChartsHelper.bindHorizontalBars(
+            c.chart,
+            sorted.map { it.name },
+            sorted.map { it.redeemerCount.toFloat() },
+            emptyText = "Chưa có ai đổi cây",
+        )
+    }
+
+    /** Biểu đồ: số chậu đang sẵn có tại từng cửa hàng */
+    private fun renderShopChart(list: List<AdminPartnerItemDto>) {
+        val c = chartCard ?: return
+        c.root.visible(list.isNotEmpty())
+        c.tvChartTitle.text = "Số chậu sẵn có theo cửa hàng"
+        c.tvChartNote.text = "Bấm vào cửa hàng bên dưới để xem chi tiết từng loại cây"
+        val sorted = list.sortedByDescending { it.availablePlants }
+        sizeChart(sorted.size)
+        EcoChartsHelper.bindHorizontalBars(
+            c.chart,
+            sorted.map { it.name },
+            sorted.map { it.availablePlants.toFloat() },
+        )
+    }
+
     override fun load() {
         if (!hasView) return
-        b.fab.text = if (tab == "plants") "Thêm cây" else "Thêm cửa hàng"
+        // Tab cây xanh chỉ xem thống kê nên ẩn nút thêm; nút chỉ dùng để thêm cửa hàng
+        b.fab.text = "Thêm cửa hàng"
+        b.fab.visible(tab != "plants")
         if (tab == "plants") {
             showLoadingIfEmpty(plantAdapter)
             launchApi({ container.ecoRepository.listAdminPlants() }, onError = { showError(it.message) }) { list ->
-                showList(plantAdapter, list, "Chưa có cây nào", "Thêm cây xanh để người dùng đổi điểm.", R.drawable.ic_local_florist)
+                showList(plantAdapter, list, "Chưa có cây nào", "Chưa có loại cây nào trong danh mục.", R.drawable.ic_local_florist)
+                renderPlantChart(list)
             }
         } else {
             showLoadingIfEmpty(shopAdapter)
             launchApi({ container.ecoRepository.listAdminPartners() }, onError = { showError(it.message) }) { list ->
                 showList(shopAdapter, list, "Chưa có cửa hàng", "Thêm cửa hàng đối tác đầu tiên và cấp TK Quản lý.", R.drawable.ic_store)
+                renderShopChart(list)
             }
         }
     }

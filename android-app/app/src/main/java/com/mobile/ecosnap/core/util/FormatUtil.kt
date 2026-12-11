@@ -18,10 +18,16 @@ object FormatUtil {
 
     fun parseServerTime(raw: String?): Date? {
         if (raw.isNullOrBlank()) return null
-        val cleaned = raw.trim().replace("Z", "")
+        // Cắt phần micro/nano-giây của PostgreSQL TIMESTAMPTZ (VD: .987654 -> .987) để tránh SimpleDateFormat(.SSS)
+        // cộng dồn 987654 ms (+16 phút) vào thời gian hiển thị.
+        val cleaned = raw.trim()
+            .replace("Z", "")
+            .replace(Regex("[+-]\\d{2}:\\d{2}$"), "")
+            .replace(Regex("(\\.\\d{3})\\d+"), "$1")
         val patterns = listOf(
             "yyyy-MM-dd'T'HH:mm:ss.SSS",
             "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss.SSS",
             "yyyy-MM-dd HH:mm:ss",
             "yyyy-MM-dd",
         )

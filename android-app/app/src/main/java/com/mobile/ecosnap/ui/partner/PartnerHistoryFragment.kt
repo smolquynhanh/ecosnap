@@ -1,5 +1,8 @@
 package com.mobile.ecosnap.ui.partner
 
+import android.os.Handler
+import android.os.Looper
+import androidx.core.widget.doAfterTextChanged
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.PartnerRedemptionItemDto
 import com.mobile.ecosnap.core.ui.BaseListFragment
@@ -12,6 +15,7 @@ import com.mobile.ecosnap.core.util.ContractPdfGenerator
 import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.core.util.PlantArtHelper
 import com.mobile.ecosnap.databinding.ItemCodeBinding
+import com.mobile.ecosnap.databinding.ViewSearchHeaderBinding
 
 /**
  * Tab "Lịch sử đổi": các mã đổi cây của trạm, lọc theo trạng thái; mã đã giao có nút xuất lại Hợp đồng PDF.
@@ -22,8 +26,22 @@ class PartnerHistoryFragment : BaseListFragment() {
 
     private lateinit var adapter: SimpleBindingAdapter<PartnerRedemptionItemDto, ItemCodeBinding>
     private var status: String? = "redeemed"
+    private var query = ""
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onListReady() {
+        val search = ViewSearchHeaderBinding.inflate(layoutInflater, b.header, true)
+        search.tilSearch.hint = "Tìm theo tên khách, tên cây, mã QR hoặc barcode"
+        search.etSearch.doAfterTextChanged {
+            handler.removeCallbacksAndMessages(null)
+            handler.postDelayed({
+                val q = it?.toString()?.trim().orEmpty()
+                if (q != query) {
+                    query = q
+                    load()
+                }
+            }, 350L)
+        }
         adapter = SimpleBindingAdapter(ItemCodeBinding::inflate) { ib, r, _ -> bind(ib, r) }
         b.rv.adapter = adapter
         b.chips.setupFilterChips(
@@ -33,6 +51,11 @@ class PartnerHistoryFragment : BaseListFragment() {
             adapter.submit(emptyList())
             load()
         }
+    }
+
+    override fun onDestroyView() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroyView()
     }
 
     private fun bind(ib: ItemCodeBinding, r: PartnerRedemptionItemDto) {
@@ -60,8 +83,12 @@ class PartnerHistoryFragment : BaseListFragment() {
     override fun load() {
         if (!hasView) return
         showLoadingIfEmpty(adapter)
-        launchApi({ container.ecoRepository.listPartnerRedemptions(status) }, onError = { showError(it.message) }) { list ->
-            showList(adapter, list, "Chưa có lượt đổi", "Khi khách đến nhận cây, lịch sử sẽ hiện ở đây.", R.drawable.ic_history)
+        launchApi({ container.ecoRepository.listPartnerRedemptions(status, query) }, onError = { showError(it.message) }) { list ->
+            if (query.isNotEmpty()) {
+                showList(adapter, list, "Không tìm thấy", "Không có lượt đổi nào khớp \"$query\". Thử đổi bộ lọc trạng thái hoặc từ khóa.", R.drawable.ic_history)
+            } else {
+                showList(adapter, list, "Chưa có lượt đổi", "Khi khách đến nhận cây, lịch sử sẽ hiện ở đây.", R.drawable.ic_history)
+            }
         }
     }
 }
