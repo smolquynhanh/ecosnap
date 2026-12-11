@@ -117,7 +117,7 @@ class OtpSecurityTest {
                 id = 7L, username = "minh", email = email, passwordHash = "x", fullName = "Minh",
                 phone = null, avatarUrl = null, role = "user", isConfirmed = true, isActive = true,
                 partnerId = null, partnerName = null, partnerAddress = null, staffRole = null, adminLevel = null,
-                totalPoints = 0, lifetimePoints = 0, scansToday = 0, dailyLimit = 20, totalScans = 0,
+                totalPoints = 0, lifetimePoints = 0, pointsToday = 0, dailyPointsCap = 100, totalScans = 0,
             )
         )
     }

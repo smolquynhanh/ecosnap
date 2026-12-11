@@ -184,8 +184,7 @@ Cơ sở dữ liệu `ecosnap` chạy trên **PostgreSQL 16+** (`UTF8`, `TIMESTA
 | :--- | :---: | :--- |
 | `app.scan.min-confidence` | `0.7` | Chỉ cộng điểm khi độ tin cậy MobileNetV3 $\ge 0.7$ |
 | `app.scan.points-per-scan` | `10` | Số điểm cộng cho mỗi lần quét hợp lệ |
-| `app.scan.daily-scan-limit` | `5` | Số lần quét được cộng điểm tối đa mỗi ngày |
-| `app.scan.daily-upload-limit` | `30` | Tổng số lần tải ảnh quét tối đa mỗi ngày |
+| `app.scan.daily-points-cap` | `100` | Trần điểm được cộng mỗi ngày (không giới hạn số lần quét; điểm vượt trần bị bỏ, không cộng dồn) |
 | `app.scan.max-image-mb` | `5` (`5 MB`) | Dung lượng tối đa ảnh JPEG/PNG upload qua multipart |
 | `app.reward.qr-valid-days` | `30` | Thời hạn hiệu lực của mã QR đổi cây tại đối tác (quá hạn mất mã, không hoàn điểm) |
 

@@ -747,7 +747,11 @@ class PartnerRepository(
         if (q != null) {
             append(
                 " AND (r.qr_token ILIKE :q OR u.username ILIKE :q" +
-                    " OR immutable_unaccent_lower(u.full_name) LIKE '%' || immutable_unaccent_lower(:qRaw) || '%')"
+                    " OR immutable_unaccent_lower(u.full_name) LIKE '%' || immutable_unaccent_lower(:qRaw) || '%'" +
+                    " OR EXISTS (SELECT 1 FROM plants qp WHERE qp.id = r.plant_id" +
+                    " AND immutable_unaccent_lower(qp.name) LIKE '%' || immutable_unaccent_lower(:qRaw) || '%')" +
+                    " OR EXISTS (SELECT 1 FROM redemption_receipts qr WHERE qr.redemption_id = r.id" +
+                    " AND qr.plant_barcode ILIKE :q))"
             )
         }
     }

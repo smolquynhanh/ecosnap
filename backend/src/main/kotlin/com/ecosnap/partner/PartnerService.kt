@@ -122,9 +122,18 @@ class PartnerService(
         return UpdatePlantItemStatusResponse(id = itemId, status = status)
     }
 
+    private fun normalizeQrToken(raw: String): String {
+        val trimmed = raw.trim()
+        return if (trimmed.startsWith("ECOSNAP:", ignoreCase = true)) {
+            trimmed.substring("ECOSNAP:".length).trim().uppercase()
+        } else {
+            trimmed.uppercase()
+        }
+    }
+
     @Transactional(readOnly = true)
     fun checkQrToken(partnerId: Long, qrToken: String): QrCheckResponse {
-        val normalizedToken = qrToken.trim().uppercase()
+        val normalizedToken = normalizeQrToken(qrToken)
         val rd = partnerRepository.findRedemptionByQrForCheck(normalizedToken)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
 
@@ -167,7 +176,7 @@ class PartnerService(
         // Khóa phiếu (FOR UPDATE OF r) và loại cây (FOR UPDATE) TRƯỚC khi kiểm tra trạng thái & tồn kho.
         // Ở mức cô lập READ COMMITTED của PostgreSQL, mỗi câu đọc sau khi giữ khóa sẽ thấy dữ liệu đã commit
         // mới nhất và tuần tự hóa các yêu cầu giao cây / đổi cây đồng thời cho cùng loại cây.
-        val normalizedToken = qrToken.trim().uppercase()
+        val normalizedToken = normalizeQrToken(qrToken)
         val rd = partnerRepository.lockRedemptionByQr(normalizedToken)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
         partnerRepository.lockPlant(rd.plantId)

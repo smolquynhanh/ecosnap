@@ -33,8 +33,8 @@ class AuthRepository(
         val adminLevel: String?,
         val totalPoints: Int?,
         val lifetimePoints: Int?,
-        val scansToday: Int?,
-        val dailyLimit: Int?,
+        val pointsToday: Int?,
+        val dailyPointsCap: Int?,
         val totalScans: Int?,
     ) {
         fun toSummary(): UserSummary = UserSummary(
@@ -54,8 +54,8 @@ class AuthRepository(
             adminLevel = adminLevel,
             totalPoints = totalPoints,
             lifetimePoints = lifetimePoints,
-            scansToday = scansToday,
-            dailyLimit = dailyLimit,
+            pointsToday = pointsToday,
+            dailyPointsCap = dailyPointsCap,
             totalScans = totalScans,
         )
     }
@@ -74,7 +74,7 @@ class AuthRepository(
                c.total_points, c.lifetime_points,
                ps.partner_id, pt.name AS partner_name, pt.address AS partner_address, ps.staff_role,
                a.admin_level,
-               COALESCE(dsl.rewarded_count, 0) AS scans_today,
+               COALESCE(dsl.points_today, 0) AS points_today,
                (SELECT COUNT(*) FROM scans s WHERE s.user_id = u.id AND s.deleted_at IS NULL) AS total_scans
         FROM users u
         LEFT JOIN customers c          ON c.user_id = u.id
@@ -331,8 +331,8 @@ class AuthRepository(
         adminLevel = rs.getString("admin_level"),
         totalPoints = rs.getObject("total_points")?.let { (it as Number).toInt() },
         lifetimePoints = rs.getObject("lifetime_points")?.let { (it as Number).toInt() },
-        scansToday = rs.getObject("scans_today")?.let { (it as Number).toInt() },
-        dailyLimit = properties.scan.dailyScanLimit,
+        pointsToday = rs.getObject("points_today")?.let { (it as Number).toInt() },
+        dailyPointsCap = properties.scan.dailyPointsCap,
         totalScans = rs.getObject("total_scans")?.let { (it as Number).toInt() },
     )
 }
