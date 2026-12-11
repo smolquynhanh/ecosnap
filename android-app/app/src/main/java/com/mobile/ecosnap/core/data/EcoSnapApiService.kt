@@ -4,6 +4,7 @@ import com.mobile.ecosnap.core.model.PageResponse
 import com.mobile.ecosnap.core.model.UserSummary
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -15,6 +16,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 // ==================== AUTH & PROFILE DTOs ====================
 
@@ -68,6 +70,33 @@ data class UpdateProfileRequestDto(
     val newPassword: String? = null,
 )
 
+// ==================== ACTIVE LEARNING (Admin duyệt phản hồi AI) ====================
+
+data class CategoryLabelRefDto(val code: String, val name: String)
+
+data class ScanFeedbackDto(
+    val id: Long,
+    val scanId: Long,
+    val userId: Long,
+    val imageUrl: String?,
+    val confidence: Double,
+    val modelVersion: String?,
+    val predictedCategory: CategoryLabelRefDto,
+    val suggestedCategory: CategoryLabelRefDto,
+    val verifiedCategory: CategoryLabelRefDto?,
+    val note: String?,
+    val reviewStatus: String,
+    val trainedModelVersion: String?,
+    val reviewedAt: String?,
+    val createdAt: String,
+)
+
+data class ReviewFeedbackRequest(val status: String, val verifiedCategoryCode: String? = null)
+
+data class MarkTrainedRequest(val feedbackIds: List<Long>, val modelVersion: String)
+
+data class MarkTrainedResponse(val updatedCount: Int, val modelVersion: String, val skippedCount: Int = 0)
+
 // ==================== CATALOG, SCAN, STATS & LEADERBOARD DTOs ====================
 
 data class WasteCategoryDto(
@@ -111,8 +140,9 @@ data class CreateScanResponse(
     val totalPoints: Int,
     val lifetimePoints: Int,
     val dailyLimitReached: Boolean,
-    val scansToday: Int = 0,
-    val dailyLimit: Int = 20,
+    val pointsToday: Int = 0,
+    val dailyPointsCap: Int = 100,
+    val pointsForfeited: Int = 0,
 )
 
 data class CategoryScanStatDto(
@@ -147,8 +177,8 @@ data class ScanStatsResponse(
     val totalPoints: Int = 0,
     val totalScans: Int = 0,
     val totalConfirmedScans: Long = 0,
-    val todayRewardedScans: Int = 0,
-    val dailyScanLimit: Int = 20,
+    val todayPoints: Int = 0,
+    val dailyPointsCap: Int = 100,
     val categories: List<CategoryScanStatDto> = emptyList(),
     val daily: List<DailyChartStatDto> = emptyList(),
     val byClass: List<ClassChartStatDto> = emptyList(),
@@ -359,6 +389,30 @@ data class PartnerStationSummaryDto(
     val pendingRedemptions: Long,
 )
 
+data class PartnerStatsDto(
+    val redeemedToday: Long = 0,
+    val redeemedWeek: Long = 0,
+    val redeemedMonth: Long = 0,
+    val totalRedeemed: Long = 0,
+    val uniqueCustomers: Long = 0,
+    val pendingRedemptions: Long = 0,
+    val availablePlants: Long = 0,
+    val damagedPlants: Long = 0,
+    val daily: List<PartnerDailyStatDto> = emptyList(),
+    val byPlant: List<PartnerPlantStatDto> = emptyList(),
+)
+
+data class PartnerDailyStatDto(val date: String, val redeemed: Int)
+
+data class PartnerPlantStatDto(
+    val plantId: Long,
+    val name: String,
+    val redeemed: Long,
+    val available: Long,
+    val damaged: Long,
+    val pending: Long,
+)
+
 data class PartnerPlantStockSummaryDto(
     val id: Long,
     val code: String,
@@ -504,6 +558,36 @@ data class AdminDashboardStatsDto(
     val pendingFeedbacks: Long,
     val byClass: List<ClassChartStatDto>,
     val daily: List<DailyChartStatDto>,
+    val model: ModelQualityDto? = null,
+)
+
+data class ModelQualityDto(
+    val activeVersion: String? = null,
+    val windowDays: Int = 30,
+    val scans: Long = 0,
+    val corrected: Long = 0,
+    val agreementRate: Double? = null,
+    val byClass: List<ClassAccuracyDto> = emptyList(),
+    val versions: List<ModelVersionQualityDto> = emptyList(),
+    val feedbackPending: Long = 0,
+    val feedbackApprovedUntrained: Long = 0,
+)
+
+data class ClassAccuracyDto(
+    val classCode: String,
+    val className: String,
+    val color: String,
+    val scans: Long,
+    val corrected: Long,
+    val agreementRate: Double?,
+)
+
+data class ModelVersionQualityDto(
+    val version: String,
+    val isActive: Boolean,
+    val scans: Long,
+    val corrected: Long,
+    val agreementRate: Double?,
 )
 
 data class AdminUserItemDto(
@@ -575,6 +659,16 @@ data class AdminPlantItemDto(
     val pointsRequired: Int,
     val isActive: Boolean,
     val totalAvailableStock: Long,
+    val redeemerCount: Long = 0,
+    val redeemedCount: Long = 0,
+)
+
+data class PartnerPlantStockDto(
+    val plantId: Long,
+    val plantName: String,
+    val available: Long,
+    val redeemed: Long,
+    val damaged: Long,
 )
 
 data class CreatePlantRequest(
@@ -736,6 +830,9 @@ interface EcoSnapApiService {
     @GET("partner/summary")
     suspend fun getPartnerSummary(): PartnerStationSummaryDto
 
+    @GET("partner/stats")
+    suspend fun getPartnerStats(): PartnerStatsDto
+
     @GET("partner/plants/summary")
     suspend fun getPartnerPlantsSummary(): List<PartnerPlantStockSummaryDto>
 
@@ -767,8 +864,30 @@ interface EcoSnapApiService {
     @GET("partner/redemptions")
     suspend fun listPartnerRedemptions(
         @Query("status") status: String? = null,
+        @Query("q") q: String? = null,
         @Query("limit") limit: Int = 50,
     ): PageResponse<PartnerRedemptionItemDto>
+
+    @GET("admin/feedbacks")
+    suspend fun listAdminFeedbacks(
+        @Query("status") status: String? = null,
+        @Query("only_untrained") onlyUntrained: Boolean = false,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 50,
+    ): PageResponse<ScanFeedbackDto>
+
+    @PATCH("admin/feedbacks/{id}/review")
+    suspend fun reviewAdminFeedback(@Path("id") id: Long, @Body request: ReviewFeedbackRequest): ScanFeedbackDto
+
+    @Streaming
+    @GET("admin/dataset/export")
+    suspend fun exportFeedbackDataset(
+        @Query("only_untrained") onlyUntrained: Boolean = true,
+        @Query("limit") limit: Int = 2000,
+    ): ResponseBody
+
+    @POST("admin/dataset/mark-trained")
+    suspend fun markFeedbackTrained(@Body request: MarkTrainedRequest): MarkTrainedResponse
 
     @GET("partner/redemptions/check")
     suspend fun checkPartnerQr(@Query("qr_token") qrToken: String): QrCheckResponse
@@ -818,6 +937,9 @@ interface EcoSnapApiService {
 
     @DELETE("admin/partners/{id}")
     suspend fun deleteAdminPartner(@Path("id") partnerId: Long): MessageResponseDto
+
+    @GET("admin/partners/{id}/inventory")
+    suspend fun getAdminPartnerInventory(@Path("id") partnerId: Long): List<PartnerPlantStockDto>
 
     @GET("admin/plants")
     suspend fun listAdminPlants(): List<AdminPlantItemDto>

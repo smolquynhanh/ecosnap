@@ -2,6 +2,7 @@ package com.mobile.ecosnap.core.ui
 
 import android.graphics.Color
 import com.github.mikephil.charting.charts.BarChart
+import com.github.mikephil.charting.charts.HorizontalBarChart
 import com.github.mikephil.charting.charts.PieChart
 import com.github.mikephil.charting.components.Legend
 import com.github.mikephil.charting.components.XAxis
@@ -96,6 +97,69 @@ object EcoChartsHelper {
             form = Legend.LegendForm.CIRCLE
         }
         chart.animateY(500)
+        chart.invalidate()
+    }
+
+    /**
+     * Cột ngang: mỗi dòng một mục (tên cây, cửa hàng, nhóm rác…), dễ đọc khi tên dài.
+     * [colors] null thì dùng màu xanh chủ đạo. [percent] = true thì trục 0–100 và gắn đuôi %.
+     */
+    fun bindHorizontalBars(
+        chart: HorizontalBarChart,
+        labels: List<String>,
+        values: List<Float>,
+        colors: List<Int>? = null,
+        percent: Boolean = false,
+        emptyText: String = "Chưa có dữ liệu",
+    ) {
+        if (values.isEmpty()) {
+            chart.clear()
+            chart.setNoDataText(emptyText)
+            chart.invalidate()
+            return
+        }
+        // HorizontalBarChart vẽ mục đầu ở dưới cùng nên đảo thứ tự để mục đầu nằm trên cùng
+        val ls = labels.reversed()
+        val vs = values.reversed()
+        val cs = colors?.reversed()
+        val entries = vs.mapIndexed { i, v -> BarEntry(i.toFloat(), v) }
+        val dataSet = BarDataSet(entries, "").apply {
+            this.colors = cs ?: listOf(green)
+            valueTextColor = Color.parseColor("#1C2420")
+            valueTextSize = 11f
+            valueFormatter = object : ValueFormatter() {
+                override fun getFormattedValue(value: Float): String =
+                    if (percent) "${value.toInt()}%" else value.toInt().toString()
+            }
+            highLightAlpha = 0
+        }
+        chart.data = BarData(dataSet).apply { barWidth = 0.6f }
+        chart.description.isEnabled = false
+        chart.legend.isEnabled = false
+        chart.setScaleEnabled(false)
+        chart.setTouchEnabled(false)
+        chart.setNoDataText(emptyText)
+        chart.axisRight.isEnabled = false
+        chart.axisLeft.apply {
+            axisMinimum = 0f
+            if (percent) axisMaximum = 100f
+            textColor = muted
+            gridColor = grid
+            setDrawAxisLine(false)
+            setDrawLabels(false)
+        }
+        chart.xAxis.apply {
+            position = XAxis.XAxisPosition.BOTTOM
+            setDrawGridLines(false)
+            setDrawAxisLine(false)
+            textColor = muted
+            textSize = 11f
+            granularity = 1f
+            valueFormatter = IndexAxisValueFormatter(ls)
+            labelCount = ls.size
+        }
+        chart.setExtraOffsets(4f, 4f, 24f, 4f)
+        chart.animateY(450)
         chart.invalidate()
     }
 }

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="@dimen/sp_2">
+        <ImageView
+            android:id="@+id/ivPlant"
+            android:layout_width="match_parent"
+            android:layout_height="160dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+        <TextView
+            android:id="@+id/tvMeta"
+            style="@style/Eco.Text.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/sp_2" />
+        <TextView
+            style="@style/Eco.Text.Subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/sp_3"
+            android:text="Đặc điểm" />
+        <TextView
+            android:id="@+id/tvCharacteristics"
+            style="@style/Eco.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+        <TextView
+            style="@style/Eco.Text.Subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/sp_3"
+            android:text="Lợi ích" />
+        <TextView
+            android:id="@+id/tvBenefits"
+            style="@style/Eco.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+        <TextView
+            style="@style/Eco.Text.Subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/sp_3"
+            android:text="Cách chăm sóc" />
+        <TextView
+            android:id="@+id/tvCare"
+            style="@style/Eco.Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+</ScrollView>

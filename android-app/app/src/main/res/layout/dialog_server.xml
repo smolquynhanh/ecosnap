@@ -10,7 +10,7 @@
         style="@style/Eco.Text.BodyMuted"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="• Máy ảo (emulator): http://10.0.2.2:3000/\n• Điện thoại thật: http://IP-LAN-của-máy-tính:3000/ (cùng Wi-Fi). IP được in ra khi chạy server." />
+        android:text="• Cloud 24/7: https://ecosnap-api.onrender.com\n• Cáp USB / Máy ảo: http://127.0.0.1:3000 hoặc http://10.0.2.2:3000\n• Điện thoại cùng Wi-Fi Laptop: http://IP-LAN-máy-tính:3000" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilUrl"

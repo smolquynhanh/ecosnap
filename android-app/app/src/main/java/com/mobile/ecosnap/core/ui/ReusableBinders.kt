@@ -143,7 +143,7 @@ object ServerSettingsDialog {
         val container = activity.appContainer
         val b = DialogServerBinding.inflate(activity.layoutInflater)
         b.etUrl.setText(
-            if (container.sessionManager.hasCustomApiBaseUrl()) {
+            if (container.sessionManager.hasCustomApiBaseUrl() || !com.mobile.ecosnap.core.config.AppConfig.isDefaultBaseLocal()) {
                 container.sessionManager.getServerOrigin()
             } else {
                 "http://127.0.0.1:3000"
