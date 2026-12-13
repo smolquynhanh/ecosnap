@@ -26,6 +26,7 @@ import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.CopyrightOverlay
 import java.util.Locale
 
 class SuggestPointActivity : BaseActivity<ActivitySuggestPointBinding>(
@@ -39,6 +40,7 @@ class SuggestPointActivity : BaseActivity<ActivitySuggestPointBinding>(
 
         binding.map.setTileSource(TileSourceFactory.MAPNIK)
         binding.map.setMultiTouchControls(true)
+        binding.map.overlays.add(CopyrightOverlay(this).apply { setTextSize(10) })
         binding.map.controller.setZoom(16.0)
         binding.map.controller.setCenter(start)
         binding.map.setOnTouchListener { v, event ->

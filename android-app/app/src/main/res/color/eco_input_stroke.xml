@@ -2,6 +2,6 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/eco_primary" android:state_focused="true" />
     <item android:color="@color/eco_text_muted" android:state_hovered="true" />
-    <item android:alpha="0.5" android:color="@color/eco_outline" android:state_enabled="false" />
-    <item android:color="@color/eco_outline" />
+    <item android:alpha="0.5" android:color="@color/eco_outline_strong" android:state_enabled="false" />
+    <item android:color="@color/eco_outline_strong" />
 </selector>

@@ -107,7 +107,7 @@ class UiTourTest {
             val act = ctrl.get()
             items.forEach { (id, name) ->
                 act.selectTab(id)
-                settle(3500)
+                settle(if (id == R.id.nav_map) 15000 else 3500) // map tiles load asynchronously over the network
                 save(act, "$prefix-$name")
             }
             runCatching { ctrl.pause().stop().destroy() }

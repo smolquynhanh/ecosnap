@@ -21,9 +21,9 @@ import com.mobile.ecosnap.core.data.ClassChartStatDto
  * Cấu hình biểu đồ Cột (`BarChart`) và Tròn (`PieChart`) đồng bộ phong cách EcoSnap cho cả User History và Admin Dashboard.
  */
 object EcoChartsHelper {
-    private val muted = Color.parseColor("#5F6B66")
-    private val grid = Color.parseColor("#E3E8E5")
-    private val green = Color.parseColor("#2E7D32")
+    private val muted = Color.parseColor("#5C5E3A")
+    private val grid = Color.parseColor("#E3DBBB")
+    private val green = Color.parseColor("#3C6732")
 
     fun bindBar(chart: BarChart, labels: List<String>, values: List<Float>, seriesLabel: String) {
         val entries = values.mapIndexed { idx, v -> BarEntry(idx.toFloat(), v) }
@@ -87,7 +87,7 @@ object EcoChartsHelper {
         chart.transparentCircleRadius = 62f
         chart.centerText = centerText
         chart.setCenterTextSize(15f)
-        chart.setCenterTextColor(Color.parseColor("#1C2420"))
+        chart.setCenterTextColor(Color.parseColor("#41431B"))
         chart.legend.apply {
             isWordWrapEnabled = true
             textSize = 12.5f
@@ -125,7 +125,7 @@ object EcoChartsHelper {
         val entries = vs.mapIndexed { i, v -> BarEntry(i.toFloat(), v) }
         val dataSet = BarDataSet(entries, "").apply {
             this.colors = cs ?: listOf(green)
-            valueTextColor = Color.parseColor("#1C2420")
+            valueTextColor = Color.parseColor("#41431B")
             valueTextSize = 11f
             valueFormatter = object : ValueFormatter() {
                 override fun getFormattedValue(value: Float): String =

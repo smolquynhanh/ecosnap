@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 
 class MapFragment : Fragment() {
@@ -202,6 +203,13 @@ class MapFragment : Fragment() {
         }
 
         b.map.overlays.clear()
+        // Ghi công OpenStreetMap theo điều khoản dùng dữ liệu OSM; đẩy lên trên phần bảng danh sách đang đè lên bản đồ
+        b.map.overlays.add(
+            CopyrightOverlay(requireContext()).apply {
+                setTextSize(10)
+                setOffset(resources.getDimensionPixelSize(R.dimen.sp_2), resources.getDimensionPixelSize(R.dimen.sp_6))
+            }
+        )
         list.forEach { p ->
             b.map.overlays.add(
                 Marker(b.map).apply {
