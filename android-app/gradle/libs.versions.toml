@@ -26,6 +26,8 @@ playServicesLocation = "21.3.0"
 zxingCore = "3.5.3"
 zxingEmbedded = "4.3.0"
 mediapipeTasksVision = "0.10.29"
+robolectric = "4.16"
+androidxTestCore = "1.7.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -61,6 +63,9 @@ play-services-location = { group = "com.google.android.gms", name = "play-servic
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
 mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
+
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
