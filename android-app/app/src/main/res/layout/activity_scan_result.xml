@@ -306,10 +306,10 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/eco_surface"
-        android:elevation="8dp"
+        android:background="@drawable/bg_divider_top"
         android:orientation="horizontal"
-        android:padding="@dimen/sp_4">
+        android:paddingHorizontal="@dimen/sp_4"
+        android:paddingVertical="@dimen/sp_3">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSecondary"
             style="@style/Eco.Button.Outlined"

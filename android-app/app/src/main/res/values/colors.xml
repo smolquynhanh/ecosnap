@@ -1,21 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Bảng màu EcoSnap (đạt tương phản WCAG AA trên nền trắng) -->
-    <color name="eco_primary">#2E7D32</color>
-    <color name="eco_primary_dark">#1B5E20</color>
-    <color name="eco_primary_tint">#E8F5E9</color>
-    <color name="eco_primary_tint2">#C8E6C9</color>
-    <color name="eco_accent">#F9A825</color>
-    <color name="eco_bg">#F5F7F6</color>
+    <!--
+        EcoSnap design tokens — colour.
+        Source palettes (from the owner):
+          A (fresh green):    #84B179  #A2CB8B  #C7EABB  #E8F5BD
+          B (olive & cream):  #41431B  #AEB784  #E3DBBB  #F8F3E1
+        Anything not literally from A/B is a darker shade of the same hue, used only where WCAG AA
+        contrast needs it (noted per token). Contrast ratios are quoted against the stated background.
+    -->
+
+    <!-- Brand / interactive -->
+    <color name="eco_primary">#3C6732</color>            <!-- derived from A1 #84B179 (darkened): white 6.6:1, cream 6.0:1 -->
+    <color name="eco_primary_pressed">#335A2A</color>
+    <color name="eco_primary_dark">#274521</color>       <!-- derived from A1: text/icons on tints, 7.8–9.3:1 on A3/A4 -->
+    <color name="eco_primary_tint">#E8F5BD</color>       <!-- A4: tonal fills, badges, selected chip, info box -->
+    <color name="eco_primary_tint2">#C7EABB</color>      <!-- A3: stronger tint, nav indicator, chip stroke -->
+    <color name="eco_brand_light">#84B179</color>        <!-- A1: logo, chart highlights, decorative (not for text) -->
+    <color name="eco_brand_soft">#A2CB8B</color>         <!-- A2: logo leaf, illustrations (not for text) -->
+
+    <!-- Hero surface (flat, no gradient) -->
+    <color name="eco_hero">#41431B</color>               <!-- B1: white 10.3:1 -->
+    <color name="eco_on_hero">#FFFFFF</color>
+    <color name="eco_on_hero_muted">#E3DBBB</color>      <!-- B3 on B1: 7.4:1 -->
+    <color name="eco_hero_chip">#26F8F3E1</color>        <!-- B4 at 15% -->
+
+    <!-- Secondary / accent (points, rewards) -->
+    <color name="eco_accent">#AEB784</color>             <!-- B2 -->
+    <color name="eco_accent_tint">#E3DBBB</color>        <!-- B3 -->
+    <color name="eco_on_accent_tint">#41431B</color>     <!-- B1 on B3: 7.4:1 -->
+
+    <!-- Neutrals -->
+    <color name="eco_bg">#F8F3E1</color>                 <!-- B4 -->
     <color name="eco_surface">#FFFFFF</color>
-    <color name="eco_text">#1C2420</color>
-    <color name="eco_text_muted">#5F6B66</color>
-    <color name="eco_divider">#E3E8E5</color>
-    <color name="eco_error">#C62828</color>
-    <color name="eco_error_tint">#FFEBEE</color>
-    <color name="eco_warning">#B26A00</color>
-    <color name="eco_warning_tint">#FFF4E0</color>
-    <color name="eco_info">#1565C0</color>
+    <color name="eco_surface_variant">#E3DBBB</color>    <!-- B3 -->
+    <color name="eco_text">#41431B</color>               <!-- B1: 9.3:1 on cream, 10.3:1 on white -->
+    <color name="eco_text_muted">#5C5E3A</color>         <!-- B1 lightened: 6.1:1 on cream, 4.9:1 on B3 -->
+    <color name="eco_text_subtle">#6B6D4A</color>        <!-- hints/disabled: 4.8:1 on cream -->
+    <color name="eco_divider">#E3DBBB</color>            <!-- B3 -->
+    <color name="eco_outline">#AEB784</color>            <!-- B2: chip/secondary strokes (decorative) -->
+    <color name="eco_outline_strong">#767F5A</color>     <!-- B2 darkened for 3:1+ control boundaries: 3.8:1 cream -->
+
+    <!-- Feedback (semantic: keep red / orange / blue) -->
+    <color name="eco_error">#B3261E</color>
+    <color name="eco_error_tint">#FCE9E7</color>
+    <color name="eco_warning">#8A5300</color>
+    <color name="eco_warning_tint">#FFF1D9</color>
+    <color name="eco_info">#1F5FAA</color>
+    <color name="eco_info_tint">#E6EEF9</color>
+
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="scrim">#99000000</color>

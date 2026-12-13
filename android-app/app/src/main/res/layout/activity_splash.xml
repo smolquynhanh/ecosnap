@@ -34,5 +34,5 @@
         android:layout_marginTop="@dimen/sp_2"
         android:gravity="center"
         android:text="@string/tagline"
-        android:textColor="#E8F5E9" />
+        android:textColor="@color/eco_on_hero_muted" />
 </LinearLayout>

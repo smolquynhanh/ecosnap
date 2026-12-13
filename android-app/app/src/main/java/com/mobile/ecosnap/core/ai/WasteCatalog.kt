@@ -97,7 +97,7 @@ object WasteCatalog {
             code = "organic",
             name = "Rác hữu cơ",
             points = 5,
-            color = 0xFF43A047.toInt(),
+            color = 0xFF4C8240.toInt(),
             icon = R.drawable.ic_eco,
             guidance = "1. Tách riêng thức ăn thừa, vỏ trái cây.\n2. Để ráo nước, không lẫn túi nilon.\n3. Có thể ủ compost để bón cây.",
         ),
