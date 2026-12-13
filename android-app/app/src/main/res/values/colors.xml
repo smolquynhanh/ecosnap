@@ -1,21 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Bảng màu EcoSnap (đạt tương phản WCAG AA trên nền trắng) -->
-    <color name="eco_primary">#2E7D32</color>
-    <color name="eco_primary_dark">#1B5E20</color>
-    <color name="eco_primary_tint">#E8F5E9</color>
-    <color name="eco_primary_tint2">#C8E6C9</color>
-    <color name="eco_accent">#F9A825</color>
-    <color name="eco_bg">#F5F7F6</color>
+    <!--
+        EcoSnap design tokens — colour.
+        One calm forest-green palette. All text colours pass WCAG AA on eco_bg / eco_surface.
+        Keep layouts on these names; avoid raw hex values in layouts.
+    -->
+
+    <!-- Brand -->
+    <color name="eco_primary">#1E7A4D</color>            <!-- buttons, active states (5.3:1 on white) -->
+    <color name="eco_primary_pressed">#17663F</color>
+    <color name="eco_primary_dark">#11482E</color>       <!-- text/icons on tint -->
+    <color name="eco_primary_tint">#E4F2E9</color>       <!-- tonal fills, selected chips -->
+    <color name="eco_primary_tint2">#C7E5D2</color>      <!-- nav indicator, strong tint -->
+
+    <!-- Hero surface (flat, no gradient) -->
+    <color name="eco_hero">#14553A</color>
+    <color name="eco_on_hero">#FFFFFF</color>
+    <color name="eco_on_hero_muted">#BFE0CC</color>
+    <color name="eco_hero_chip">#24FFFFFF</color>
+
+    <!-- Accent: points / rewards -->
+    <color name="eco_accent">#D99A00</color>
+    <color name="eco_accent_tint">#FFF3D6</color>
+    <color name="eco_on_accent_tint">#6B4A00</color>
+
+    <!-- Neutrals -->
+    <color name="eco_bg">#F5F7F5</color>
     <color name="eco_surface">#FFFFFF</color>
-    <color name="eco_text">#1C2420</color>
-    <color name="eco_text_muted">#5F6B66</color>
-    <color name="eco_divider">#E3E8E5</color>
-    <color name="eco_error">#C62828</color>
-    <color name="eco_error_tint">#FFEBEE</color>
-    <color name="eco_warning">#B26A00</color>
-    <color name="eco_warning_tint">#FFF4E0</color>
-    <color name="eco_info">#1565C0</color>
+    <color name="eco_surface_variant">#EEF2EF</color>
+    <color name="eco_text">#16201A</color>
+    <color name="eco_text_muted">#56625B</color>
+    <color name="eco_text_subtle">#7E8983</color>
+    <color name="eco_divider">#E3E8E4</color>
+    <color name="eco_outline">#BCC6C0</color>
+
+    <!-- Feedback -->
+    <color name="eco_error">#B3261E</color>
+    <color name="eco_error_tint">#FCE9E7</color>
+    <color name="eco_warning">#8A5300</color>
+    <color name="eco_warning_tint">#FFF1D9</color>
+    <color name="eco_info">#1F5FAA</color>
+    <color name="eco_info_tint">#E6EEF9</color>
+
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="scrim">#99000000</color>

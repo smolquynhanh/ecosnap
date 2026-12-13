@@ -16,6 +16,7 @@
         android:id="@+id/bottomNav"
         style="@style/Eco.BottomNav"
         android:layout_width="match_parent"
+        android:background="@drawable/bg_divider_top"
         android:layout_height="wrap_content"
         app:menu="@menu/menu_user_nav" />
 </LinearLayout>

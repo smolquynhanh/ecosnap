@@ -1,43 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="128dp"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="@dimen/sp_2"
-    android:layout_marginBottom="@dimen/sp_1"
+    android:layout_margin="4dp"
     android:clickable="true"
     android:focusable="true">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/sp_3">
+        android:paddingHorizontal="@dimen/sp_3"
+        android:paddingTop="@dimen/sp_3"
+        android:paddingBottom="10dp">
         <FrameLayout
             android:id="@+id/iconWrap"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_circle_tint">
+            android:layout_width="@dimen/icon_badge"
+            android:layout_height="@dimen/icon_badge"
+            android:background="@drawable/bg_icon_badge">
             <ImageView
                 android:id="@+id/ivIcon"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no" />
         </FrameLayout>
         <TextView
             android:id="@+id/tvName"
-            style="@style/Eco.Text.Body"
+            style="@style/Eco.Text.Label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/sp_2"
+            android:layout_marginTop="10dp"
             android:maxLines="2"
-            android:minLines="2"
-            android:textStyle="bold" />
+            android:minLines="2" />
         <TextView
             android:id="@+id/tvPoints"
             style="@style/Eco.Text.Caption"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/eco_primary"
-            android:textStyle="bold" />
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:textColor="@color/eco_primary" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

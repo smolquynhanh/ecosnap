@@ -139,7 +139,7 @@
                 android:layout_marginTop="@dimen/sp_3"
                 android:background="@drawable/bg_warning_box"
                 android:padding="@dimen/sp_4"
-                android:textColor="#6D4C00" />
+                android:textColor="@color/eco_on_accent_tint" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/sp_2"
-    android:background="@drawable/bg_search"
+    android:background="@drawable/bg_card"
     android:gravity="center_vertical"
     android:minHeight="80dp"
     android:padding="@dimen/sp_3">

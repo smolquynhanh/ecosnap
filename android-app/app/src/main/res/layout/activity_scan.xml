@@ -77,7 +77,7 @@
             android:layout_marginTop="@dimen/sp_2"
             android:gravity="center"
             android:text="Cho phép EcoSnap dùng camera để chụp rác, hoặc chọn ảnh có sẵn trong thư viện."
-            android:textColor="#E0E0E0" />
+            android:textColor="@color/eco_on_hero_muted" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGrant"
             style="@style/Eco.Button.Primary"

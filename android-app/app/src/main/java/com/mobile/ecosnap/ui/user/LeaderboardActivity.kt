@@ -55,7 +55,7 @@ class LeaderboardActivity : BaseActivity<ActivityListBinding>(
             }
             ib.tvName.text = if (e.isMe) "${e.name} (bạn)" else e.name
             ib.tvScore.text = FormatUtil.points(e.score)
-            ib.root.setBackgroundResource(if (e.isMe) R.drawable.bg_info_box else R.drawable.bg_search)
+            ib.root.setBackgroundResource(if (e.isMe) R.drawable.bg_info_box else R.drawable.bg_card)
             ib.tvName.setTypeface(null, if (e.isMe) Typeface.BOLD else Typeface.NORMAL)
         }
         binding.rv.layoutManager = LinearLayoutManager(this)

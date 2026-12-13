@@ -1,39 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.EcoSnap" parent="Theme.Material3.Light.NoActionBar">
+        <!-- Colour roles mapped from design tokens (values/colors.xml) -->
         <item name="colorPrimary">@color/eco_primary</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorPrimaryContainer">@color/eco_primary_tint</item>
         <item name="colorOnPrimaryContainer">@color/eco_primary_dark</item>
         <item name="colorSecondary">@color/eco_primary_dark</item>
         <item name="colorOnSecondary">@color/white</item>
-        <item name="colorSecondaryContainer">@color/eco_primary_tint2</item>
+        <item name="colorSecondaryContainer">@color/eco_primary_tint</item>
         <item name="colorOnSecondaryContainer">@color/eco_primary_dark</item>
         <item name="colorTertiary">@color/eco_accent</item>
+        <item name="colorTertiaryContainer">@color/eco_accent_tint</item>
+        <item name="colorOnTertiaryContainer">@color/eco_on_accent_tint</item>
         <item name="colorError">@color/eco_error</item>
+        <item name="colorErrorContainer">@color/eco_error_tint</item>
         <item name="android:colorBackground">@color/eco_bg</item>
         <item name="colorSurface">@color/eco_surface</item>
         <item name="colorOnSurface">@color/eco_text</item>
         <item name="colorOnSurfaceVariant">@color/eco_text_muted</item>
-        <item name="colorOutline">@color/eco_divider</item>
-        <item name="colorSurfaceContainer">@color/eco_surface</item>
+        <item name="colorSurfaceVariant">@color/eco_surface_variant</item>
+        <item name="colorOutline">@color/eco_outline</item>
+        <item name="colorOutlineVariant">@color/eco_divider</item>
+        <item name="colorSurfaceContainerLowest">@color/eco_surface</item>
         <item name="colorSurfaceContainerLow">@color/eco_surface</item>
+        <item name="colorSurfaceContainer">@color/eco_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/eco_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/eco_surface_variant</item>
+
         <item name="android:windowBackground">@color/eco_bg</item>
         <item name="android:statusBarColor">@color/eco_bg</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">@color/eco_surface</item>
+
+        <!-- Shape scale -->
+        <item name="shapeAppearanceCornerSmall">@style/Eco.Shape.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/Eco.Shape.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/Eco.Shape.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/Eco.Shape.ExtraLarge</item>
+
+        <!-- Component defaults -->
         <item name="materialButtonStyle">@style/Eco.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Eco.Button.Outlined</item>
+        <item name="borderlessButtonStyle">@style/Eco.Button.Text</item>
         <item name="textInputStyle">@style/Eco.TextInput</item>
         <item name="materialCardViewStyle">@style/Eco.Card</item>
         <item name="chipStyle">@style/Eco.Chip</item>
+        <item name="toolbarStyle">@style/Eco.Toolbar</item>
+        <item name="floatingActionButtonStyle">@style/Eco.Fab</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Eco.Fab.Extended</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Eco.Dialog</item>
+        <item name="snackbarStyle">@style/Eco.Snackbar</item>
+        <item name="linearProgressIndicatorStyle">@style/Eco.Progress.Linear</item>
+        <item name="materialSwitchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+
+        <!-- Typography roles used by Material components -->
+        <item name="textAppearanceTitleLarge">@style/Eco.Text.Title</item>
+        <item name="textAppearanceTitleMedium">@style/Eco.Text.Subtitle</item>
+        <item name="textAppearanceBodyLarge">@style/Eco.Text</item>
+        <item name="textAppearanceBodyMedium">@style/Eco.Text.Small</item>
+        <item name="textAppearanceLabelLarge">@style/Eco.Text.Label</item>
+
         <item name="android:textColorPrimary">@color/eco_text</item>
         <item name="android:textColorSecondary">@color/eco_text_muted</item>
+        <item name="android:textColorHint">@color/eco_text_subtle</item>
         <item name="minTouchTargetSize">48dp</item>
     </style>
 
     <style name="Theme.EcoSnap.Splash">
-        <item name="android:windowBackground">@color/eco_primary</item>
-        <item name="android:statusBarColor">@color/eco_primary</item>
+        <item name="android:windowBackground">@color/eco_hero</item>
+        <item name="android:statusBarColor">@color/eco_hero</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
@@ -41,5 +77,19 @@
         <item name="android:windowBackground">@color/black</item>
         <item name="android:statusBarColor">@color/black</item>
         <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="ThemeOverlay.Eco.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/Eco.Shape.ExtraLarge</item>
+        <item name="colorSurface">@color/eco_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/eco_surface</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Eco.Dialog.Title</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Eco.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Eco.Button.Text.Muted</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Eco.Button.Text.Muted</item>
+    </style>
+    <style name="Eco.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/Eco.Text.Title</item>
+        <item name="android:textColor">@color/eco_text</item>
     </style>
 </resources>

@@ -9,7 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.appContainer
@@ -53,6 +53,12 @@ class HomeFragment : Fragment() {
         b.searchBar.setDebouncedClickListener {
             startActivity(Intent(requireContext(), LookupActivity::class.java))
         }
+        b.cardLeaderboard.setDebouncedClickListener {
+            startActivity(Intent(requireContext(), LeaderboardActivity::class.java))
+        }
+        b.cardMyCodes.setDebouncedClickListener {
+            startActivity(Intent(requireContext(), MyCodesActivity::class.java))
+        }
 
         b.swipe.setColorSchemeResources(R.color.eco_primary)
         b.swipe.setOnRefreshListener { loadHomeData() }
@@ -60,7 +66,7 @@ class HomeFragment : Fragment() {
         classesAdapter = SimpleBindingAdapter(ItemWasteClassBinding::inflate) { ib, w, _ ->
             ib.tvName.text = w.name
             val cnt = confirmedCounts[w.code] ?: 0L
-            ib.tvPoints.text = if (cnt > 0L) "+${w.points}đ · Đã quét $cnt" else "+${w.points} điểm"
+            ib.tvPoints.text = if (cnt > 0L) "+${w.points} điểm · $cnt lần" else "+${w.points} điểm"
             ib.ivIcon.setImageResource(w.icon)
             ib.ivIcon.setColorFilter(w.color)
             ib.iconWrap.backgroundTintList = ColorStateList.valueOf(
@@ -75,9 +81,10 @@ class HomeFragment : Fragment() {
                     .show()
             }
         }
-        b.rvClasses.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        b.rvClasses.layoutManager = GridLayoutManager(requireContext(), 3)
         b.rvClasses.adapter = classesAdapter
         classesAdapter.submit(WasteCatalog.all)
+        b.tvClassesTitle.text = "${WasteCatalog.all.size} nhóm rác & điểm thưởng"
 
         renderSessionUser()
     }

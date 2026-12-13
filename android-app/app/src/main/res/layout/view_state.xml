@@ -18,22 +18,22 @@
 
     <FrameLayout
         android:id="@+id/stateIconWrap"
-        android:layout_width="88dp"
-        android:layout_height="88dp"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
         android:background="@drawable/bg_circle_tint">
         <ImageView
             android:id="@+id/stateIcon"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_local_florist"
-            android:tint="@color/eco_primary" />
+            android:tint="@color/eco_primary_dark" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/stateTitle"
-        style="@style/Eco.Text.Subtitle"
+        style="@style/Eco.Text.Section"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/sp_4"
@@ -45,14 +45,16 @@
         style="@style/Eco.Text.BodyMuted"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/sp_2"
-        android:gravity="center" />
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:maxWidth="320dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/stateAction"
         style="@style/Eco.Button.Tonal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/sp_4"
+        android:layout_marginTop="@dimen/sp_5"
+        android:minWidth="160dp"
         android:text="@string/retry" />
 </LinearLayout>

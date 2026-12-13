@@ -92,7 +92,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ĐIỂM XANH"
-                    android:textColor="#C8E6C9" />
+                    android:textColor="@color/eco_on_hero_muted" />
                 <TextView
                     android:id="@+id/tvPoints"
                     style="@style/Eco.Text.Display"
@@ -116,7 +116,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="lượt quét"
-                    android:textColor="#E8F5E9" />
+                    android:textColor="@color/eco_on_hero_muted" />
             </LinearLayout>
         </LinearLayout>
         <com.google.android.material.card.MaterialCardView
