@@ -42,7 +42,7 @@ Tải bộ **Kaggle Garbage Classification (12 classes)** và một bộ **E-Was
 ```bash
 python prepare_dataset.py \
   --sources ./raw_garbage_12cls ./raw_ewaste \
-  --output-dir ./datasets/ecosnap_8cls \
+  --output-dir ./datasets/ecosnap_dataset \
   --val-ratio 0.15
 ```
 
@@ -50,7 +50,7 @@ python prepare_dataset.py \
 
 ```bash
 python train_mobilenetv3.py \
-  --data-dir ./datasets/ecosnap_8cls \
+  --data-dir ./datasets/ecosnap_dataset \
   --variant small \
   --quantization float16 \
   --model-version mobilenetv3_v1.0.0 \
@@ -81,7 +81,7 @@ Sau khi chạy xong:
 2. Huấn luyện bổ sung (trộn tập gốc + gói `.zip` thực tế):
    ```bash
    python train_mobilenetv3.py \
-     --data-dir ./datasets/ecosnap_8cls \
+     --data-dir ./datasets/ecosnap_dataset \
      --feedback-zip ./dataset_export.zip \
      --feedback-oversample 2 \
      --model-version mobilenetv3_v1.1.0
@@ -120,7 +120,7 @@ model đang chạy quá `--max-drop`, mặc định 0.01) → đăng model (mặ
 
 ```bash
 python auto_retrain.py --check-only                      # chỉ kiểm tra đủ mẫu chưa
-python auto_retrain.py --data-dir ./datasets/ecosnap_8cls   # kiểm tra + train + đăng model
+python auto_retrain.py --data-dir ./datasets/ecosnap_dataset   # kiểm tra + train + đăng model
 python auto_retrain.py --data-dir ...                 # đăng, chưa bật OTA (mặc định)
 ```
 Biến môi trường: `ECOSNAP_API_BASE`, `ECOSNAP_ADMIN_EMAIL`, `ECOSNAP_ADMIN_PASSWORD`. Mã thoát: 0 xong/chưa đủ mẫu · 1 lỗi · 2 không đạt chất lượng.

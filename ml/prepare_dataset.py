@@ -158,7 +158,7 @@ def main() -> None:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("datasets/ecosnap_8cls"),
+        default=Path("datasets/ecosnap_dataset"),
         help="Thư mục đích chứa train/ và val/",
     )
     parser.add_argument("--val-ratio", type=float, default=0.15, help="Tỷ lệ tập validation (0..0.5)")
