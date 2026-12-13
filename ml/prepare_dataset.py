@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Gom và ánh xạ các bộ dữ liệu rác công khai (Kaggle Garbage Classification 12-class,
-TrashNet 6-class, E-Waste (dạng thư mục theo lớp; TACO dùng annotation COCO nên script này KHÔNG đọc được)...) về đúng 8 thư mục chuẩn của EcoSnap:
-  plastic, paper, metal, glass, organic, battery, electronics, general
+TrashNet 6-class, E-Waste (dạng thư mục theo lớp; TACO dùng annotation COCO nên script này KHÔNG đọc được)...) về đúng các thư mục chuẩn của EcoSnap:
+  plastic, paper, metal, glass, organic, battery, electronics, general, not_waste
 đồng thời chia sẵn tập `train/` và `val/` (mặc định 85% / 15%).
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from attach_metadata import CANONICAL_CLASSES
 
-# Ánh xạ tên thư mục phổ biến của các dataset công khai sang 8 nhãn chuẩn EcoSnap
+# Ánh xạ tên thư mục phổ biến của các dataset công khai sang nhãn chuẩn EcoSnap
 FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
     # 1. plastic
     "plastic": "plastic",
@@ -73,6 +73,8 @@ FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
     "clothes": "general",
     "shoes": "general",
     "textile": "general",
+    # 9. không phải rác (nhận cả thư mục con, xem folder_class)
+    "not_waste": "not_waste",
 }
 
 IMAGE_EXTENSIONS: set[str] = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -97,6 +99,14 @@ def group_key(path: Path) -> str:
     return m.group(1) if m else str(path)
 
 
+def folder_class(path: Path, src_root: Path) -> str | None:
+    """Lớp EcoSnap của ảnh theo tên thư mục. Mọi ảnh nằm sâu trong thư mục `not_waste/` đều là not_waste."""
+    parents = [p.strip().lower() for p in path.relative_to(src_root.parent).parts[:-1]]
+    if "not_waste" in parents:
+        return "not_waste"
+    return FOLDER_TO_ECOSNAP_CLASS.get(path.parent.name.strip().lower())
+
+
 def collect_mapped_images(source_dirs: list[Path], near_dedup: bool = True) -> dict[str, list[Path]]:
     buckets: dict[str, list[Path]] = {cls: [] for cls in CANONICAL_CLASSES}
     seen_hashes: set[str] = set()
@@ -109,10 +119,9 @@ def collect_mapped_images(source_dirs: list[Path], near_dedup: bool = True) -> d
         for path in sorted(src_root.rglob("*")):
             if not path.is_file() or path.suffix.lower() not in IMAGE_EXTENSIONS:
                 continue
-            folder_key = path.parent.name.strip().lower()
-            target_cls = FOLDER_TO_ECOSNAP_CLASS.get(folder_key)
+            target_cls = folder_class(path, src_root)
             if target_cls is None:
-                skipped_folders.add(folder_key)
+                skipped_folders.add(path.parent.name.strip().lower())
                 continue
             file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
             if file_hash in seen_hashes:
@@ -137,7 +146,7 @@ def collect_mapped_images(source_dirs: list[Path], near_dedup: bool = True) -> d
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Chuẩn bị dữ liệu ImageFolder 8 lớp (train/val) cho EcoSnap MobileNetV3."
+        description="Chuẩn bị dữ liệu ImageFolder (train/val) cho EcoSnap MobileNetV3."
     )
     parser.add_argument(
         "--sources",
@@ -170,7 +179,7 @@ def main() -> None:
         for cls in CANONICAL_CLASSES:
             (args.output_dir / split / cls).mkdir(parents=True, exist_ok=True)
 
-    print("\nThống kê phân bổ dữ liệu 8 lớp EcoSnap:")
+    print("\nThống kê phân bổ dữ liệu EcoSnap:")
     print(f"{'Nhãn':<14} {'Tổng':>8} {'Train':>8} {'Val':>8}")
     print("-" * 42)
     for cls in CANONICAL_CLASSES:

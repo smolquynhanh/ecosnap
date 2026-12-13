@@ -61,6 +61,10 @@ object OnDeviceWasteClassifier {
         val inferenceMs: Long,
         val jpegBytes: ByteArray,
     ) {
+        /** Model cho rằng ảnh không chứa rác: không được lưu hay cộng điểm. */
+        val isNotWaste: Boolean
+            get() = categoryCode == WasteCatalog.NOT_WASTE
+
         val isLowConfidence: Boolean
             get() = confidence01 < LOW_CONFIDENCE_THRESHOLD
 
@@ -165,7 +169,7 @@ object OnDeviceWasteClassifier {
 
         if (bestByCode.isEmpty()) {
             throw ClassifierUnavailableException(
-                "Nhãn đầu ra của mô hình không khớp 8 nhóm rác chuẩn của EcoSnap."
+                "Nhãn đầu ra của mô hình không khớp các nhãn chuẩn của EcoSnap."
             )
         }
 
@@ -176,6 +180,7 @@ object OnDeviceWasteClassifier {
 
         val alternatives = ranked
             .drop(1)
+            .filter { it.key != WasteCatalog.NOT_WASTE }
             .take(MAX_RESULTS - 1)
             .filter { it.value >= 0.005 }
             .map { entry -> entry.key to (entry.value * 100.0).toFloat() }

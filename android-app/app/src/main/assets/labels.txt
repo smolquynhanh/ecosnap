@@ -6,3 +6,4 @@ organic
 battery
 electronics
 general
+not_waste

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Huấn luyện MobileNetV3 (Small / Large) cho 8 nhóm rác EcoSnap, hỗ trợ trộn trực tiếp
+Huấn luyện MobileNetV3 (Small / Large) cho 8 nhóm rác EcoSnap và lớp not_waste, hỗ trợ trộn trực tiếp
 gói `.zip` Active Learning xuất từ Backend (`GET /api/v1/admin/dataset/export`),
 lượng tử hóa TFLite (float16 / dynamic / int8) và nhúng TFLite Model Metadata chuẩn MediaPipe.
 
@@ -63,7 +63,7 @@ def merge_training_workspace(
         dst_cls.mkdir(parents=True, exist_ok=True)
         if not src_cls.is_dir():
             raise FileNotFoundError(
-                f"Thiếu thư mục lớp '{cls}' trong {train_dir}. Cần đủ 8 lớp: {CANONICAL_CLASSES}"
+                f"Thiếu thư mục lớp '{cls}' trong {train_dir}. Cần đủ {len(CANONICAL_CLASSES)} lớp: {CANONICAL_CLASSES}"
             )
         for img in src_cls.iterdir():
             if img.is_file() and img.suffix.lower() in IMAGE_EXTENSIONS:
@@ -373,13 +373,13 @@ def parity_check(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Huấn luyện MobileNetV3 8 lớp rác EcoSnap và xuất TFLite kèm Metadata chuẩn MediaPipe."
+        description="Huấn luyện MobileNetV3 phân loại rác EcoSnap và xuất TFLite kèm Metadata chuẩn MediaPipe."
     )
     parser.add_argument(
         "--data-dir",
         type=Path,
         required=True,
-        help="Thư mục dữ liệu chứa hai thư mục con train/ và val/ (mỗi bên 8 lớp chuẩn)",
+        help="Thư mục dữ liệu chứa hai thư mục con train/ và val/ (mỗi bên đủ các lớp chuẩn)",
     )
     parser.add_argument(
         "--feedback-zip",

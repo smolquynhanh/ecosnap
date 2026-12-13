@@ -20,7 +20,7 @@ data class WasteClassUiInfo(
 object WasteCatalog {
 
     /**
-     * Thứ tự 8 nhãn chuẩn khớp `V2__seed_catalog.sql`, `assets/labels.txt` và TFLite Metadata.
+     * Thứ tự 8 nhóm rác chuẩn khớp `V2__seed_catalog.sql`, `assets/labels.txt` và TFLite Metadata.
      */
     val CANONICAL_CODES: List<String> = listOf(
         "plastic",
@@ -33,7 +33,14 @@ object WasteCatalog {
         "general",
     )
 
+    /** Nhãn "không phải rác": chỉ có trong model, không phải một nhóm rác (không hiển thị chip, không lưu lên server). */
+    const val NOT_WASTE = "not_waste"
+
+    /** Thứ tự nhãn đầu ra của model: 8 nhóm rác rồi tới [NOT_WASTE]. */
+    val MODEL_LABELS: List<String> = CANONICAL_CODES + NOT_WASTE
+
     private val aliasMap: Map<String, String> = mapOf(
+        NOT_WASTE to NOT_WASTE,
         "plastic" to "plastic",
         "paper" to "paper",
         "cardboard" to "paper",
@@ -141,9 +148,9 @@ object WasteCatalog {
     }
 
     /**
-     * Chuẩn hóa nhãn đầu ra từ MediaPipe / TFLite Metadata về đúng 1 trong 8 `category_code` của EcoSnap.
+     * Chuẩn hóa nhãn đầu ra từ MediaPipe / TFLite Metadata về 1 trong [MODEL_LABELS].
      * Hỗ trợ cả nhãn chuỗi (có thể kèm chỉ số đầu dòng như `"0 plastic"`), bí danh phổ biến của dataset
-     * (`cardboard`, `trash`, `biological`...), hoặc rơi về `fallbackIndex` (`0..7`) nếu metadata chỉ trả index.
+     * (`cardboard`, `trash`, `biological`...), hoặc rơi về `fallbackIndex` (`0..8`) nếu metadata chỉ trả index.
      */
     fun normalizeCategoryCode(rawLabel: String?, fallbackIndex: Int = -1): String? {
         val cleaned = rawLabel
@@ -156,10 +163,10 @@ object WasteCatalog {
         if (cleaned.isNotEmpty()) {
             aliasMap[cleaned]?.let { return it }
             cleaned.toIntOrNull()?.let { idx ->
-                if (idx in CANONICAL_CODES.indices) return CANONICAL_CODES[idx]
+                if (idx in MODEL_LABELS.indices) return MODEL_LABELS[idx]
             }
         }
-        return CANONICAL_CODES.getOrNull(fallbackIndex)
+        return MODEL_LABELS.getOrNull(fallbackIndex)
     }
 
     fun of(code: String?): WasteClassUiInfo {

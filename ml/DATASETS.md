@@ -1,4 +1,4 @@
-# Nguồn dữ liệu huấn luyện EcoSnap (8 lớp)
+# Nguồn dữ liệu huấn luyện EcoSnap (8 nhóm rác + not_waste)
 
 Ghi lại nguồn và giấy phép của MỌI bộ dữ liệu đã dùng. Cập nhật cột "Trạng thái" khi đã xác nhận trên trang gốc.
 Các slug/link dưới đây chưa được kiểm tra lại: hãy mở trang gốc và đọc giấy phép trước khi dùng thương mại.
@@ -20,4 +20,5 @@ Các slug/link dưới đây chưa được kiểm tra lại: hãy mở trang g�
 - Cân bằng ảnh "studio" và ảnh "ngoài đời", đừng để Kaggle áp đảo.
 - `general` không chỉ clothes/shoes: bổ sung giấy ăn, bao bì bẩn, xốp, ống hút, tã.
 - `battery`, `electronics`: bổ sung ảnh tự chụp pin AA/AAA, pin điện thoại, sạc, dây cáp.
-- Giữ nguyên 8 lớp (đã quyết định không thêm lớp `not_waste`).
+- Lớp thứ 9 `not_waste` (không phải rác) đặt CUỐI danh sách; không đặt tên `other` vì `other` đang là bí danh của `general`.
+- `not_waste`: người, thú cưng, bàn ghế, phòng, xe, cây cối... đa dạng, số lượng tương đương các lớp khác. Không đưa ảnh có rác vào (tay cầm chai nhựa vẫn là `plastic`).
