@@ -127,6 +127,13 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
         scanLineAnimator?.cancel()
         binding.scanLine.visible(false)
 
+        if (pred.isNotWaste) {
+            // Không gán prediction nên không thể lưu; người dùng chỉ còn nút "Chụp lại"
+            binding.btnPrimary.visible(false)
+            showError("Không nhận ra rác trong ảnh. Bạn chụp lại gần và rõ vật cần phân loại nhé.")
+            return
+        }
+
         prediction = pred
         selectedCode = pred.categoryCode
         binding.analyzing.visible(false)

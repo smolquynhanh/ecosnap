@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Ghi TFLite Model Metadata (NormalizationOptions + 8 nhãn EcoSnap) vào tệp `.tflite`
+Ghi TFLite Model Metadata (NormalizationOptions + nhãn EcoSnap) vào tệp `.tflite`
 để chạy trực tiếp với MediaPipe Tasks Vision `ImageClassifier` trên Android,
 đồng thời chạy kiểm thử khói (smoke test) và in mã băm SHA-256 phục vụ phát hành OTA.
 
@@ -25,6 +25,8 @@ CANONICAL_CLASSES: list[str] = [
     "battery",
     "electronics",
     "general",
+    # Không phải rác (người, thú, đồ đạc...). Luôn để cuối để giữ nguyên chỉ số 8 nhóm rác
+    "not_waste",
 ]
 
 NORMALIZATION_PRESETS: dict[str, tuple[list[float], list[float]]] = {
@@ -132,14 +134,14 @@ def verify_with_mediapipe(tflite_path: Path, input_size: int = 224) -> None:
         for name, _ in returned:
             if name not in CANONICAL_CLASSES:
                 raise RuntimeError(
-                    f"Nhãn trả về '{name}' không nằm trong 8 nhóm rác chuẩn: {CANONICAL_CLASSES}"
+                    f"Nhãn trả về '{name}' không nằm trong các nhãn chuẩn: {CANONICAL_CLASSES}"
                 )
         print(f"[OK] MediaPipe ImageClassifier smoke test thành công -> Top-3 thử nghiệm: {returned}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Nhúng TFLite Metadata chuẩn MediaPipe cho mô hình 8 nhóm rác EcoSnap."
+        description="Nhúng TFLite Metadata chuẩn MediaPipe cho mô hình phân loại rác EcoSnap."
     )
     parser.add_argument("--input", type=Path, required=True, help="Đường dẫn tệp .tflite thô")
     parser.add_argument(

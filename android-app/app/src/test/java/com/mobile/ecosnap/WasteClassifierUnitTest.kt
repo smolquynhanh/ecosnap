@@ -27,11 +27,12 @@ class WasteClassifierUnitTest {
         )
         assertEquals(expected, WasteCatalog.CANONICAL_CODES)
         assertEquals(expected, WasteCatalog.all.map { it.code })
+        assertEquals(expected + "not_waste", WasteCatalog.MODEL_LABELS)
 
         val labelsFile = File("src/main/assets/labels.txt")
         if (labelsFile.isFile) {
             val lines = labelsFile.readLines().map { it.trim() }.filter { it.isNotEmpty() }
-            assertEquals(expected, lines)
+            assertEquals(expected + "not_waste", lines)
         }
     }
 
@@ -84,6 +85,36 @@ class WasteClassifierUnitTest {
         assertEquals(0.41, predLow.confidence01, 0.0001)
         assertTrue(predLow.isLowConfidence)
         assertFalse(predLow.isRewardEligible)
+    }
+
+    @Test
+    fun `not_waste is recognised by name and index and is never offered as an alternative`() {
+        assertEquals("not_waste", WasteCatalog.normalizeCategoryCode("not_waste"))
+        assertEquals("not_waste", WasteCatalog.normalizeCategoryCode(rawLabel = "", fallbackIndex = 8))
+
+        val notWaste = OnDeviceWasteClassifier.buildPredictionFromRawScores(
+            rawScores = listOf(
+                RawCategoryScore(categoryName = "not_waste", displayName = null, index = 8, score = 0.9f),
+                RawCategoryScore(categoryName = "general", displayName = null, index = 7, score = 0.05f),
+            ),
+            modelVersion = "mobilenetv3_v1.0.0",
+            inferenceMs = 10L,
+            jpegBytes = byteArrayOf(),
+        )
+        assertTrue(notWaste.isNotWaste)
+
+        val waste = OnDeviceWasteClassifier.buildPredictionFromRawScores(
+            rawScores = listOf(
+                RawCategoryScore(categoryName = "plastic", displayName = null, index = 0, score = 0.7f),
+                RawCategoryScore(categoryName = "not_waste", displayName = null, index = 8, score = 0.2f),
+                RawCategoryScore(categoryName = "glass", displayName = null, index = 3, score = 0.1f),
+            ),
+            modelVersion = "mobilenetv3_v1.0.0",
+            inferenceMs = 10L,
+            jpegBytes = byteArrayOf(),
+        )
+        assertFalse(waste.isNotWaste)
+        assertEquals(listOf("glass"), waste.alternatives.map { it.first })
     }
 
     @Test

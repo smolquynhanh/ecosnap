@@ -1,8 +1,8 @@
 # Pipeline Huấn Luyện MobileNetV3 + MediaPipe TFLite Metadata (`ml/`)
 
-Thư mục này chứa toàn bộ quy trình chuẩn bị dữ liệu, huấn luyện **MobileNetV3 (Small / Large)** cho **8 nhóm rác EcoSnap**, nhúng **TFLite Model Metadata** chuẩn **MediaPipe Tasks Vision (`ImageClassifier`)** và kiểm thử model trước khi đưa vào ứng dụng Android hoặc phát hành OTA.
+Thư mục này chứa toàn bộ quy trình chuẩn bị dữ liệu, huấn luyện **MobileNetV3 (Small / Large)** cho **8 nhóm rác EcoSnap và lớp `not_waste`**, nhúng **TFLite Model Metadata** chuẩn **MediaPipe Tasks Vision (`ImageClassifier`)** và kiểm thử model trước khi đưa vào ứng dụng Android hoặc phát hành OTA.
 
-## 1. Thứ tự 8 nhãn chuẩn (bắt buộc đồng nhất)
+## 1. Thứ tự 9 nhãn chuẩn (bắt buộc đồng nhất)
 
 Khớp 100% giữa `V2__seed_catalog.sql`, `android-app/app/src/main/assets/labels.txt` và TFLite Metadata:
 
@@ -16,6 +16,9 @@ Khớp 100% giữa `V2__seed_catalog.sql`, `android-app/app/src/main/assets/labe
 | `5` | `battery` | Rác nguy hại / Pin | Kaggle Garbage (`battery`) |
 | `6` | `electronics` | Rác điện tử | Kaggle E-Waste Dataset (`keyboard`, `mouse`, `mobile`, `pcb`, `e-waste`) |
 | `7` | `general` | Rác sinh hoạt khác | Kaggle Garbage (`trash`, `clothes`, `shoes`) + ảnh thực tế Việt Nam |
+| `8` | `not_waste` | Không phải rác (không phải danh mục trong DB) | Tự gom: người, thú, đồ đạc, phòng, cây cối... |
+
+`not_waste` chỉ có trong model: app hiện "Không nhận ra rác", không lưu và không cộng điểm. Đặt ảnh trong thư mục `not_waste/` (được phép có thư mục con) rồi truyền thư mục đó vào `--sources`.
 
 ---
 
@@ -32,7 +35,7 @@ pip install -r requirements.txt
 
 ## 3. Quy trình 3 bước tạo `waste_classifier.tflite`
 
-### Bước 1: Gom & chuẩn hóa thư mục dữ liệu về 8 lớp (`train/` và `val/`)
+### Bước 1: Gom & chuẩn hóa thư mục dữ liệu về 9 lớp (`train/` và `val/`)
 
 Tải bộ **Kaggle Garbage Classification (12 classes)** và một bộ **E-Waste** bất kỳ, sau đó chạy:
 
@@ -55,7 +58,7 @@ python train_mobilenetv3.py \
 ```
 
 Sau khi chạy xong:
-- Tệp `android-app/app/src/main/assets/waste_classifier.tflite` đã có đầy đủ **NormalizationOptions (`mean=127.5, std=127.5`)** và **8 nhãn** nhúng bên trong, đã qua bước smoke test bằng `mediapipe.tasks.python.vision.ImageClassifier`.
+- Tệp `android-app/app/src/main/assets/waste_classifier.tflite` đã có đầy đủ **NormalizationOptions (`mean=127.5, std=127.5`)** và **9 nhãn** nhúng bên trong, đã qua bước smoke test bằng `mediapipe.tasks.python.vision.ImageClassifier`.
 - Báo cáo độ chính xác từng lớp, ma trận nhầm lẫn và độ phủ ngưỡng thưởng `0.85` được lưu tại `ml/outputs/metrics.json`.
 
 ### Bước 3 (Tùy chọn): Gắn Metadata cho một tệp `.tflite` đã train sẵn từ Colab khác
