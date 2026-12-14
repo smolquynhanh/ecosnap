@@ -15,6 +15,10 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyLong
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.times
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -297,5 +301,55 @@ class PartnerAndRewardServiceTest {
         assertEquals(false, res.isActive)
         verify(partnerRepository).updateUserActiveStatus(5L, false)
         verify(authRepository).revokeAllUserSessions(5L)
+    }
+
+    @Test
+    fun `generatePlantBarcode uses plant tag and unambiguous random suffix`() {
+        val random = java.util.Random(42)
+        val codes = List(50) { PartnerService.generatePlantBarcode("sen_da_nau", random) }
+        codes.forEach { assertTrue(Regex("^ES-SENDA-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$").matches(it), it) }
+        assertEquals(50, codes.toSet().size)
+        assertTrue(PartnerService.generatePlantBarcode("__", random).startsWith("ES-PLANT-"))
+    }
+
+    @Test
+    fun `generatePlantItems rejects quantity outside 1 to 100`() {
+        listOf(0, -1, PartnerService.MAX_GENERATED_ITEMS + 1).forEach { qty ->
+            val err = assertThrows(ApiException::class.java) { partnerService.generatePlantItems(1L, 1L, qty) }
+            assertEquals("INVALID_QUANTITY", err.code)
+        }
+        verify(partnerRepository, never()).insertPlantItemIfAbsent(anyLong(), anyLong(), anyString())
+    }
+
+    @Test
+    fun `generatePlantItems retries with a new barcode on collision`() {
+        stubActivePlantAndPartner()
+        `when`(partnerRepository.insertPlantItemIfAbsent(eq(1L), eq(2L), anyString()))
+            .thenReturn(null, 10L, 11L)
+
+        val res = partnerService.generatePlantItems(2L, 1L, 2)
+
+        assertEquals(listOf(10L, 11L), res.items.map { it.id })
+        assertEquals(2, res.items.map { it.barcode }.toSet().size)
+        assertTrue(res.items.all { it.barcode.startsWith("ES-SENDA-") && it.status == "available" })
+        verify(partnerRepository, times(3)).insertPlantItemIfAbsent(eq(1L), eq(2L), anyString())
+    }
+
+    @Test
+    fun `generatePlantItems gives up after repeated collisions`() {
+        stubActivePlantAndPartner()
+        `when`(partnerRepository.insertPlantItemIfAbsent(eq(1L), eq(2L), anyString())).thenReturn(null)
+
+        val err = assertThrows(ApiException::class.java) { partnerService.generatePlantItems(2L, 1L, 1) }
+
+        assertEquals("BARCODE_GENERATION_FAILED", err.code)
+        verify(partnerRepository, times(5)).insertPlantItemIfAbsent(eq(1L), eq(2L), anyString())
+    }
+
+    private fun stubActivePlantAndPartner() {
+        `when`(partnerRepository.findActivePlant(1L))
+            .thenReturn(PartnerRepository.PlantRef(1L, "Sen đá", "sen_da_nau"))
+        `when`(partnerRepository.findActivePartner(2L))
+            .thenReturn(PartnerRepository.PartnerRef(2L, "Vườn Xanh", "TP.HCM", true))
     }
 }

@@ -4,7 +4,9 @@ import com.mobile.ecosnap.core.config.AppConfig
 import com.mobile.ecosnap.core.data.AuthResponseDto
 import com.mobile.ecosnap.core.model.ErrorEnvelope
 import com.mobile.ecosnap.core.network.NetworkClient
+import com.google.zxing.oned.Code128Writer
 import com.mobile.ecosnap.core.util.FormatUtil
+import com.mobile.ecosnap.core.util.PlantLabelPdfGenerator
 import com.mobile.ecosnap.core.util.QrCodeGenerator
 import com.mobile.ecosnap.core.util.Validators
 import com.mobile.ecosnap.ui.partner.PartnerStockFragment
@@ -108,5 +110,15 @@ class CoreAndAuthUnitTest {
 
         // Micro-giây (.987654) từ PostgreSQL TIMESTAMPTZ không bị cộng dồn +16 phút thành 10:07
         assertEquals("09:51, 10/12/2026", FormatUtil.dateTime("2026-12-10T09:51:38.987654"))
+    }
+
+    @Test
+    fun plantLabelSheetPagingAndCode128Encoding() {
+        assertEquals(1, PlantLabelPdfGenerator.pageCount(1))
+        assertEquals(1, PlantLabelPdfGenerator.pageCount(PlantLabelPdfGenerator.LABELS_PER_PAGE))
+        assertEquals(5, PlantLabelPdfGenerator.pageCount(100))
+        // Mã server sinh phải mã hoá được Code 128 và vừa khổ nhãn (~162pt, tối thiểu ~0.6pt/vạch)
+        val modules = Code128Writer().encode("ES-SENDA-K7P2QX9M")
+        assertTrue(modules.size in 1..270)
     }
 }

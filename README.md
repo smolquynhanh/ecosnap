@@ -168,7 +168,7 @@ Cơ sở dữ liệu `ecosnap` chạy trên **PostgreSQL 16+** (`UTF8`, `TIMESTA
 | **Feedback** | `POST /scans/{scanId}/feedback`, `GET /scans/feedbacks/me` | Bearer JWT | Báo nhận diện sai & theo dõi trạng thái duyệt | Đã có |
 | **Rewards** | `GET /rewards/plants`, `GET /rewards/partners`, `GET /rewards/points/history` | Bearer JWT | Danh mục cây tồn kho, đối tác gần nhất (`lat`, `lng`, `radius_km`), lịch sử biến động điểm | Đã có |
 | **Rewards** | `POST/GET /rewards/redemptions`, `GET .../redemptions/{id}`, `POST .../cancel` | `user` (Customer) | Tạo QR đổi cây 30 ngày (giữ chỗ tồn kho), theo dõi & hủy phiếu | Đã có |
-| **Partner** | `POST /partner/plants/items` | `partner (manager)` / `admin` | Nhập kho lô cây theo `barcode` | Đã có |
+| **Partner** | `POST /partner/plants/items` | `partner (manager)` / `admin` | Nhập kho lô cây: server tự sinh `barcode` theo `quantity` (in nhãn Code 128 trên app) hoặc truyền `barcodes` có sẵn | Đã có |
 | **Partner** | `GET/PATCH /partner/plants/items`, `GET /partner/redemptions/check` | `partner` (`manager`/`staff`) / `admin` | Xem kho cây, báo cây hỏng & kiểm tra QR tại quầy | Đã có |
 | **Partner** | `POST /partner/redemptions/verify` | `partner` (`manager`/`staff`) | Quét QR + `barcode` giao cây & xuất hóa đơn | Đã có |
 | **Partner** | `GET/POST /partner/staff`, `PATCH /partner/staff/{id}/status`, `PATCH /partner/profile`, `GET /partner/stats` | `partner (manager)` / `admin` | Quản lý nhân viên, giờ mở cửa & thống kê trạm | Đã có |

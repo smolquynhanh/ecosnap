@@ -32,6 +32,8 @@ data class AddPlantItemsRequest(
     val plantId: Long?,
     val barcode: String? = null,
     val barcodes: List<String>? = null,
+    /** Số chậu để server tự sinh barcode; không dùng chung với barcode/barcodes. */
+    val quantity: Int? = null,
 )
 
 data class AddedPlantItemDto(
@@ -176,16 +178,6 @@ data class PartnerProfileDto(
     val closesAt: LocalTime?,
     val openDays: String?,
     val isActive: Boolean,
-)
-
-data class PartnerStatsDto(
-    val partnerId: Long,
-    val partnerName: String,
-    val availablePlants: Long,
-    val redeemedPlants: Long,
-    val damagedPlants: Long,
-    val pendingRedemptions: Long,
-    val completedRedemptions: Long,
 )
 
 data class PartnerRedemptionItemDto(

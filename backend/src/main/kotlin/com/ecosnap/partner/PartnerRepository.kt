@@ -10,7 +10,7 @@ import java.time.LocalTime
 class PartnerRepository(
     private val jdbcClient: JdbcClient,
 ) {
-    data class PlantRef(val id: Long, val name: String)
+    data class PlantRef(val id: Long, val name: String, val code: String = "")
     data class PartnerRef(val id: Long, val name: String, val address: String, val isActive: Boolean)
     data class PlantItemStatusRow(val id: Long, val status: String)
 
@@ -129,9 +129,9 @@ class PartnerRepository(
         }.list()
 
     fun findActivePlant(plantId: Long): PlantRef? =
-        jdbcClient.sql("SELECT id, name FROM plants WHERE id = :id AND is_active = TRUE LIMIT 1")
+        jdbcClient.sql("SELECT id, name, code FROM plants WHERE id = :id AND is_active = TRUE LIMIT 1")
             .param("id", plantId)
-            .query { rs, _ -> PlantRef(rs.getLong("id"), rs.getString("name")) }
+            .query { rs, _ -> PlantRef(rs.getLong("id"), rs.getString("name"), rs.getString("code")) }
             .optional()
             .orElse(null)
 
@@ -176,6 +176,27 @@ class PartnerRepository(
             .param("barcode", barcode)
             .query(Long::class.java)
             .single()
+
+    /**
+     * Chèn chậu với barcode do server sinh. Trùng barcode trả về null thay vì ném lỗi:
+     * trên PostgreSQL một câu lệnh lỗi sẽ hủy cả transaction, nên không thể bắt
+     * DuplicateKeyException rồi thử lại mã khác trong cùng @Transactional.
+     */
+    fun insertPlantItemIfAbsent(plantId: Long, partnerId: Long, barcode: String): Long? =
+        jdbcClient.sql(
+            """
+            INSERT INTO plant_items (plant_id, partner_id, barcode, status)
+            VALUES (:plantId, :partnerId, :barcode, 'available')
+            ON CONFLICT (barcode) DO NOTHING
+            RETURNING id
+            """.trimIndent()
+        )
+            .param("plantId", plantId)
+            .param("partnerId", partnerId)
+            .param("barcode", barcode)
+            .query(Long::class.java)
+            .optional()
+            .orElse(null)
 
     fun findItemStatus(itemId: Long, partnerId: Long): PlantItemStatusRow? =
         jdbcClient.sql("SELECT id, status FROM plant_items WHERE id = :id AND partner_id = :partnerId FOR UPDATE")
@@ -590,47 +611,6 @@ class PartnerRepository(
             }
             .optional()
             .orElse(null)
-
-    fun findPartnerStats(partnerId: Long, partnerName: String): PartnerStatsDto {
-        val stockRow = jdbcClient.sql(
-            """
-            SELECT COALESCE(SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END), 0) AS available_cnt,
-                   COALESCE(SUM(CASE WHEN status = 'redeemed'  THEN 1 ELSE 0 END), 0) AS redeemed_cnt,
-                   COALESCE(SUM(CASE WHEN status = 'damaged'   THEN 1 ELSE 0 END), 0) AS damaged_cnt
-            FROM plant_items
-            WHERE partner_id = :partnerId
-            """.trimIndent()
-        )
-            .param("partnerId", partnerId)
-            .query { rs, _ ->
-                Triple(rs.getLong("available_cnt"), rs.getLong("redeemed_cnt"), rs.getLong("damaged_cnt"))
-            }
-            .single()
-
-        val redemptionRow = jdbcClient.sql(
-            """
-            SELECT COALESCE(SUM(CASE WHEN status = 'pending'  AND expires_at > NOW() THEN 1 ELSE 0 END), 0) AS pending_cnt,
-                   COALESCE(SUM(CASE WHEN status = 'redeemed' THEN 1 ELSE 0 END), 0) AS completed_cnt
-            FROM redemptions
-            WHERE partner_id = :partnerId
-            """.trimIndent()
-        )
-            .param("partnerId", partnerId)
-            .query { rs, _ ->
-                Pair(rs.getLong("pending_cnt"), rs.getLong("completed_cnt"))
-            }
-            .single()
-
-        return PartnerStatsDto(
-            partnerId = partnerId,
-            partnerName = partnerName,
-            availablePlants = stockRow.first,
-            redeemedPlants = stockRow.second,
-            damagedPlants = stockRow.third,
-            pendingRedemptions = redemptionRow.first,
-            completedRedemptions = redemptionRow.second,
-        )
-    }
 
     fun countPartnerRedemptions(partnerId: Long, status: String?, q: String?): Long {
         val where = buildRedemptionFilters(status, q)

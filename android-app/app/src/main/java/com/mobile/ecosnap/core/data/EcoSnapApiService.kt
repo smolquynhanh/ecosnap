@@ -448,9 +448,11 @@ data class PlantInventoryItemDto(
     val pointsRequired: Int,
 )
 
+/** Truyền [barcodes] (mã có sẵn) HOẶC [quantity] (server tự sinh mã) – không truyền cả hai. */
 data class AddPlantItemsRequest(
     val plantId: Long,
-    val barcodes: List<String>,
+    val barcodes: List<String>? = null,
+    val quantity: Int? = null,
 )
 
 data class AddedPlantItemDto(
