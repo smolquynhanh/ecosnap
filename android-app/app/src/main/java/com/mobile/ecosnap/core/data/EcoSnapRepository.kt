@@ -219,7 +219,11 @@ class EcoSnapRepository(
         }
 
     suspend fun addPartnerPlantItems(plantId: Long, barcodes: List<String>): ApiResult<AddPlantItemsResponse> =
-        networkClient.safeApiCall { api.addPartnerPlantItems(AddPlantItemsRequest(plantId, barcodes)) }
+        networkClient.safeApiCall { api.addPartnerPlantItems(AddPlantItemsRequest(plantId, barcodes = barcodes)) }
+
+    /** Nhập [quantity] chậu mới, barcode do server tự sinh. */
+    suspend fun generatePartnerPlantItems(plantId: Long, quantity: Int): ApiResult<AddPlantItemsResponse> =
+        networkClient.safeApiCall { api.addPartnerPlantItems(AddPlantItemsRequest(plantId, quantity = quantity)) }
 
     suspend fun markPlantItemStatus(itemId: Long, status: String): ApiResult<UpdatePlantItemStatusResponse> =
         networkClient.safeApiCall { api.updatePartnerItemStatus(itemId, UpdatePlantItemStatusRequest(status)) }

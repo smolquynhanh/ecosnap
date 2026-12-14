@@ -10,7 +10,9 @@ import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.launchApi
 import com.mobile.ecosnap.core.ui.showEcoSnackbar
 import com.mobile.ecosnap.core.ui.visible
+import com.mobile.ecosnap.core.util.ContractPdfGenerator
 import com.mobile.ecosnap.core.util.PlantArtHelper
+import com.mobile.ecosnap.core.util.PlantLabelPdfGenerator
 import com.mobile.ecosnap.databinding.DialogNumberBinding
 import com.mobile.ecosnap.databinding.DialogPlantInfoBinding
 import com.mobile.ecosnap.databinding.ItemStockBinding
@@ -18,7 +20,8 @@ import com.mobile.ecosnap.databinding.ItemStockBinding
 /**
  * Tab "Kho cây": mỗi loại cây có nhiều chậu, mỗi chậu mang 1 Barcode riêng (`plant_items.barcode`).
  * - Nhân viên: CHỈ XEM thông tin loại cây và số lượng (tự trừ khi xuất hợp đồng giao cây).
- * - Quản lý: xem từng chậu, đánh dấu hỏng / sẵn có, nhập chậu mới bằng Barcode (số lượng tự cập nhật), sửa thông tin cây.
+ * - Quản lý: xem từng chậu, đánh dấu hỏng / sẵn có, nhập chậu mới (hệ thống tự sinh Barcode và in nhãn,
+ *   hoặc nhập/quét nhãn có sẵn), in lại nhãn, sửa thông tin cây.
  */
 class PartnerStockFragment : BaseListFragment() {
     override val title = "Kho cây"
@@ -41,7 +44,7 @@ class PartnerStockFragment : BaseListFragment() {
         adapter = SimpleBindingAdapter(ItemStockBinding::inflate) { ib, p, _ -> bind(ib, p) }
         b.rv.adapter = adapter
         b.fab.visible(isManager)
-        b.fab.text = "Nhập chậu bằng Barcode"
+        b.fab.text = "Nhập chậu mới"
         b.fab.setOnClickListener { pickPlantThenAdd() }
     }
 
@@ -59,7 +62,7 @@ class PartnerStockFragment : BaseListFragment() {
         ib.root.alpha = if (p.active) 1f else 0.6f
         ib.btnPlus.visible(isManager)
         ib.btnEdit.visible(isManager)
-        ib.btnPlus.setOnClickListener { showAddBarcodes(p.id, p.name) }
+        ib.btnPlus.setOnClickListener { showAddPots(p.id, p.name) }
         ib.btnMinus.visible(isManager)
         ib.btnMinus.setOnClickListener { showPots(p, onlyAvailable = true) }
         ib.btnEdit.setOnClickListener {
@@ -115,7 +118,7 @@ class PartnerStockFragment : BaseListFragment() {
             val pots = items.filter { it.status != "redeemed" || !onlyAvailable }
             if (pots.isEmpty()) {
                 b.root.showEcoSnackbar(
-                    if (isManager) "Chưa có chậu nào. Bấm + để nhập Barcode." else "Chưa có chậu nào trong kho."
+                    if (isManager) "Chưa có chậu nào. Bấm + để nhập chậu." else "Chưa có chậu nào trong kho."
                 )
                 return@launchApi
             }
@@ -124,7 +127,17 @@ class PartnerStockFragment : BaseListFragment() {
                 .setTitle("${p.name} – ${pots.size} chậu")
                 .setItems(labels) { _, i -> onPotSelected(pots[i]) }
                 .setNegativeButton("Đóng", null)
-                .apply { if (isManager) setPositiveButton("Nhập thêm") { _, _ -> showAddBarcodes(p.id, p.name) } }
+                .apply {
+                    if (isManager) {
+                        setPositiveButton("Nhập thêm") { _, _ -> showAddPots(p.id, p.name) }
+                        val printable = pots.filter { it.status != "redeemed" }.map { it.barcode }
+                        if (printable.isNotEmpty()) {
+                            setNeutralButton("In nhãn") { _, _ ->
+                                showPrintLabels("In nhãn \"${p.name}\"", p.name, null, printable)
+                            }
+                        }
+                    }
+                }
                 .show()
         }
     }
@@ -143,6 +156,13 @@ class PartnerStockFragment : BaseListFragment() {
             .setTitle("Chậu ${pot.barcode}")
             .setMessage("Trạng thái hiện tại: ${potStatusLabel(pot.status)}")
             .setNegativeButton("Huỷ", null)
+            .apply {
+                if (isManager) {
+                    setNeutralButton("In lại nhãn") { _, _ ->
+                        showPrintLabels("In lại nhãn chậu ${pot.barcode}", pot.plantName, null, listOf(pot.barcode))
+                    }
+                }
+            }
             .setPositiveButton(action) { _, _ ->
                 launchApi({ container.ecoRepository.markPlantItemStatus(pot.id, next) }) {
                     b.root.showEcoSnackbar("Đã cập nhật chậu ${pot.barcode}: ${potStatusLabel(next)}")
@@ -152,14 +172,92 @@ class PartnerStockFragment : BaseListFragment() {
             .show()
     }
 
-    // ---------- Nhập chậu mới bằng Barcode (Manager) ----------
+    // ---------- Nhập chậu mới (Manager) ----------
 
     private fun pickPlantThenAdd() {
         val plants = adapter.items
         if (plants.isEmpty()) return
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Nhập chậu cho loại cây nào?")
-            .setItems(plants.map { it.name }.toTypedArray()) { _, i -> showAddBarcodes(plants[i].id, plants[i].name) }
+            .setItems(plants.map { it.name }.toTypedArray()) { _, i -> showAddPots(plants[i].id, plants[i].name) }
+            .show()
+    }
+
+    /** Chọn cách nhập: hệ thống tự sinh mã (mặc định) hoặc dùng nhãn có sẵn trên chậu. */
+    private fun showAddPots(plantId: Long, plantName: String) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Nhập chậu \"$plantName\"")
+            .setItems(
+                arrayOf(
+                    "Tạo mã tự động & in nhãn dán chậu",
+                    "Nhập / quét mã có sẵn trên chậu",
+                ),
+            ) { _, i ->
+                if (i == 0) showGenerateBarcodes(plantId, plantName) else showAddBarcodes(plantId, plantName)
+            }
+            .setNegativeButton("Huỷ", null)
+            .show()
+    }
+
+    private fun showGenerateBarcodes(plantId: Long, plantName: String) {
+        val d = DialogNumberBinding.inflate(layoutInflater)
+        d.til.hint = "Số chậu (1–$MAX_GENERATE)"
+        d.til.helperText = "Mỗi chậu được cấp 1 Barcode riêng, in ra để dán lên chậu"
+        d.et.inputType = InputType.TYPE_CLASS_NUMBER
+        val dlg = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Tạo mã cho \"$plantName\"")
+            .setView(d.root)
+            .setNegativeButton("Huỷ", null)
+            .setPositiveButton("Tạo mã", null)
+            .create()
+        dlg.setOnShowListener {
+            dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val qty = d.et.text?.toString()?.trim()?.toIntOrNull()
+                if (qty == null || qty !in 1..MAX_GENERATE) {
+                    d.til.error = "Nhập số chậu từ 1 đến $MAX_GENERATE"
+                    return@setOnClickListener
+                }
+                it.isEnabled = false
+                launchApi(
+                    call = { container.ecoRepository.generatePartnerPlantItems(plantId, qty) },
+                    onError = { err ->
+                        it.isEnabled = true
+                        d.til.error = err.message
+                    },
+                ) { res ->
+                    dlg.dismiss()
+                    load()
+                    showPrintLabels(
+                        title = "Đã nhập ${res.items.size} chậu \"${res.plantName}\"",
+                        plantName = res.plantName,
+                        partnerName = res.partnerName,
+                        barcodes = res.items.map { item -> item.barcode },
+                    )
+                }
+            }
+        }
+        dlg.show()
+    }
+
+    /** Xuất tờ nhãn Code 128 (A4, 24 nhãn/trang) rồi cho In hoặc Chia sẻ PDF. */
+    private fun showPrintLabels(title: String, plantName: String, partnerName: String?, barcodes: List<String>) {
+        if (barcodes.isEmpty()) return
+        val file = runCatching {
+            PlantLabelPdfGenerator.create(requireContext(), plantName, partnerName, barcodes)
+        }.getOrElse {
+            b.root.showEcoSnackbar("Không tạo được tờ nhãn: ${it.message}")
+            return
+        }
+        val pages = PlantLabelPdfGenerator.pageCount(barcodes.size)
+        val preview = barcodes.take(5).joinToString("\n") + if (barcodes.size > 5) "\n… và ${barcodes.size - 5} mã khác" else ""
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(title)
+            .setMessage("${barcodes.size} nhãn · $pages trang A4\n\n$preview")
+            .setPositiveButton("In nhãn") { _, _ -> ContractPdfGenerator.print(requireContext(), file, pages) }
+            .setNeutralButton("Chia sẻ PDF") { _, _ ->
+                ContractPdfGenerator.share(requireContext(), file, "Lưu / chia sẻ tờ nhãn PDF")
+            }
+            .setNegativeButton("Để sau", null)
             .show()
     }
 
@@ -202,6 +300,9 @@ class PartnerStockFragment : BaseListFragment() {
     }
 
     companion object {
+        /** Khớp giới hạn `MAX_GENERATED_ITEMS` của backend. */
+        const val MAX_GENERATE = 100
+
         fun parseBarcodes(raw: String): List<String> =
             raw.split('\n', ',', ';', ' ')
                 .map { it.trim().uppercase() }

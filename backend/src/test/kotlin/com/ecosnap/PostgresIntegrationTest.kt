@@ -17,6 +17,7 @@ import com.ecosnap.ledger.PointLedgerService
 import com.ecosnap.mail.RedemptionEmailService
 import com.ecosnap.map.CollectionPointService
 import com.ecosnap.map.SuggestCollectionPointRequest
+import com.ecosnap.partner.PartnerRepository
 import com.ecosnap.partner.PartnerService
 import com.ecosnap.portal.PortalExtensionService
 import com.ecosnap.reward.RewardService
@@ -96,6 +97,9 @@ class PostgresIntegrationTest {
 
     @Autowired
     private lateinit var partnerService: PartnerService
+
+    @Autowired
+    private lateinit var partnerRepository: PartnerRepository
 
     @Autowired
     private lateinit var feedbackService: FeedbackService
@@ -355,6 +359,15 @@ class PostgresIntegrationTest {
         val remaining = jdbcClient.sql("SELECT COUNT(*) FROM partners WHERE id = :id")
             .param("id", unusedPartner.id).query(Long::class.java).single()
         assertEquals(0L, remaining)
+
+        // 5. Server tự sinh barcode: ON CONFLICT DO NOTHING trả null khi trùng, không hủy transaction
+        assertEquals(null, partnerRepository.insertPlantItemIfAbsent(plant.id, partner.id, "PG-BC-002"))
+        val generated = partnerService.generatePlantItems(partner.id, plant.id, 3)
+        assertEquals(3, generated.items.map { it.barcode }.toSet().size)
+        assertTrue(generated.items.all { it.barcode.matches(Regex("^ES-PGSEN-[A-Z2-9]{8}$")) })
+        val stored = jdbcClient.sql("SELECT COUNT(*) FROM plant_items WHERE partner_id = :pid AND barcode LIKE 'ES-%'")
+            .param("pid", partner.id).query(Long::class.java).single()
+        assertEquals(3L, stored)
     }
 
     @Test

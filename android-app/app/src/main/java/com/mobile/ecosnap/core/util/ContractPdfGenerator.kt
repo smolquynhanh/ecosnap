@@ -161,14 +161,14 @@ object ContractPdfGenerator {
         )
     }
 
-    fun share(context: Context, file: File) {
+    fun share(context: Context, file: File, chooserTitle: String = "Lưu / chia sẻ hợp đồng PDF") {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND)
             .setType("application/pdf")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .putExtra(Intent.EXTRA_SUBJECT, file.nameWithoutExtension)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        context.startActivity(Intent.createChooser(send, "Lưu / chia sẻ hợp đồng PDF"))
+        context.startActivity(Intent.createChooser(send, chooserTitle))
     }
 
     fun open(context: Context, file: File) {
@@ -179,7 +179,7 @@ object ContractPdfGenerator {
         runCatching { context.startActivity(view) }.onFailure { share(context, file) }
     }
 
-    fun print(context: Context, file: File) {
+    fun print(context: Context, file: File, pageCount: Int = 2) {
         val pm = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
         pm.print(
             file.nameWithoutExtension,
@@ -197,7 +197,7 @@ object ContractPdfGenerator {
                     }
                     val info = PrintDocumentInfo.Builder(file.name)
                         .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                        .setPageCount(2)
+                        .setPageCount(pageCount)
                         .build()
                     callback.onLayoutFinished(info, true)
                 }

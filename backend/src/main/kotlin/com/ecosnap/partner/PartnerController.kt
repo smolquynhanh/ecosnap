@@ -79,6 +79,18 @@ class PartnerController(
         val plantId = request.plantId?.takeIf { it > 0 }
             ?: throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_PLANT_ID", "Thiếu hoặc sai plant_id")
 
+        if (request.quantity != null) {
+            if (request.barcode != null || request.barcodes != null) {
+                throw ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "AMBIGUOUS_PLANT_ITEMS",
+                    "Chỉ truyền quantity (tự sinh barcode) hoặc barcode/barcodes (mã có sẵn), không truyền cả hai",
+                )
+            }
+            return ResponseEntity.status(HttpStatus.CREATED)
+                .body(partnerService.generatePlantItems(partnerId, plantId, request.quantity))
+        }
+
         val barcodes = buildList {
             request.barcodes?.forEach { it.trim().takeIf(String::isNotEmpty)?.let(::add) }
             if (request.barcodes == null) {
@@ -196,12 +208,5 @@ class PartnerController(
         return partnerService.updatePartnerProfile(partnerId, request)
     }
 
-    @GetMapping("/stats")
-    fun getStats(
-        @AuthenticationPrincipal user: AuthenticatedUser,
-        @RequestParam(name = "partner_id", required = false) requestedPartnerId: Long?,
-    ): PartnerStatsDto {
-        val partnerId = partnerService.resolveManagerPartnerId(user, requestedPartnerId)
-        return partnerService.getPartnerStats(partnerId)
-    }
+    // GET /partner/stats nằm ở PortalExtensionController (trả daily/byPlant mà app Android dùng).
 }

@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.security.SecureRandom
+import java.util.Random
 import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
@@ -24,6 +26,26 @@ class PartnerService(
     private val emailService: RedemptionEmailService? = null,
     private val reservationRebalanceService: ReservationRebalanceService? = null,
 ) {
+    private val barcodeRandom: Random = SecureRandom()
+
+    companion object {
+        const val MAX_GENERATED_ITEMS = 100
+        private const val MAX_GENERATE_ATTEMPTS = 5
+        private const val RANDOM_PART_LENGTH = 8
+
+        /** Bỏ 0/O, 1/I/L để staff gõ tay không nhầm khi máy quét hỏng. */
+        private const val BARCODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+        /**
+         * `ES-<tối đa 5 ký tự mã loại cây>-<8 ký tự ngẫu nhiên>`, ví dụ `ES-SENDA-K7P2QX9M`.
+         * Phần ngẫu nhiên (31^8 ≈ 8.5e11 khả năng) không đoán được mã của chậu khác.
+         */
+        fun generatePlantBarcode(plantCode: String, random: Random): String {
+            val tag = plantCode.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(5).ifEmpty { "PLANT" }
+            val suffix = String(CharArray(RANDOM_PART_LENGTH) { BARCODE_ALPHABET[random.nextInt(BARCODE_ALPHABET.length)] })
+            return "ES-$tag-$suffix"
+        }
+    }
 
     fun resolvePartnerId(requester: AuthenticatedUser, requestedPartnerId: Long?): Long =
         when (requester.role) {
@@ -101,6 +123,39 @@ class PartnerService(
             partnerName = partner.name,
             items = inserted,
         )
+    }
+
+    /** Nhập [quantity] chậu mới, barcode do server sinh (dành cho chậu chưa có nhãn sẵn). */
+    @Transactional
+    fun generatePlantItems(partnerId: Long, plantId: Long, quantity: Int): AddPlantItemsResponse {
+        if (quantity !in 1..MAX_GENERATED_ITEMS) {
+            throw ApiException(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_QUANTITY",
+                "Số lượng chậu phải từ 1 đến $MAX_GENERATED_ITEMS",
+            )
+        }
+        val plant = partnerRepository.findActivePlant(plantId)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Loại cây không tồn tại")
+        val partner = partnerRepository.findActivePartner(partnerId)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "PARTNER_NOT_FOUND", "Địa điểm đối tác không tồn tại")
+
+        val inserted = List(quantity) {
+            var created: AddedPlantItemDto? = null
+            for (attempt in 1..MAX_GENERATE_ATTEMPTS) {
+                val barcode = generatePlantBarcode(plant.code, barcodeRandom)
+                val id = partnerRepository.insertPlantItemIfAbsent(plantId, partnerId, barcode) ?: continue
+                created = AddedPlantItemDto(id, barcode, plantId, partnerId, status = "available")
+                break
+            }
+            created ?: throw ApiException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "BARCODE_GENERATION_FAILED",
+                "Không sinh được barcode không trùng, vui lòng thử lại",
+            )
+        }
+
+        return AddPlantItemsResponse(plantName = plant.name, partnerName = partner.name, items = inserted)
     }
 
     @Transactional
@@ -388,13 +443,6 @@ class PartnerService(
         partnerRepository.updatePartnerProfile(partnerId, phone, opensAt, closesAt, openDays)
         return partnerRepository.findPartnerProfile(partnerId)
             ?: throw ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Không tải được thông tin trạm")
-    }
-
-    @Transactional(readOnly = true)
-    fun getPartnerStats(partnerId: Long): PartnerStatsDto {
-        val partner = partnerRepository.findPartnerById(partnerId)
-            ?: throw ApiException(HttpStatus.NOT_FOUND, "PARTNER_NOT_FOUND", "Địa điểm đối tác không tồn tại")
-        return partnerRepository.findPartnerStats(partnerId, partner.name)
     }
 
     @Transactional(readOnly = true)
