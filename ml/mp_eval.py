@@ -7,6 +7,11 @@ mới (>=1.0) không còn metadata writer và mediapipe 0.10.x chưa có bản c
 
 from __future__ import annotations
 
+import os
+
+# Colab đặt MPLBACKEND=module://matplotlib_inline..., venv MediaPipe không có gói này nên `import mediapipe` lỗi
+os.environ["MPLBACKEND"] = "Agg"
+
 import argparse
 import json
 from pathlib import Path
