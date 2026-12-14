@@ -10,6 +10,11 @@ và tự động rơi về `tflite_support.metadata_writers` nếu môi trườn
 
 from __future__ import annotations
 
+import os
+
+# Colab đặt MPLBACKEND=module://matplotlib_inline..., venv MediaPipe không có gói này nên `import mediapipe` lỗi
+os.environ["MPLBACKEND"] = "Agg"
+
 import argparse
 import hashlib
 import tempfile
