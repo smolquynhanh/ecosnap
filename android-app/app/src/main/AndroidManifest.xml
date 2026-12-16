@@ -93,6 +93,10 @@
             android:name=".ui.user.EditProfileActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.user.ChangePasswordActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Partner Manager & Partner Staff Workspace -->
         <activity

@@ -72,11 +72,33 @@ class EcoSnapRepository(
     suspend fun updateProfile(
         fullName: String?,
         phone: String?,
+        email: String? = null,
         currentPassword: String? = null,
         newPassword: String? = null,
     ): ApiResult<UserSummary> =
         networkClient.safeApiCall {
-            api.updateMe(UpdateProfileRequestDto(fullName, phone, currentPassword, newPassword))
+            api.updateMe(
+                UpdateProfileRequestDto(
+                    fullName = fullName,
+                    phone = phone,
+                    email = email?.trim()?.lowercase(),
+                    currentPassword = currentPassword,
+                    newPassword = newPassword,
+                )
+            )
+        }.onSuccess { sessionManager.updateUser(it) }
+
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+    ): ApiResult<UserSummary> =
+        networkClient.safeApiCall {
+            api.updateMe(
+                UpdateProfileRequestDto(
+                    currentPassword = currentPassword,
+                    newPassword = newPassword,
+                )
+            )
         }.onSuccess { sessionManager.updateUser(it) }
 
     suspend fun uploadAvatar(jpegFile: File): ApiResult<UserSummary> {
@@ -209,6 +231,9 @@ class EcoSnapRepository(
     suspend fun updatePartnerPlant(plantId: Long, req: UpsertPlantCatalogRequest): ApiResult<MessageResponseDto> =
         networkClient.safeApiCall { api.updatePartnerPlant(plantId, req) }
 
+    suspend fun proposePartnerPlant(req: ProposePlantRequest): ApiResult<PlantProposalResponse> =
+        networkClient.safeApiCall { api.proposePartnerPlant(req) }
+
     suspend fun listPartnerPlants(): ApiResult<List<PartnerPlantOptionDto>> =
         networkClient.safeApiCall { api.listPartnerPlants() }
 
@@ -284,8 +309,10 @@ class EcoSnapRepository(
     suspend fun getAdminStats(): ApiResult<AdminDashboardStatsDto> =
         networkClient.safeApiCall { api.getAdminStats() }
 
-    suspend fun listAdminUsers(q: String? = null): ApiResult<List<AdminUserItemDto>> =
-        when (val res = networkClient.safeApiCall { api.listAdminUsers(null, q?.takeIf { it.isNotBlank() }) }) {
+    suspend fun listAdminUsers(q: String? = null, role: String? = null): ApiResult<List<AdminUserItemDto>> =
+        when (val res = networkClient.safeApiCall {
+            api.listAdminUsers(role = role, q = q?.takeIf { it.isNotBlank() }, limit = 100)
+        }) {
             is ApiResult.Success -> ApiResult.Success(res.data.items)
             is ApiResult.Error -> res
         }
@@ -319,6 +346,12 @@ class EcoSnapRepository(
 
     suspend fun deleteAdminPlant(plantId: Long): ApiResult<MessageResponseDto> =
         networkClient.safeApiCall { api.deleteAdminPlant(plantId) }
+
+    suspend fun approveAdminPlant(plantId: Long): ApiResult<MessageResponseDto> =
+        networkClient.safeApiCall { api.approveAdminPlant(plantId) }
+
+    suspend fun rejectAdminPlant(plantId: Long, note: String?): ApiResult<MessageResponseDto> =
+        networkClient.safeApiCall { api.rejectAdminPlant(plantId, ReviewPlantRequest(note)) }
 
     suspend fun listAdminCollectionPoints(status: String? = "pending"): ApiResult<List<AdminCollectionPointDto>> =
         networkClient.safeApiCall { api.listAdminCollectionPoints(status) }

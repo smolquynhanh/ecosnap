@@ -82,6 +82,7 @@ class MapFragment : Fragment() {
                 hours = p.openHours,
                 distanceKm = p.distanceKm,
                 categoryCodes = p.categories.map { it.code },
+                description = p.description,
             )
             ib.root.setOnClickListener {
                 b.map.controller.animateTo(GeoPoint(p.latitude, p.longitude), 16.0, 600L)

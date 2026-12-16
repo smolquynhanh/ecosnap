@@ -34,7 +34,7 @@ class AdminPointsFragment : BaseListFragment() {
 
     private fun bind(ib: ItemPointBinding, p: AdminCollectionPointDto) {
         CollectionPointCardBinder.bind(
-            ib, p.name, p.address, p.latitude, p.longitude, p.openHours, null, p.categories.map { it.code },
+            ib, p.name, p.address, p.latitude, p.longitude, p.openHours, null, p.categories.map { it.code }, p.description,
         )
         ib.tvDistance.visible(p.status == "pending")
         ib.tvDistance.text = p.suggestedByUsername?.let { "Đề xuất bởi @$it" } ?: "Chờ duyệt"

@@ -145,6 +145,8 @@ data class PartnerPlantStockSummaryDto(
     val benefits: String,
     val care: String,
     val active: Boolean,
+    /** approved | pending: cây do chính tiệm đề xuất, đang chờ Admin duyệt */
+    val approvalStatus: String = "approved",
 )
 
 data class AdminDashboardStatsDto(
@@ -254,6 +256,63 @@ data class EmailLogItemDto(
 
 data class SimpleOkResponse(val ok: Boolean = true, val message: String)
 
+/** Quản lý tiệm đề xuất loại cây mới; cây bị ẩn cho tới khi Admin duyệt. */
+data class ProposePlantRequest(
+    @field:NotBlank(message = "Tên cây không được để trống")
+    @field:Size(min = 2, max = 100, message = "Tên cây gồm 2–100 ký tự")
+    val name: String = "",
+    val pointsCost: Int? = null,
+    val characteristics: String? = null,
+    val benefits: String? = null,
+    val care: String? = null,
+    @field:Size(max = 500, message = "Đường dẫn ảnh tối đa 500 ký tự")
+    val imageUrl: String? = null,
+)
+
+data class ReviewPlantRequest(
+    @field:Size(max = 500, message = "Ghi chú tối đa 500 ký tự")
+    val note: String? = null,
+)
+
+data class PlantProposalResponse(
+    val ok: Boolean = true,
+    val message: String,
+    val plantId: Long,
+    val approvalStatus: String,
+)
+
+/**
+ * Đề xuất cây của tiệm được nhận diện qua `plants.code` (không cần thêm cột):
+ * `prop_p{partnerId}_{slug}_{rand}` + `is_active = FALSE`. Duyệt = đổi sang mã thường và bật hiển thị;
+ * từ chối = xóa (cây chờ duyệt không thể có chậu hay phiếu đổi vì mọi thao tác đó đòi `is_active = TRUE`).
+ */
+object PlantProposalCode {
+    const val PREFIX = "prop_p"
+
+    /** Mẫu LIKE cho mọi đề xuất (`_` phải escape vì là ký tự đại diện của LIKE). */
+    const val LIKE_ANY = "prop\\_p%"
+
+    fun likeForPartner(partnerId: Long) = "prop\\_p$partnerId\\_%"
+
+    fun isProposal(code: String?) = code?.startsWith(PREFIX) == true
+
+    fun partnerOf(code: String?): Long? =
+        code?.takeIf { isProposal(it) }?.removePrefix(PREFIX)?.substringBefore('_')?.toLongOrNull()
+
+    fun slug(name: String, maxLen: Int): String {
+        val noAccent = java.text.Normalizer.normalize(name.replace('đ', 'd').replace('Đ', 'D'), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+        return noAccent.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifEmpty { "plant" }.take(maxLen).trim('_')
+    }
+
+    private fun rand() = java.util.UUID.randomUUID().toString().replace("-", "").take(6)
+
+    /** Khớp ràng buộc `^[a-zA-Z0-9_]{2,50}$` của mã cây. */
+    fun forProposal(partnerId: Long, name: String) = "$PREFIX${partnerId}_${slug(name, 24)}_${rand()}"
+
+    fun forApproved(name: String) = "${slug(name, 40)}_${rand()}"
+}
+
 // ==================== SERVICE ====================
 
 @Service
@@ -270,6 +329,9 @@ class PortalExtensionService(
 ) {
     private companion object {
         val OTP_PURPOSES = setOf("confirm", "reset")
+
+        /** Số đề xuất cây chờ duyệt tối đa của một tiệm (chống spam danh mục). */
+        const val MAX_PENDING_PROPOSALS = 5L
     }
 
     @Transactional(readOnly = true)
@@ -536,10 +598,12 @@ class PortalExtensionService(
                    (SELECT COUNT(*) FROM plant_items pi WHERE pi.partner_id = :id AND pi.plant_id = pl.id AND pi.status = 'damaged') AS damaged,
                    (SELECT COUNT(*) FROM redemptions r WHERE r.partner_id = :id AND r.plant_id = pl.id AND r.status = 'pending' AND r.expires_at >= NOW()) AS pending
             FROM plants pl
+            WHERE pl.code NOT LIKE :proposalLike
             ORDER BY pl.points_required ASC, pl.id ASC
             """.trimIndent()
         )
             .param("id", partnerId)
+            .param("proposalLike", PlantProposalCode.LIKE_ANY)
             .query { rs, _ ->
                 PartnerPlantStatDto(
                     plantId = rs.getLong("id"),
@@ -580,10 +644,14 @@ class PortalExtensionService(
                    (SELECT COUNT(*) FROM plant_items pi WHERE pi.partner_id = :pid AND pi.plant_id = pl.id AND pi.status = 'redeemed') AS red_cnt,
                    (SELECT COUNT(*) FROM redemptions r WHERE r.partner_id = :pid AND r.plant_id = pl.id AND r.status = 'pending' AND r.expires_at >= NOW()) AS res_cnt
             FROM plants pl
+            -- Đề xuất chờ duyệt chỉ hiện với chính tiệm đã gửi
+            WHERE pl.code NOT LIKE :proposalLike OR pl.code LIKE :ownProposalLike
             ORDER BY pl.is_active DESC, pl.points_required ASC, pl.id ASC
             """.trimIndent()
         )
             .param("pid", partnerId)
+            .param("proposalLike", PlantProposalCode.LIKE_ANY)
+            .param("ownProposalLike", PlantProposalCode.likeForPartner(partnerId))
             .query { rs, _ ->
                 val stock = rs.getLong("avail_cnt")
                 val reserved = rs.getLong("res_cnt")
@@ -601,6 +669,7 @@ class PortalExtensionService(
                     benefits = rs.getString("benefits") ?: "",
                     care = rs.getString("care_guide") ?: "",
                     active = rs.getBoolean("is_active"),
+                    approvalStatus = if (PlantProposalCode.isProposal(rs.getString("code"))) "pending" else "approved",
                 )
             }
             .list()
@@ -979,9 +1048,15 @@ class PortalExtensionService(
 
     @Transactional
     fun updatePlantFull(plantId: Long, req: UpsertPlantCatalogRequest): SimpleOkResponse {
-        val exists = jdbcClient.sql("SELECT COUNT(*) FROM plants WHERE id = :id")
-            .param("id", plantId).query(Long::class.java).single() > 0
-        if (!exists) throw ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Không tìm thấy loại cây")
+        val code = plantCode(plantId)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Không tìm thấy loại cây")
+        if (req.active == true && PlantProposalCode.isProposal(code)) {
+            throw ApiException(
+                HttpStatus.CONFLICT,
+                "PLANT_NOT_APPROVED",
+                "Cây đang chờ Admin duyệt nên chưa thể hiển thị trong cửa hàng đổi thưởng",
+            )
+        }
 
         req.name?.trim()?.takeIf { it.isNotEmpty() }?.let {
             jdbcClient.sql("UPDATE plants SET name = :v WHERE id = :id").param("v", it).param("id", plantId).update()
@@ -1014,8 +1089,135 @@ class PortalExtensionService(
 
     @Transactional
     fun updatePlantByManager(user: AuthenticatedUser, plantId: Long, req: UpsertPlantCatalogRequest): SimpleOkResponse {
-        partnerService.resolveManagerPartnerId(user, null)
-        return updatePlantFull(plantId, req)
+        val partnerId = partnerService.resolveManagerPartnerId(user, null)
+        val code = plantCode(plantId)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Không tìm thấy loại cây")
+        if (!PlantProposalCode.isProposal(code)) return updatePlantFull(plantId, req)
+
+        // Đề xuất chờ duyệt: chỉ tiệm đã gửi được sửa, và không tự bật hiển thị được
+        if (user.role != "admin" && PlantProposalCode.partnerOf(code) != partnerId) {
+            throw ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Không tìm thấy loại cây")
+        }
+        req.name?.trim()?.takeIf { it.isNotEmpty() }?.let { ensurePlantNameAvailable(it, excludeId = plantId) }
+        updatePlantFull(plantId, req.copy(active = null))
+        return SimpleOkResponse(message = "Đã lưu đề xuất (đang chờ Admin duyệt)")
+    }
+
+    private fun plantCode(plantId: Long): String? =
+        jdbcClient.sql("SELECT code FROM plants WHERE id = :id")
+            .param("id", plantId).query(String::class.java).optional().orElse(null)
+
+    /** Tránh danh mục bị trùng tên (không phân biệt hoa thường), tính cả đề xuất đang chờ duyệt. */
+    private fun ensurePlantNameAvailable(name: String, excludeId: Long? = null) {
+        val dup = jdbcClient.sql(
+            "SELECT COUNT(*) FROM plants WHERE LOWER(TRIM(name)) = LOWER(:name) AND id <> :excludeId"
+        ).param("name", name.trim()).param("excludeId", excludeId ?: -1L)
+            .query(Long::class.java).single()
+        if (dup > 0) {
+            throw ApiException(
+                HttpStatus.CONFLICT,
+                "PLANT_NAME_EXISTS",
+                "Đã có loại cây \"${name.trim()}\" trong danh mục hoặc đang chờ duyệt",
+            )
+        }
+    }
+
+    @Transactional
+    fun proposePlant(user: AuthenticatedUser, req: ProposePlantRequest): PlantProposalResponse {
+        val partnerId = partnerService.resolveManagerPartnerId(user, null)
+        val name = req.name.trim()
+        if (name.length !in 2..100) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_NAME", "Tên cây gồm 2–100 ký tự")
+        }
+        val points = req.pointsCost
+        if (points == null || points <= 0) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_POINTS", "Điểm đổi phải lớn hơn 0")
+        }
+        val pendingCount = jdbcClient.sql("SELECT COUNT(*) FROM plants WHERE code LIKE :like")
+            .param("like", PlantProposalCode.likeForPartner(partnerId)).query(Long::class.java).single()
+        if (pendingCount >= MAX_PENDING_PROPOSALS) {
+            throw ApiException(
+                HttpStatus.CONFLICT,
+                "TOO_MANY_PROPOSALS",
+                "Tiệm đang có $pendingCount đề xuất chờ duyệt. Hãy đợi Admin duyệt trước khi đề xuất thêm.",
+            )
+        }
+        ensurePlantNameAvailable(name)
+
+        val plantId = jdbcClient.sql(
+            """
+            INSERT INTO plants (code, name, description, benefits, care_guide, image_url, points_required, is_active)
+            VALUES (:code, :name, :description, :benefits, :care, :imageUrl, :points, FALSE)
+            RETURNING id
+            """.trimIndent()
+        )
+            .param("code", PlantProposalCode.forProposal(partnerId, name))
+            .param("name", name)
+            .param("description", req.characteristics?.trim()?.takeIf { it.isNotEmpty() })
+            .param("benefits", req.benefits?.trim()?.takeIf { it.isNotEmpty() })
+            .param("care", req.care?.trim()?.takeIf { it.isNotEmpty() })
+            .param("imageUrl", req.imageUrl?.trim()?.takeIf { it.isNotEmpty() })
+            .param("points", points)
+            .query(Long::class.java)
+            .single()
+        return PlantProposalResponse(
+            message = "Đã gửi đề xuất \"$name\". Cây sẽ xuất hiện sau khi Admin duyệt.",
+            plantId = plantId,
+            approvalStatus = "pending",
+        )
+    }
+
+    @Transactional
+    fun approvePlant(adminId: Long, plantId: Long): SimpleOkResponse {
+        val (code, name) = lockProposal(plantId)
+        jdbcClient.sql("UPDATE plants SET code = :code, is_active = TRUE WHERE id = :id")
+            .param("code", PlantProposalCode.forApproved(name))
+            .param("id", plantId)
+            .update()
+        writePlantReviewAudit(adminId, "APPROVE_PLANT", plantId, code, name, null)
+        return SimpleOkResponse(message = "Đã duyệt \"$name\". Cây đã hiện trong danh mục, các tiệm có thể nhập chậu.")
+    }
+
+    @Transactional
+    fun rejectPlant(adminId: Long, plantId: Long, note: String?): SimpleOkResponse {
+        val (code, name) = lockProposal(plantId)
+        val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }
+        jdbcClient.sql("DELETE FROM plants WHERE id = :id").param("id", plantId).update()
+        writePlantReviewAudit(adminId, "REJECT_PLANT", plantId, code, name, cleanNote)
+        return SimpleOkResponse(message = "Đã từ chối và xóa đề xuất \"$name\"")
+    }
+
+    /** Khóa dòng đề xuất; báo lỗi nếu không tồn tại hoặc không phải đề xuất chờ duyệt. */
+    private fun lockProposal(plantId: Long): Pair<String, String> {
+        val row = jdbcClient.sql("SELECT code, name FROM plants WHERE id = :id FOR UPDATE")
+            .param("id", plantId)
+            .query { rs, _ -> rs.getString("code") to rs.getString("name") }
+            .optional()
+            .orElseThrow { ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Không tìm thấy loại cây") }
+        if (!PlantProposalCode.isProposal(row.first)) {
+            throw ApiException(HttpStatus.CONFLICT, "PLANT_NOT_PENDING", "Cây này không ở trạng thái chờ duyệt")
+        }
+        return row
+    }
+
+    /** Ghi vào bảng audit_logs có sẵn (lưu cả tên/mã vì đề xuất bị từ chối sẽ bị xóa). */
+    private fun writePlantReviewAudit(adminId: Long, action: String, plantId: Long, code: String, name: String, note: String?) {
+        jdbcClient.sql(
+            """
+            INSERT INTO audit_logs (admin_id, action, target_table, target_id, detail)
+            VALUES (:adminId, :action, 'plants', :plantId,
+                    jsonb_build_object('code', CAST(:code AS TEXT), 'name', CAST(:name AS TEXT),
+                                       'proposed_by_partner_id', CAST(:partnerId AS BIGINT), 'note', CAST(:note AS TEXT)))
+            """.trimIndent()
+        )
+            .param("adminId", adminId)
+            .param("action", action)
+            .param("plantId", plantId)
+            .param("code", code)
+            .param("name", name)
+            .param("partnerId", PlantProposalCode.partnerOf(code))
+            .param("note", note)
+            .update()
     }
 
     @Transactional
@@ -1074,6 +1276,12 @@ class PortalExtensionController(
         @RequestParam(name = "partner_id", required = false) partnerId: Long?,
     ): List<PartnerPlantStockSummaryDto> = service.listPartnerPlantStockSummary(user, partnerId)
 
+    @PostMapping("/partner/plants/proposals")
+    fun proposePlant(
+        @AuthenticationPrincipal user: AuthenticatedUser,
+        @Valid @RequestBody req: ProposePlantRequest,
+    ): PlantProposalResponse = service.proposePlant(user, req)
+
     @PutMapping("/partner/plants/{id}")
     fun updatePlantByPartnerManager(
         @AuthenticationPrincipal user: AuthenticatedUser,
@@ -1117,6 +1325,19 @@ class PortalExtensionController(
 
     @DeleteMapping("/admin/plants/{id}")
     fun deletePlant(@PathVariable id: Long): SimpleOkResponse = service.deleteOrArchivePlant(id)
+
+    @PostMapping("/admin/plants/{id}/approve")
+    fun approvePlant(
+        @AuthenticationPrincipal admin: AuthenticatedUser,
+        @PathVariable id: Long,
+    ): SimpleOkResponse = service.approvePlant(admin.id, id)
+
+    @PostMapping("/admin/plants/{id}/reject")
+    fun rejectPlant(
+        @AuthenticationPrincipal admin: AuthenticatedUser,
+        @PathVariable id: Long,
+        @Valid @RequestBody(required = false) req: ReviewPlantRequest?,
+    ): SimpleOkResponse = service.rejectPlant(admin.id, id, req?.note)
 
     @DeleteMapping("/admin/collection-points/{id}")
     fun deleteCollectionPoint(@PathVariable id: Long): SimpleOkResponse = service.deleteCollectionPoint(id)

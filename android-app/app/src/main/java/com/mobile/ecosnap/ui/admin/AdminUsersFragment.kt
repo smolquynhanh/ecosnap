@@ -12,6 +12,7 @@ import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.confirmDialog
 import com.mobile.ecosnap.core.ui.initialOf
 import com.mobile.ecosnap.core.ui.launchApi
+import com.mobile.ecosnap.core.ui.setupFilterChips
 import com.mobile.ecosnap.core.ui.showEcoSnackbar
 import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.FormatUtil
@@ -20,8 +21,8 @@ import com.mobile.ecosnap.databinding.ItemUserBinding
 import com.mobile.ecosnap.databinding.ViewSearchHeaderBinding
 
 /**
- * Tab "Tài khoản": tìm kiếm người dùng, đổi vai trò (`user`, `partner` [`manager`/`staff`], `admin`),
- * khoá / mở khoá tài khoản, và điều chỉnh Điểm Xanh.
+ * Tab "Tài khoản": tìm kiếm & phân loại người dùng theo vai trò / trạng thái,
+ * đổi vai trò (`user`, `partner` [`manager`/`staff`], `admin`), khoá / mở khoá tài khoản, và điều chỉnh Điểm Xanh.
  */
 class AdminUsersFragment : BaseListFragment() {
     override val title = "Tài khoản"
@@ -30,6 +31,7 @@ class AdminUsersFragment : BaseListFragment() {
     private lateinit var adapter: SimpleBindingAdapter<AdminUserItemDto, ItemUserBinding>
     private val handler = Handler(Looper.getMainLooper())
     private var query = ""
+    private var categoryFilter: String? = null
     private val myId get() = container.sessionManager.currentUser.value?.id
 
     override fun onListReady() {
@@ -37,21 +39,57 @@ class AdminUsersFragment : BaseListFragment() {
         search.etSearch.doAfterTextChanged {
             handler.removeCallbacksAndMessages(null)
             handler.postDelayed({
-                query = it?.toString()?.trim().orEmpty()
-                load()
+                val q = it?.toString()?.trim().orEmpty()
+                if (q != query) {
+                    query = q
+                    load()
+                }
             }, 350L)
         }
+
+        val padH = resources.getDimensionPixelSize(R.dimen.sp_4)
+        val padTop = resources.getDimensionPixelSize(R.dimen.sp_2)
+        b.chips.setPadding(padH, padTop, padH, 0)
+        b.chips.setupFilterChips(
+            listOf(
+                null to "Tất cả",
+                "user" to "Người dùng",
+                "partner_manager" to "Quản lý tiệm",
+                "partner_staff" to "Nhân viên tiệm",
+                "locked" to "Đã khoá",
+            )
+        ) { selected ->
+            categoryFilter = selected
+            adapter.submit(emptyList())
+            load()
+        }
+
         adapter = SimpleBindingAdapter(ItemUserBinding::inflate) { ib, u, _ -> bind(ib, u) }
         b.rv.adapter = adapter
     }
 
     private fun bind(ib: ItemUserBinding, u: AdminUserItemDto) {
+        val ctx = ib.root.context
         val name = u.fullName?.takeIf { it.isNotBlank() } ?: u.username
         ib.tvInitial.text = initialOf(name)
         ib.tvName.text = name + if (u.id == myId) " (bạn)" else ""
         val stationInfo = u.partnerName?.let { " · $it" } ?: ""
         ib.tvEmail.text = "@${u.username} · ${u.email}$stationInfo"
         ib.tvRole.text = FormatUtil.roleLabel(u.role, u.staffRole)
+        when (u.role) {
+            "partner", "shop" -> {
+                ib.tvRole.setBackgroundResource(R.drawable.bg_info_box)
+                ib.tvRole.setTextColor(ctx.getColor(R.color.eco_info))
+            }
+            "admin" -> {
+                ib.tvRole.setBackgroundResource(R.drawable.bg_warning_box)
+                ib.tvRole.setTextColor(ctx.getColor(R.color.eco_warning))
+            }
+            else -> {
+                ib.tvRole.setBackgroundResource(R.drawable.bg_pill_tint)
+                ib.tvRole.setTextColor(ctx.getColor(R.color.eco_primary_dark))
+            }
+        }
         ib.tvLocked.visible(!u.isActive)
         ib.tvUnconfirmed.visible(false)
         ib.tvPoints.text = FormatUtil.points(u.totalPoints ?: 0)
@@ -181,11 +219,32 @@ class AdminUsersFragment : BaseListFragment() {
         }
     }
 
+    private fun backendRoleParam(): String? = when (categoryFilter) {
+        "user" -> "user"
+        "partner_manager", "partner_staff" -> "partner"
+        else -> null
+    }
+
+    private fun filterClientSide(items: List<AdminUserItemDto>): List<AdminUserItemDto> = when (categoryFilter) {
+        "user" -> items.filter { it.role == "user" }
+        "partner_manager" -> items.filter { it.role == "partner" && it.staffRole != "staff" }
+        "partner_staff" -> items.filter { it.role == "partner" && it.staffRole == "staff" }
+        "locked" -> items.filter { !it.isActive }
+        else -> items
+    }
+
     override fun load() {
         if (!hasView) return
         showLoadingIfEmpty(adapter)
-        launchApi({ container.ecoRepository.listAdminUsers(query) }, onError = { showError(it.message) }) { list ->
-            showList(adapter, list, "Không tìm thấy tài khoản", "Thử từ khoá khác (tên, username hoặc email).", R.drawable.ic_search)
+        val apiRole = backendRoleParam()
+        launchApi({ container.ecoRepository.listAdminUsers(query, apiRole) }, onError = { showError(it.message) }) { list ->
+            val filtered = filterClientSide(list)
+            val emptySubtitle = if (query.isNotEmpty() || categoryFilter != null) {
+                "Thử chọn nhóm tài khoản khác hoặc đổi từ khoá tìm kiếm."
+            } else {
+                "Chưa có tài khoản nào trong hệ thống."
+            }
+            showList(adapter, filtered, "Không có tài khoản phù hợp", emptySubtitle, R.drawable.ic_group)
         }
     }
 

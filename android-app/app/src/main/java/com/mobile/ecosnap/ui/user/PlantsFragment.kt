@@ -49,22 +49,14 @@ class PlantsFragment : Fragment() {
         ib.tvName.text = p.name
         ib.tvCost.text = FormatUtil.points(p.pointsRequired)
         val ctx = ib.root.context
-        when {
-            p.availableStock <= 0L -> {
-                ib.tvBadge.text = "Hết hàng"
-                ib.tvBadge.setBackgroundResource(R.drawable.bg_error_box)
-                ib.tvBadge.setTextColor(ctx.getColor(R.color.eco_error))
-            }
-            p.availableStock <= 2L -> {
-                ib.tvBadge.text = "Chỉ còn ${p.availableStock}"
-                ib.tvBadge.setBackgroundResource(R.drawable.bg_warning_box)
-                ib.tvBadge.setTextColor(ctx.getColor(R.color.eco_warning))
-            }
-            else -> {
-                ib.tvBadge.text = "Còn ${p.availableStock} cây"
-                ib.tvBadge.setBackgroundResource(R.drawable.bg_pill_tint)
-                ib.tvBadge.setTextColor(ctx.getColor(R.color.eco_primary_dark))
-            }
+        if (p.availableStock <= 0L) {
+            ib.tvBadge.text = "Tạm hết hàng"
+            ib.tvBadge.setBackgroundResource(R.drawable.bg_error_box)
+            ib.tvBadge.setTextColor(ctx.getColor(R.color.eco_error))
+        } else {
+            ib.tvBadge.text = "Sẵn sàng đổi"
+            ib.tvBadge.setBackgroundResource(R.drawable.bg_pill_tint)
+            ib.tvBadge.setTextColor(ctx.getColor(R.color.eco_primary_dark))
         }
         ib.root.alpha = if (p.availableStock <= 0L) 0.6f else 1f
         ib.tvCost.setTextColor(

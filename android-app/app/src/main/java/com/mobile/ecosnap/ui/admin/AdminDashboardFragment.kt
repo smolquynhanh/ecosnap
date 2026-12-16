@@ -98,7 +98,7 @@ class AdminDashboardFragment : Fragment() {
 
     private fun rateColor(rate: Double): Int = Color.parseColor(
         when {
-            rate >= 0.90 -> "#3C6732"
+            rate >= 0.90 -> "#55663A"
             rate >= 0.75 -> "#B26A00"
             else -> "#C62828"
         }
@@ -114,7 +114,7 @@ class AdminDashboardFragment : Fragment() {
         val rate = m.agreementRate
         if (rate == null) {
             b.tvModelRate.text = "—"
-            b.tvModelRate.setTextColor(Color.parseColor("#5C5E3A"))
+            b.tvModelRate.setTextColor(Color.parseColor("#566044"))
             b.tvModelSub.text = "Chưa có lượt quét trong ${m.windowDays} ngày qua · Model: ${m.activeVersion ?: "chưa kích hoạt"}"
         } else {
             b.tvModelRate.text = String.format(java.util.Locale.US, "%.1f%%", rate * 100)

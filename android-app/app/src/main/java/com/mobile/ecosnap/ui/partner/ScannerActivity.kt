@@ -6,7 +6,7 @@ import com.journeyapps.barcodescanner.DecoratedBarcodeView
 import com.mobile.ecosnap.R
 
 /**
- * Màn quét QR/Barcode có nút Quay lại ở góc trên trái, để nhân viên thoát khi lỡ bấm nhầm.
+ * Màn quét QR/Barcode
  * Dùng chung layout ZXing nhưng thêm nút back; kết quả trả về y hệt [CaptureActivity].
  */
 class ScannerActivity : CaptureActivity() {

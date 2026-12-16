@@ -1,5 +1,6 @@
 package com.mobile.ecosnap.ui.admin
 
+import android.text.InputType
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.AdminPartnerItemDto
@@ -15,6 +16,7 @@ import com.mobile.ecosnap.core.ui.showEcoSnackbar
 import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.PlantArtHelper
 import com.mobile.ecosnap.core.util.Validators
+import com.mobile.ecosnap.databinding.DialogNumberBinding
 import com.mobile.ecosnap.databinding.DialogShopBinding
 import com.mobile.ecosnap.databinding.ViewChartCardBinding
 import com.mobile.ecosnap.core.ui.EcoChartsHelper
@@ -23,7 +25,8 @@ import com.mobile.ecosnap.databinding.ItemStockBinding
 import com.mobile.ecosnap.ui.partner.PlantEditActivity
 
 /**
- * Tab "Danh mục": thống kê Cây xanh (số người đã đổi, tồn kho) và quản lý Cửa hàng đối tác
+ * Tab "Danh mục": thống kê Cây xanh (số người đã đổi, tồn kho), duyệt loại cây do Quản lý tiệm đề xuất
+ * và quản lý Cửa hàng đối tác
  * (cấp tài khoản Partner Manager). Nhấn vào cửa hàng để xem số cây từng loại; nhấn giữ để xoá / tạm ngưng.
  */
 class AdminCatalogFragment : BaseListFragment() {
@@ -60,18 +63,68 @@ class AdminCatalogFragment : BaseListFragment() {
 
     private fun bindPlant(ib: ItemStockBinding, p: AdminPlantItemDto) {
         PlantArtHelper.load(ib.ivPlant, p.imageUrl, p.code)
+        ib.btnMinus.visible(false)
+        ib.btnPlus.visible(false)
+        ib.btnEdit.visible(false)
+        ib.root.setOnLongClickListener(null)
+        if (p.isPending) {
+            ib.tvName.text = "${p.name} (chờ duyệt)"
+            ib.tvSub.text = "${p.pointsRequired} điểm · đề xuất bởi ${p.proposedByPartnerName ?: "tiệm đối tác"}\n" +
+                "Chạm để xem và duyệt"
+            ib.tvStock.text = "–"
+            ib.root.alpha = 1f
+            ib.root.isClickable = true
+            ib.root.setOnClickListener { showProposal(p) }
+            return
+        }
         ib.tvName.text = p.name + if (!p.isActive) " (đang ẩn)" else ""
         ib.tvSub.text = "${p.pointsRequired} điểm · ${p.redeemerCount} người đã đổi (${p.redeemedCount} chậu)\n" +
             "Đang sẵn có: ${p.totalAvailableStock} chậu"
         ib.tvStock.text = p.totalAvailableStock.toString()
         ib.root.alpha = if (p.isActive) 1f else 0.6f
-        // Admin chỉ xem thống kê: không sửa, không thêm, không ẩn cây
-        ib.btnMinus.visible(false)
-        ib.btnPlus.visible(false)
-        ib.btnEdit.visible(false)
+        // Cây đã duyệt: Admin chỉ xem thống kê, không sửa, không thêm, không ẩn
         ib.root.setOnClickListener(null)
-        ib.root.setOnLongClickListener(null)
         ib.root.isClickable = false
+    }
+
+    private fun showProposal(p: AdminPlantItemDto) {
+        val info = buildString {
+            append("Tiệm đề xuất: ${p.proposedByPartnerName ?: "–"}\n")
+            append("Điểm đổi: ${p.pointsRequired}\n\n")
+            append("Đặc điểm: ${p.description?.ifBlank { null } ?: "Chưa có"}\n\n")
+            append("Chăm sóc: ${p.careGuide?.ifBlank { null } ?: "Chưa có"}")
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Đề xuất: ${p.name}")
+            .setMessage(info)
+            .setNeutralButton("Đóng", null)
+            .setNegativeButton("Từ chối") { _, _ -> rejectProposal(p) }
+            .setPositiveButton("Duyệt") { _, _ ->
+                launchApi({ container.ecoRepository.approveAdminPlant(p.id) }) { res ->
+                    b.root.showEcoSnackbar(res.message)
+                    load()
+                }
+            }
+            .show()
+    }
+
+    private fun rejectProposal(p: AdminPlantItemDto) {
+        val d = DialogNumberBinding.inflate(layoutInflater)
+        d.til.hint = "Lý do từ chối (không bắt buộc)"
+        d.til.helperText = "Đề xuất sẽ bị xóa; tiệm có thể gửi lại đề xuất khác"
+        d.et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Từ chối \"${p.name}\"?")
+            .setView(d.root)
+            .setNegativeButton("Huỷ", null)
+            .setPositiveButton("Từ chối") { _, _ ->
+                val note = d.et.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                launchApi({ container.ecoRepository.rejectAdminPlant(p.id, note) }) { res ->
+                    b.root.showEcoSnackbar(res.message)
+                    load()
+                }
+            }
+            .show()
     }
 
     // ---------------- Cửa hàng đối tác + Cấp TK Partner Manager ----------------
@@ -257,7 +310,7 @@ class AdminCatalogFragment : BaseListFragment() {
             showLoadingIfEmpty(plantAdapter)
             launchApi({ container.ecoRepository.listAdminPlants() }, onError = { showError(it.message) }) { list ->
                 showList(plantAdapter, list, "Chưa có cây nào", "Chưa có loại cây nào trong danh mục.", R.drawable.ic_local_florist)
-                renderPlantChart(list)
+                renderPlantChart(list.filterNot { it.isPending })
             }
         } else {
             showLoadingIfEmpty(shopAdapter)

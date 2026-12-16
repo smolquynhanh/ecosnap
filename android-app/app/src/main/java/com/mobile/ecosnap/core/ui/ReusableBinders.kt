@@ -79,9 +79,15 @@ object CollectionPointCardBinder {
         hours: String?,
         distanceKm: Double?,
         categoryCodes: List<String>,
+        description: String? = null,
     ) {
         ib.tvName.text = name
         ib.tvAddress.text = address ?: String.format(Locale.US, "%.5f, %.5f", lat, lng)
+        val cleanDesc = description?.trim()?.takeIf { it.isNotEmpty() }
+        ib.tvDescription.visible(cleanDesc != null)
+        if (cleanDesc != null) {
+            ib.tvDescription.text = cleanDesc
+        }
         ib.tvHours.text = hours ?: "07:00 – 19:00 (T2–CN)"
 
         if (distanceKm != null) {

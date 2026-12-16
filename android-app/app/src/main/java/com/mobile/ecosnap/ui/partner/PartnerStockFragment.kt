@@ -21,7 +21,7 @@ import com.mobile.ecosnap.databinding.ItemStockBinding
  * Tab "Kho cây": mỗi loại cây có nhiều chậu, mỗi chậu mang 1 Barcode riêng (`plant_items.barcode`).
  * - Nhân viên: CHỈ XEM thông tin loại cây và số lượng (tự trừ khi xuất hợp đồng giao cây).
  * - Quản lý: xem từng chậu, đánh dấu hỏng / sẵn có, nhập chậu mới (hệ thống tự sinh Barcode và in nhãn,
- *   hoặc nhập/quét nhãn có sẵn), in lại nhãn, sửa thông tin cây.
+ *   hoặc nhập/quét nhãn có sẵn), in lại nhãn, sửa thông tin cây, đề xuất loại cây mới (chờ Admin duyệt).
  */
 class PartnerStockFragment : BaseListFragment() {
     override val title = "Kho cây"
@@ -55,15 +55,24 @@ class PartnerStockFragment : BaseListFragment() {
 
     private fun bind(ib: ItemStockBinding, p: PartnerPlantStockSummaryDto) {
         PlantArtHelper.load(ib.ivPlant, p.imageUrl, p.code)
-        ib.tvName.text = p.name + if (!p.active) " (đang ẩn)" else ""
-        ib.tvSub.text = "${p.pointsCost} điểm · đổi được ${p.available} · hỏng ${p.damagedCount} · đã giao ${p.redeemedCount}"
+        ib.tvName.text = p.name + when {
+            p.isPending -> " (chờ Admin duyệt)"
+            !p.active -> " (đang ẩn)"
+            else -> ""
+        }
+        ib.tvSub.text = if (p.isPending) {
+            "${p.pointsCost} điểm · đề xuất của tiệm, sẽ nhập chậu được sau khi Admin duyệt"
+        } else {
+            "${p.pointsCost} điểm · đổi được ${p.available} · hỏng ${p.damagedCount} · đã giao ${p.redeemedCount}"
+        }
         ib.tvStock.text = p.stock.toString()
         ib.tvStock.setTextColor(requireContext().getColor(if (p.stock <= 2) R.color.eco_warning else R.color.eco_text))
         ib.root.alpha = if (p.active) 1f else 0.6f
-        ib.btnPlus.visible(isManager)
+        // Cây chờ duyệt chưa nhập chậu được (backend cũng chặn), chỉ sửa được nội dung đề xuất
+        ib.btnPlus.visible(isManager && !p.isPending)
         ib.btnEdit.visible(isManager)
         ib.btnPlus.setOnClickListener { showAddPots(p.id, p.name) }
-        ib.btnMinus.visible(isManager)
+        ib.btnMinus.visible(isManager && !p.isPending)
         ib.btnMinus.setOnClickListener { showPots(p, onlyAvailable = true) }
         ib.btnEdit.setOnClickListener {
             PlantEditActivity.start(
@@ -71,7 +80,7 @@ class PartnerStockFragment : BaseListFragment() {
                 PlantEditActivity.Args(
                     id = p.id, name = p.name, pointsCost = p.pointsCost, stock = p.stock,
                     characteristics = p.characteristics, benefits = p.benefits, care = p.care,
-                    imageUrl = p.imageUrl, active = p.active, asAdmin = false,
+                    imageUrl = p.imageUrl, active = p.active, asAdmin = false, pending = p.isPending,
                 ),
                 container.gson,
             )
@@ -100,7 +109,7 @@ class PartnerStockFragment : BaseListFragment() {
             .setTitle(p.name)
             .setView(d.root)
             .apply {
-                if (isManager) {
+                if (isManager && !p.isPending) {
                     setNegativeButton("Đóng", null)
                     setPositiveButton("Xem các chậu") { _, _ -> showPots(p, onlyAvailable = false) }
                 } else {
@@ -175,11 +184,30 @@ class PartnerStockFragment : BaseListFragment() {
     // ---------- Nhập chậu mới (Manager) ----------
 
     private fun pickPlantThenAdd() {
-        val plants = adapter.items
-        if (plants.isEmpty()) return
+        // Chỉ cây đã duyệt và đang hiển thị mới nhập chậu được; mục cuối để đề xuất loại cây chưa có
+        val plants = adapter.items.filter { it.active && !it.isPending }
+        val labels = plants.map { it.name } + "+ Đề xuất loại cây mới…"
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Nhập chậu cho loại cây nào?")
-            .setItems(plants.map { it.name }.toTypedArray()) { _, i -> showAddPots(plants[i].id, plants[i].name) }
+            .setItems(labels.toTypedArray()) { _, i ->
+                if (i < plants.size) showAddPots(plants[i].id, plants[i].name) else proposeNewPlant()
+            }
+            .show()
+    }
+
+    /** Loại cây chưa có trong danh mục: gửi đề xuất, Admin duyệt xong mới nhập chậu được. */
+    private fun proposeNewPlant() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Đề xuất loại cây mới")
+            .setMessage(
+                "Danh mục cây dùng chung cho mọi tiệm nên cây mới cần Admin duyệt.\n\n" +
+                    "Sau khi gửi, cây hiện trong Kho với nhãn \"chờ Admin duyệt\". " +
+                    "Khi được duyệt, bạn nhập chậu như bình thường."
+            )
+            .setNegativeButton("Huỷ", null)
+            .setPositiveButton("Tiếp tục") { _, _ ->
+                PlantEditActivity.start(requireContext(), PlantEditActivity.Args(asAdmin = false), container.gson)
+            }
             .show()
     }
 

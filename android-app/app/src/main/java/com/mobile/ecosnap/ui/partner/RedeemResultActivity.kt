@@ -51,7 +51,6 @@ class RedeemResultActivity : BaseActivity<ActivityRedeemResultBinding>(
         row("Điểm đã dùng", "${r.pointsSpent} điểm")
         row("Nhân sự giao", r.issuedByName)
         row("Thời gian", FormatUtil.dateTime(r.redeemedAt ?: r.createdAt))
-        r.plantStockLeft?.let { row("Tồn kho còn", "$it chậu") }
 
         binding.btnPrimary.text = "Tạo hợp đồng PDF (2 bản)"
         binding.btnPrimary.setIconResource(R.drawable.ic_description)

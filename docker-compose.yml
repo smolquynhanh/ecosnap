@@ -38,6 +38,8 @@ services:
         condition: service_healthy
     environment:
       PORT: 3000
+      # Nếu đặt DATABASE_URL (VD: chuỗi Neon PostgreSQL), Backend sẽ ưu tiên kết nối Neon thay cho container postgres bên dưới
+      DATABASE_URL: ${DATABASE_URL:-}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-ecosnap}

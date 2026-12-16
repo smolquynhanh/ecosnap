@@ -1,0 +1,3 @@
+ecosnap-project.duckdns.org {
+    reverse_proxy backend:3000
+}

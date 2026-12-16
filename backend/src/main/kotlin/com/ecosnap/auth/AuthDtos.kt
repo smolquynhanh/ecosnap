@@ -66,6 +66,10 @@ data class UpdateProfileRequest(
     @field:Size(max = 20, message = "Số điện thoại tối đa 20 ký tự")
     val phone: String? = null,
 
+    @field:Email(message = "Email chưa đúng định dạng")
+    @field:Size(max = 100, message = "Email tối đa 100 ký tự")
+    val email: String? = null,
+
     val currentPassword: String? = null,
 
     @field:Size(min = 6, max = 100, message = "Mật khẩu mới cần ít nhất 6 ký tự")
