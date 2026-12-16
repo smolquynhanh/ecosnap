@@ -10,6 +10,7 @@ import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.StateViewHelper
 import com.mobile.ecosnap.core.ui.setDebouncedClickListener
+import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.EcoNotifier
 import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.core.util.PlantArtHelper
@@ -61,25 +62,11 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
         }
 
         binding.tvCost.text = FormatUtil.points(p.pointsRequired)
-        binding.tvStock.text = p.availableStock.toString()
-        val low = p.availableStock in 1L..2L
-        binding.stockBox.setBackgroundResource(
-            when {
-                p.availableStock <= 0L -> R.drawable.bg_error_box
-                low -> R.drawable.bg_warning_box
-                else -> R.drawable.bg_info_box
-            }
-        )
-        binding.tvStock.setTextColor(
-            getColor(
-                when {
-                    p.availableStock <= 0L -> R.color.eco_error
-                    low -> R.color.eco_warning
-                    else -> R.color.eco_primary_dark
-                }
-            )
-        )
-        binding.tvStockLabel.text = if (p.availableStock <= 0L) "đã hết hàng" else "cây còn lại"
+        val inStock = p.availableStock > 0L
+        binding.tvStock.visible(false)
+        binding.stockBox.setBackgroundResource(if (inStock) R.drawable.bg_pill_tint else R.drawable.bg_error_box)
+        binding.tvStockLabel.text = if (inStock) "Sẵn sàng đổi" else "Tạm hết hàng"
+        binding.tvStockLabel.setTextColor(getColor(if (inStock) R.color.eco_primary_dark else R.color.eco_error))
         binding.tvCharacteristics.text = p.characteristics
         binding.tvBenefits.text = p.benefits
         binding.tvCare.text = p.care
@@ -117,7 +104,7 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
             return
         }
 
-        val labels = stationsWithStock.map { "${it.name} (còn ${it.availableStock} cây)\n${it.address}" }.toTypedArray()
+        val labels = stationsWithStock.map { "${it.name}\n${it.address}" }.toTypedArray()
         var idx = 0
         MaterialAlertDialogBuilder(this)
             .setTitle("Chọn trạm đối tác nhận cây")

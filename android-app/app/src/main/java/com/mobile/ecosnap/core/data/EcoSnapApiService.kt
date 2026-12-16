@@ -66,6 +66,7 @@ data class AuthResponseDto(
 data class UpdateProfileRequestDto(
     val fullName: String? = null,
     val phone: String? = null,
+    val email: String? = null,
     val currentPassword: String? = null,
     val newPassword: String? = null,
 )
@@ -427,7 +428,11 @@ data class PartnerPlantStockSummaryDto(
     val benefits: String,
     val care: String,
     val active: Boolean,
-)
+    /** "pending" = cây do tiệm đề xuất, đang chờ Admin duyệt; null/"approved" = cây trong danh mục */
+    val approvalStatus: String? = null,
+) {
+    val isPending get() = approvalStatus == "pending"
+}
 
 data class PartnerPlantOptionDto(
     val id: Long,
@@ -663,7 +668,12 @@ data class AdminPlantItemDto(
     val totalAvailableStock: Long,
     val redeemerCount: Long = 0,
     val redeemedCount: Long = 0,
-)
+    /** "pending" = Quản lý tiệm đề xuất, chờ Admin duyệt */
+    val approvalStatus: String? = null,
+    val proposedByPartnerName: String? = null,
+) {
+    val isPending get() = approvalStatus == "pending"
+}
 
 data class PartnerPlantStockDto(
     val plantId: Long,
@@ -680,6 +690,25 @@ data class CreatePlantRequest(
     val careGuide: String?,
     val pointsRequired: Int,
 )
+
+/** Quản lý tiệm đề xuất loại cây mới (chờ Admin duyệt). */
+data class ProposePlantRequest(
+    val name: String,
+    val pointsCost: Int,
+    val characteristics: String? = null,
+    val benefits: String? = null,
+    val care: String? = null,
+    val imageUrl: String? = null,
+)
+
+data class PlantProposalResponse(
+    val ok: Boolean? = null,
+    val message: String,
+    val plantId: Long,
+    val approvalStatus: String,
+)
+
+data class ReviewPlantRequest(val note: String? = null)
 
 data class UpsertPlantCatalogRequest(
     val code: String? = null,
@@ -847,6 +876,9 @@ interface EcoSnapApiService {
     @GET("partner/plants")
     suspend fun listPartnerPlants(): List<PartnerPlantOptionDto>
 
+    @POST("partner/plants/proposals")
+    suspend fun proposePartnerPlant(@Body request: ProposePlantRequest): PlantProposalResponse
+
     @GET("partner/plants/items")
     suspend fun listPartnerInventory(
         @Query("status") status: String? = null,
@@ -917,6 +949,7 @@ interface EcoSnapApiService {
     suspend fun listAdminUsers(
         @Query("role") role: String? = null,
         @Query("q") q: String? = null,
+        @Query("limit") limit: Int = 100,
     ): PageResponse<AdminUserItemDto>
 
     @PUT("admin/users/{id}")
@@ -957,6 +990,15 @@ interface EcoSnapApiService {
 
     @DELETE("admin/plants/{id}")
     suspend fun deleteAdminPlant(@Path("id") plantId: Long): MessageResponseDto
+
+    @POST("admin/plants/{id}/approve")
+    suspend fun approveAdminPlant(@Path("id") plantId: Long): MessageResponseDto
+
+    @POST("admin/plants/{id}/reject")
+    suspend fun rejectAdminPlant(
+        @Path("id") plantId: Long,
+        @Body request: ReviewPlantRequest,
+    ): MessageResponseDto
 
     @GET("admin/collection-points")
     suspend fun listAdminCollectionPoints(

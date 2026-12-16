@@ -19,6 +19,7 @@ import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.core.util.PlantArtHelper
 import com.mobile.ecosnap.core.util.QrCodeGenerator
 import com.mobile.ecosnap.databinding.FragmentShopScanBinding
+import android.widget.LinearLayout
 
 /**
  * Tab "Quét mã" – luồng 2 bước chống khiếu nại:
@@ -50,6 +51,9 @@ class PartnerScanFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         b.btnLogout.setOnClickListener { confirmLogout() }
         b.cardScan.setDebouncedClickListener { qrScanner.launch(PartnerFlow.qrOptions()) }
+        // Căn nút Kiểm tra & nút Quét cây khít đúng khung viền của ô nhập (tính cả khoảng chừa nhãn nổi của inputFrame)
+        alignButtonToInputBox(b.rowManualCode, b.etCode, b.btnCheck)
+        alignButtonToInputBox(b.rowPotBarcode, b.etPotBarcode, b.btnScanPotBarcode)
         b.btnCheck.setDebouncedClickListener { checkCode(b.etCode.text?.toString().orEmpty()) }
         b.etCode.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_GO) {
@@ -226,6 +230,29 @@ class PartnerScanFragment : Fragment() {
                 restoreConfirmButton()
                 PartnerFlow.openSuccess(requireContext(), contract)
             }
+        }
+    }
+
+    private fun alignButtonToInputBox(row: LinearLayout, editText: View, button: View) {
+        row.viewTreeObserver.addOnPreDrawListener {
+            if (_b == null || !row.isAttachedToWindow) return@addOnPreDrawListener true
+            val boxHeight = editText.height
+            if (boxHeight > 0) {
+                var topInRow = 0
+                var cur: View? = editText
+                while (cur != null && cur !== row) {
+                    topInRow += cur.top
+                    cur = cur.parent as? View
+                }
+                val lp = button.layoutParams as LinearLayout.LayoutParams
+                if (lp.height != boxHeight || lp.topMargin != topInRow) {
+                    lp.height = boxHeight
+                    lp.topMargin = topInRow
+                    button.layoutParams = lp
+                    return@addOnPreDrawListener false
+                }
+            }
+            true
         }
     }
 

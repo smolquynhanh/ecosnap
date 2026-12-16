@@ -98,7 +98,7 @@ class PartnerStatsFragment : Fragment() {
                     when {
                         it.available == 0L -> "#C62828"
                         it.available <= 2L -> "#B26A00"
-                        else -> "#3C6732"
+                        else -> "#55663A"
                     }
                 )
             },

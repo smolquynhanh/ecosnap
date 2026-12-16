@@ -96,10 +96,10 @@
                             android:layout_height="wrap_content" />
                         <TextView
                             android:id="@+id/tvStockLabel"
-                            style="@style/Eco.Text.Caption"
+                            style="@style/Eco.Text.Label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="cây còn lại" />
+                            android:text="Sẵn sàng đổi" />
                     </LinearLayout>
                 </LinearLayout>
 

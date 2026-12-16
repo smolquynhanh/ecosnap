@@ -53,12 +53,6 @@ class HomeFragment : Fragment() {
         b.searchBar.setDebouncedClickListener {
             startActivity(Intent(requireContext(), LookupActivity::class.java))
         }
-        b.cardLeaderboard.setDebouncedClickListener {
-            startActivity(Intent(requireContext(), LeaderboardActivity::class.java))
-        }
-        b.cardMyCodes.setDebouncedClickListener {
-            startActivity(Intent(requireContext(), MyCodesActivity::class.java))
-        }
 
         b.swipe.setColorSchemeResources(R.color.eco_primary)
         b.swipe.setOnRefreshListener { loadHomeData() }

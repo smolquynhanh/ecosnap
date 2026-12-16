@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.CreatePlantRequest
+import com.mobile.ecosnap.core.data.ProposePlantRequest
 import com.mobile.ecosnap.core.data.UpsertPlantCatalogRequest
 import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.ui.BaseActivity
@@ -22,7 +23,8 @@ import kotlinx.coroutines.launch
 import java.text.Normalizer
 
 /**
- * Thêm / sửa thông tin cây – dùng chung cho Admin (thêm + sửa) và Quản lý tiệm (sửa).
+ * Thêm / sửa thông tin cây – dùng chung cho Admin (thêm + sửa) và Quản lý tiệm
+ * (sửa, hoặc đề xuất loại cây mới: cây bị ẩn cho tới khi Admin duyệt).
  * Số chậu tồn kho được quản lý theo Barcode ở tab Kho cây nên ô "Tồn kho" chỉ để xem.
  */
 class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
@@ -41,8 +43,13 @@ class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
         val imageUrl: String? = null,
         val active: Boolean = true,
         val asAdmin: Boolean = false,
+        /** Cây là đề xuất của tiệm đang chờ Admin duyệt. */
+        val pending: Boolean = false,
     ) {
         val isNew get() = id <= 0L
+
+        /** Quản lý tiệm tạo cây mới = gửi đề xuất. */
+        val isProposal get() = isNew && !asAdmin
     }
 
     private lateinit var args: Args
@@ -53,7 +60,17 @@ class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
             runCatching { container.gson.fromJson(it, Args::class.java) }.getOrNull()
         } ?: Args(asAdmin = true)
 
-        setupToolbar(binding.toolbar, if (args.isNew) "Thêm cây mới" else "Sửa thông tin cây")
+        setupToolbar(
+            binding.toolbar,
+            when {
+                args.isProposal -> "Đề xuất loại cây mới"
+                args.pending -> "Sửa đề xuất (chờ duyệt)"
+                args.isNew -> "Thêm cây mới"
+                else -> "Sửa thông tin cây"
+            },
+        )
+        // Cây chưa được duyệt không tự bật hiển thị được: Admin duyệt thì cây tự hiện
+        binding.swActive.visible(!args.isProposal && !args.pending)
         if (!args.isNew) {
             binding.etName.setText(args.name)
             binding.etCost.setText(args.pointsCost.toString())
@@ -106,7 +123,7 @@ class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
             benefits = binding.etBenefits.text?.toString()?.trim(),
             care = binding.etCare.text?.toString()?.trim(),
             imageUrl = "/static/plants/$image",
-            active = binding.swActive.isChecked,
+            active = if (args.isProposal || args.pending) null else binding.swActive.isChecked,
         )
         val repo = container.ecoRepository
         binding.btnSave.isEnabled = false
@@ -114,6 +131,16 @@ class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
 
         lifecycleScope.launch {
             val res: ApiResult<*> = when {
+                args.isProposal -> repo.proposePartnerPlant(
+                    ProposePlantRequest(
+                        name = name,
+                        pointsCost = cost,
+                        characteristics = detail.characteristics,
+                        benefits = detail.benefits,
+                        care = detail.care,
+                        imageUrl = detail.imageUrl,
+                    )
+                )
                 args.isNew -> {
                     when (val created = repo.createAdminPlant(
                         CreatePlantRequest(slugOf(name), name, detail.characteristics, detail.care, cost)
@@ -127,7 +154,13 @@ class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
             }
             when (res) {
                 is ApiResult.Success -> {
-                    toast(if (args.isNew) "Đã thêm \"$name\"" else "Đã lưu thay đổi")
+                    toast(
+                        when {
+                            args.isProposal -> "Đã gửi đề xuất \"$name\" – chờ Admin duyệt"
+                            args.isNew -> "Đã thêm \"$name\""
+                            else -> "Đã lưu thay đổi"
+                        }
+                    )
                     finish()
                 }
                 is ApiResult.Error -> {

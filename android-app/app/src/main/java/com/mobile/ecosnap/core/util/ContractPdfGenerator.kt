@@ -29,8 +29,8 @@ import java.io.FileOutputStream
 object ContractPdfGenerator {
     private const val PAGE_W = 595 // A4 @ 72dpi
     private const val PAGE_H = 842
-    private val green = Color.parseColor("#3C6732")
-    private val muted = Color.parseColor("#5C5E3A")
+    private val green = Color.parseColor("#55663A")
+    private val muted = Color.parseColor("#566044")
 
     fun create(context: Context, r: RedemptionContractDto): File {
         val doc = PdfDocument()

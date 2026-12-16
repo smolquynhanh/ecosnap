@@ -93,10 +93,12 @@
             android:layout_marginTop="@dimen/sp_5"
             android:text="Hoặc nhập mã thủ công" />
         <LinearLayout
+            android:id="@+id/rowManualCode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sp_2"
-            android:gravity="center_vertical">
+            android:baselineAligned="false"
+            android:gravity="top">
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilCode"
                 android:layout_width="0dp"
@@ -118,7 +120,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/button_primary"
                 android:layout_marginStart="@dimen/sp_2"
-                android:layout_marginTop="4dp"
+                android:minHeight="0dp"
                 android:text="Kiểm tra" />
         </LinearLayout>
 
@@ -189,10 +191,12 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/rowPotBarcode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/sp_3"
-                    android:gravity="center_vertical"
+                    android:baselineAligned="false"
+                    android:gravity="top"
                     android:orientation="horizontal">
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilPotBarcode"
@@ -214,6 +218,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="@dimen/touch_min"
                         android:layout_marginStart="@dimen/sp_2"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minHeight="0dp"
                         android:text="Quét cây" />
                 </LinearLayout>
 

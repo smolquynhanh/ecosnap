@@ -26,15 +26,93 @@
             android:paddingHorizontal="@dimen/sp_4"
             android:paddingBottom="@dimen/sp_4">
 
-            <TextView
-                style="@style/Eco.Text.BodyMuted"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Kéo bản đồ để đặt ghim vào đúng vị trí. Đề xuất sẽ hiển thị cho mọi người sau khi admin duyệt." />
+                android:layout_marginTop="@dimen/sp_1"
+                android:hint="Tên điểm (vd. Thùng pin chung cư A)">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapSentences"
+                    android:maxLines="1"
+                    android:textSize="@dimen/text_body" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                style="@style/Eco.Text.Subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_4"
+                android:text="Địa chỉ &amp; xác thực trên bản đồ" />
+            <TextView
+                style="@style/Eco.Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Tìm vị trí rồi bấm Xác nhận địa điểm để tự động điền ô địa chỉ cụ thể bên dưới (nếu không xác nhận thì nhập tay)." />
+
+            <LinearLayout
+                android:id="@+id/rowAddressSearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_2"
+                android:baselineAligned="false"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="top"
+                android:orientation="horizontal">
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilAddress"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Nhập địa chỉ (đường, phường, quận…)">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etAddress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionSearch"
+                        android:inputType="textPostalAddress"
+                        android:maxLines="2"
+                        android:minHeight="52dp"
+                        android:textSize="@dimen/text_body" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVerifyAddress"
+                    style="@style/Eco.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="@dimen/sp_2"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="12dp"
+                    android:text="Tìm"
+                    android:textColor="@color/eco_btn_sky_fg"
+                    android:textSize="13sp"
+                    app:backgroundTint="@color/eco_btn_sky_bg"
+                    app:cornerRadius="@dimen/radius_input"
+                    app:icon="@drawable/ic_search"
+                    app:iconPadding="4dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/eco_btn_sky_fg"
+                    app:rippleColor="@color/eco_sky_ripple"
+                    app:shapeAppearance="@style/Eco.Shape.Medium"
+                    app:shapeAppearanceOverlay="@style/Eco.Shape.Medium"
+                    app:strokeColor="@color/eco_sky_stroke"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMap"
                 android:layout_width="match_parent"
-                android:layout_height="240dp"
+                android:layout_height="220dp"
                 android:layout_marginTop="@dimen/sp_3">
                 <FrameLayout
                     android:layout_width="match_parent"
@@ -73,44 +151,152 @@
                     app:icon="@drawable/ic_my_location" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/tvResolvedAddress"
+                style="@style/Eco.Text.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/sp_2"
+                android:background="@drawable/bg_info_box"
+                android:paddingHorizontal="@dimen/sp_3"
+                android:paddingVertical="@dimen/sp_2"
+                android:textColor="@color/eco_text"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConfirmLocation"
+                style="@style/Eco.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Xác nhận địa điểm trên bản đồ"
+                app:icon="@drawable/ic_check_circle"
+                app:iconGravity="textStart"
+                app:strokeColor="@color/eco_primary" />
+
+            <LinearLayout
+                android:id="@+id/boxLocationConfirmed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_tint"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/sp_3"
+                android:paddingVertical="@dimen/sp_2"
+                android:visibility="gone">
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_verified"
+                    app:tint="@color/eco_primary_dark" />
+                <TextView
+                    android:id="@+id/tvConfirmedLocation"
+                    style="@style/Eco.Text.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/sp_2"
+                    android:layout_weight="1"
+                    android:textColor="@color/eco_primary_dark"
+                    android:textStyle="bold" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChangeLocation"
+                    style="@style/Eco.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="36dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="@dimen/sp_2"
+                    android:text="Chỉnh lại" />
+            </LinearLayout>
+
             <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilName"
+                android:id="@+id/tilAddressDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_3"
+                android:hint="Thông tin địa điểm cụ thể"
+                app:helperText="Tự động điền khi xác nhận trên bản đồ; nếu không xác nhận cần nhập tay (số nhà, hẻm, cổng…)">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAddressDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top|start"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:maxLines="3"
+                    android:minLines="2"
+                    android:textSize="@dimen/text_body" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                style="@style/Eco.Text.Subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_4"
+                android:text="Giờ mở cửa" />
+            <TextView
+                style="@style/Eco.Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Chọn khung giờ mẫu hoặc chạm vào ô giờ để chọn từ bộ chọn giờ" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipsHoursPreset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/sp_1"
+                app:selectionRequired="false"
+                app:singleSelection="true" />
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/sp_2"
-                android:hint="Tên điểm (vd. Thùng pin chung cư A)">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etName"
-                    android:layout_width="match_parent"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilOpenTime"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:inputType="textCapSentences"
-                    android:textSize="@dimen/text_body" />
-            </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilAddress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/sp_3"
-                android:hint="Địa chỉ">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etAddress"
-                    android:layout_width="match_parent"
+                    android:layout_marginEnd="@dimen/sp_2"
+                    android:layout_weight="1"
+                    android:hint="Giờ mở cửa"
+                    app:startIconDrawable="@drawable/ic_schedule">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etOpenTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:cursorVisible="false"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:inputType="none"
+                        android:longClickable="false"
+                        android:text="07:00"
+                        android:textSize="@dimen/text_body" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilCloseTime"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:inputType="textPostalAddress"
-                    android:textSize="@dimen/text_body" />
-            </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilHours"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/sp_3"
-                android:hint="Giờ mở cửa (vd. 07:00 – 18:00)">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etHours"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="@dimen/text_body" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_weight="1"
+                    android:hint="Giờ đóng cửa"
+                    app:startIconDrawable="@drawable/ic_schedule">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etCloseTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:cursorVisible="false"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
+                        android:inputType="none"
+                        android:longClickable="false"
+                        android:text="19:00"
+                        android:textSize="@dimen/text_body" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
 
             <TextView
                 style="@style/Eco.Text.Subtitle"

@@ -90,6 +90,8 @@ class ForgotPasswordActivity : BaseActivity<ActivityForgotPasswordBinding>(
             setBusy(false)
             when (res) {
                 is ApiResult.Success -> {
+                    // Backend đã thu hồi toàn bộ phiên cũ sau khi đặt lại mật khẩu -> xoá session cục bộ để LoginActivity không tự nhảy vào màn chính với token cũ
+                    container.sessionManager.clearSession()
                     toast(res.data.message)
                     startActivity(
                         Intent(this@ForgotPasswordActivity, LoginActivity::class.java)
