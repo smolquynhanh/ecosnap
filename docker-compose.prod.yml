@@ -1,0 +1,42 @@
+# =====================================================================
+# EcoSnap Production Stack (EC2 / VPS) — Đặt tại /opt/ecosnap/docker-compose.prod.yml
+# Đi kèm /opt/ecosnap/Caddyfile và /opt/ecosnap/.env (dựa theo backend/.env.example):
+#   DATABASE_URL, JWT_SECRET (>= 32 byte), PUBLIC_BASE_URL=https://ecosnap-project.duckdns.org
+# Chạy lần đầu: docker compose -f docker-compose.prod.yml up -d
+# =====================================================================
+
+services:
+  backend:
+    image: ghcr.io/smolquynhanh/ecosnap-backend:latest
+    container_name: ecosnap-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: ${PORT:-3000}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://ecosnap-project.duckdns.org}
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    volumes:
+      - ecosnap_uploads:/app/uploads
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: ecosnap-caddy
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  ecosnap_uploads:
+  caddy_data:
+  caddy_config:

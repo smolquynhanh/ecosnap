@@ -22,7 +22,7 @@ services:
       # Render tự sinh khóa bí mật ngẫu nhiên an toàn cho Production
       - key: JWT_SECRET
         generateValue: true
-      # Dán chuỗi kết nối PostgreSQL từ Neon.tech hoặc Supabase (dạng postgresql://user:pass@host/db?sslmode=require)
+      # Dán chuỗi kết nối PostgreSQL từ Neon.tech (tắt Enable Neon Auth; dán được cả chuỗi Direct lẫn -pooler, Backend tự chuẩn hóa)
       - key: DATABASE_URL
         sync: false
       # Đặt bằng đúng URL HTTPS của service trên Render (VD: https://ecosnap-api.onrender.com)

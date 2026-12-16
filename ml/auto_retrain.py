@@ -141,7 +141,7 @@ def feedback_ids_from_zip(zip_path: Path) -> list[int]:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--api-base", default=os.getenv("ECOSNAP_API_BASE"), help="VD: https://ecosnap-api.onrender.com")
+    p.add_argument("--api-base", default=os.getenv("ECOSNAP_API_BASE"), help="VD: https://ecosnap-project.duckdns.org")
     p.add_argument("--email", default=os.getenv("ECOSNAP_ADMIN_EMAIL"))
     p.add_argument("--password", default=os.getenv("ECOSNAP_ADMIN_PASSWORD"))
     p.add_argument("--data-dir", type=Path, help="Thư mục tập gốc có train/ và val/ (bắt buộc khi train)")
