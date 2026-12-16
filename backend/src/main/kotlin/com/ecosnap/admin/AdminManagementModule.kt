@@ -4,6 +4,7 @@ import com.ecosnap.auth.AuthRepository
 import com.ecosnap.common.ApiException
 import com.ecosnap.common.PageResponse
 import com.ecosnap.mail.RedemptionEmailService
+import com.ecosnap.portal.PlantProposalCode
 import com.ecosnap.reward.ReservationRebalanceService
 import com.ecosnap.security.AuthenticatedUser
 import jakarta.validation.Valid
@@ -125,6 +126,10 @@ data class AdminPlantItemDto(
     val redeemerCount: Long = 0,
     /** Tổng số chậu loại cây này đã được đổi */
     val redeemedCount: Long = 0,
+    /** approved | pending (Quản lý tiệm đề xuất, chờ Admin duyệt) */
+    val approvalStatus: String = "approved",
+    /** Tên tiệm đã đề xuất (chỉ có khi đang chờ duyệt) */
+    val proposedByPartnerName: String? = null,
 )
 
 data class PartnerPlantStockDto(
@@ -364,13 +369,16 @@ class AdminManagementRepository(
             FROM plants p
             LEFT JOIN plant_items pi ON pi.plant_id = p.id
             GROUP BY p.id
-            ORDER BY p.points_required ASC, p.id ASC
+            -- Đề xuất chờ duyệt lên đầu để Admin xử lý
+            ORDER BY (p.code LIKE :proposalLike) DESC, p.points_required ASC, p.id ASC
             """.trimIndent()
         )
+            .param("proposalLike", PlantProposalCode.LIKE_ANY)
             .query { rs, _ ->
+                val code = rs.getString("code")
                 AdminPlantItemDto(
                     id = rs.getLong("id"),
-                    code = rs.getString("code"),
+                    code = code,
                     name = rs.getString("name"),
                     description = rs.getString("description"),
                     careGuide = rs.getString("care_guide"),
@@ -380,9 +388,24 @@ class AdminManagementRepository(
                     totalAvailableStock = rs.getLong("avail_stock"),
                     redeemerCount = rs.getLong("redeemer_count"),
                     redeemedCount = rs.getLong("redeemed_count"),
+                    approvalStatus = if (PlantProposalCode.isProposal(code)) "pending" else "approved",
                 )
             }
             .list()
+            .let(::withProposerNames)
+
+    private fun withProposerNames(plants: List<AdminPlantItemDto>): List<AdminPlantItemDto> {
+        val ids = plants.mapNotNull { PlantProposalCode.partnerOf(it.code) }.distinct()
+        if (ids.isEmpty()) return plants
+        val names = jdbcClient.sql("SELECT id, name FROM partners WHERE id IN (:ids)")
+            .param("ids", ids)
+            .query { rs, _ -> rs.getLong("id") to rs.getString("name") }
+            .list()
+            .toMap()
+        return plants.map { p ->
+            PlantProposalCode.partnerOf(p.code)?.let { p.copy(proposedByPartnerName = names[it] ?: "Tiệm #$it") } ?: p
+        }
+    }
 
     fun listPartnerInventory(partnerId: Long): List<PartnerPlantStockDto> =
         jdbcClient.sql(
@@ -393,11 +416,13 @@ class AdminManagementRepository(
                    COALESCE(SUM(CASE WHEN pi.status = 'damaged'   THEN 1 ELSE 0 END), 0) AS damaged
             FROM plants p
             LEFT JOIN plant_items pi ON pi.plant_id = p.id AND pi.partner_id = :partnerId
+            WHERE p.code NOT LIKE :proposalLike
             GROUP BY p.id
             ORDER BY p.points_required ASC, p.id ASC
             """.trimIndent()
         )
             .param("partnerId", partnerId)
+            .param("proposalLike", PlantProposalCode.LIKE_ANY)
             .query { rs, _ ->
                 PartnerPlantStockDto(
                     plantId = rs.getLong("id"),
@@ -646,6 +671,9 @@ class AdminManagementService(
     @Transactional
     fun createPlant(adminId: Long, req: CreatePlantRequest): AdminPlantItemDto {
         requireAdminProfile(adminId)
+        if (PlantProposalCode.isProposal(req.code.trim().lowercase())) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "RESERVED_PLANT_CODE", "Mã cây không được bắt đầu bằng \"${PlantProposalCode.PREFIX}\"")
+        }
         val plantId = try {
             repository.insertPlant(
                 code = req.code.trim().lowercase(),
@@ -673,6 +701,13 @@ class AdminManagementService(
         val current = repository.findPlantById(plantId)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Không tìm thấy loại cây")
 
+        if (req.isActive == true && current.approvalStatus != "approved") {
+            throw ApiException(
+                HttpStatus.CONFLICT,
+                "PLANT_NOT_APPROVED",
+                "Cây đang chờ duyệt: dùng chức năng Duyệt thay vì bật hiển thị trực tiếp",
+            )
+        }
         val points = req.pointsRequired ?: current.pointsRequired
         if (points <= 0) {
             throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_POINTS", "points_required phải lớn hơn 0")

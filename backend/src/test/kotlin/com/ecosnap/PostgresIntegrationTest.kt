@@ -20,6 +20,8 @@ import com.ecosnap.map.SuggestCollectionPointRequest
 import com.ecosnap.partner.PartnerRepository
 import com.ecosnap.partner.PartnerService
 import com.ecosnap.portal.PortalExtensionService
+import com.ecosnap.portal.ProposePlantRequest
+import com.ecosnap.portal.UpsertPlantCatalogRequest
 import com.ecosnap.reward.RewardService
 import com.ecosnap.scan.ScanService
 import com.ecosnap.security.AuthenticatedUser
@@ -418,6 +420,88 @@ class PostgresIntegrationTest {
         val persisted = jdbcClient.sql("SELECT COUNT(*) FROM users WHERE id = :id")
             .param("id", savedUserId).query(Long::class.java).single()
         assertEquals(1L, persisted)
+    }
+
+    @Test
+    fun `manager proposes plant, it stays hidden until admin approves, and reject deletes it`() {
+        val admin = createAdmin("adm_proposal", "adm_proposal@ecosnap.vn")
+        val partner = adminManagementService.createPartner(
+            admin.id,
+            CreatePartnerRequest(
+                code = "PG_PROPOSAL_01",
+                name = "Tiệm Đề Xuất",
+                address = "1 Hai Bà Trưng, Q.1",
+                latitude = 10.7760,
+                longitude = 106.7010,
+                managerUsername = "Mgr_Prop_01",
+                managerEmail = "mgr.prop01@ecosnap.vn",
+                managerPassword = "Password123!",
+                managerFullName = "Quản Lý Đề Xuất",
+            ),
+        )
+        val other = adminManagementService.createPartner(
+            admin.id,
+            CreatePartnerRequest(
+                code = "PG_PROPOSAL_02",
+                name = "Tiệm Khác",
+                address = "2 Hai Bà Trưng, Q.1",
+                latitude = 10.7761,
+                longitude = 106.7011,
+            ),
+        )
+        val mgrRow = authRepository.findByUsername("mgr_prop_01")!!
+        val manager = AuthenticatedUser(
+            id = mgrRow.id, username = mgrRow.username, role = "partner", partnerId = partner.id,
+            staffRole = "manager", adminLevel = null, displayName = "Quản Lý Đề Xuất",
+        )
+        val otherAdminView = AuthenticatedUser(
+            id = admin.id, username = admin.username, role = "admin", partnerId = other.id,
+            staffRole = null, adminLevel = "super_admin", displayName = admin.displayName,
+        )
+
+        val proposed = portalExtensionService.proposePlant(
+            manager,
+            ProposePlantRequest(name = "Kim Ngân PG", pointsCost = 120, characteristics = "Dễ trồng"),
+        )
+        assertEquals("pending", proposed.approvalStatus)
+
+        // Trùng tên -> 409
+        assertThrows(ApiException::class.java) {
+            portalExtensionService.proposePlant(manager, ProposePlantRequest(name = "kim ngân pg", pointsCost = 50))
+        }
+        // Chưa duyệt: ẩn khỏi cửa hàng đổi thưởng, chỉ tiệm đề xuất thấy, không tự bật được, không nhập chậu được
+        val customerId = createConfirmedCustomer("cust_proposal", "cust_proposal@ecosnap.vn")
+        assertTrue(rewardService.listPlants(customerId).plants.none { it.id == proposed.plantId })
+        val own = portalExtensionService.listPartnerPlantStockSummary(manager, null).single { it.id == proposed.plantId }
+        assertEquals("pending", own.approvalStatus)
+        assertTrue(portalExtensionService.listPartnerPlantStockSummary(otherAdminView, other.id).none { it.id == proposed.plantId })
+        portalExtensionService.updatePlantByManager(manager, proposed.plantId, UpsertPlantCatalogRequest(active = true, pointsCost = 130))
+        val stillHidden = jdbcClient.sql("SELECT is_active FROM plants WHERE id = :id")
+            .param("id", proposed.plantId).query(Boolean::class.java).single()
+        assertFalse(stillHidden)
+        assertThrows(ApiException::class.java) { partnerService.generatePlantItems(partner.id, proposed.plantId, 1) }
+        assertEquals("pending", adminManagementService.listPlants().first().approvalStatus)
+        assertEquals("Tiệm Đề Xuất", adminManagementService.listPlants().first().proposedByPartnerName)
+
+        // Duyệt: hiện cho mọi người, mã thành mã thường, nhập chậu được
+        portalExtensionService.approvePlant(admin.id, proposed.plantId)
+        val approved = adminManagementService.listPlants().single { it.id == proposed.plantId }
+        assertEquals("approved", approved.approvalStatus)
+        assertTrue(approved.isActive)
+        assertEquals(130, approved.pointsRequired)
+        assertTrue(approved.code.startsWith("kim_ngan_pg_"))
+        assertEquals(1, partnerService.generatePlantItems(partner.id, proposed.plantId, 1).items.size)
+        assertThrows(ApiException::class.java) { portalExtensionService.approvePlant(admin.id, proposed.plantId) }
+
+        // Từ chối: xóa đề xuất, ghi audit log
+        val toReject = portalExtensionService.proposePlant(manager, ProposePlantRequest(name = "Cây Bị Loại", pointsCost = 80))
+        portalExtensionService.rejectPlant(admin.id, toReject.plantId, "Trùng với Kim tiền")
+        val left = jdbcClient.sql("SELECT COUNT(*) FROM plants WHERE id = :id")
+            .param("id", toReject.plantId).query(Long::class.java).single()
+        assertEquals(0L, left)
+        val audits = jdbcClient.sql("SELECT COUNT(*) FROM audit_logs WHERE action IN ('APPROVE_PLANT', 'REJECT_PLANT')")
+            .query(Long::class.java).single()
+        assertEquals(2L, audits)
     }
 
     @Test

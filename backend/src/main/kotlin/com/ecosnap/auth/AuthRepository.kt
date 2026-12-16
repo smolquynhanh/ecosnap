@@ -103,6 +103,13 @@ class AuthRepository(
             .query(Long::class.java)
             .single() > 0
 
+    fun existsByEmailExcludingUser(email: String, excludeUserId: Long): Boolean =
+        jdbcClient.sql("SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(:email) AND id <> :userId")
+            .param("email", email)
+            .param("userId", excludeUserId)
+            .query(Long::class.java)
+            .single() > 0
+
     fun insertUser(
         username: String,
         email: String,
@@ -265,10 +272,11 @@ class AuthRepository(
             .update()
     }
 
-    fun updateProfile(userId: Long, fullName: String?, phone: String?) {
-        jdbcClient.sql("UPDATE users SET full_name = :name, phone = :phone WHERE id = :id")
+    fun updateProfile(userId: Long, fullName: String?, phone: String?, email: String) {
+        jdbcClient.sql("UPDATE users SET full_name = :name, phone = :phone, email = :email WHERE id = :id")
             .param("name", fullName)
             .param("phone", phone)
+            .param("email", email)
             .param("id", userId)
             .update()
     }

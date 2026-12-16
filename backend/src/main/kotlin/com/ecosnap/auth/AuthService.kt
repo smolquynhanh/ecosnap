@@ -222,7 +222,19 @@ class AuthService(
 
         val newName = req.fullName?.trim()?.takeIf { it.isNotEmpty() } ?: user.fullName
         val newPhone = if (req.phone != null) req.phone.trim().takeIf { it.isNotEmpty() } else user.phone
-        authRepository.updateProfile(userId, newName, newPhone)
+        val newEmail = req.email?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: user.email
+
+        if (!newEmail.equals(user.email, ignoreCase = true) &&
+            authRepository.existsByEmailExcludingUser(newEmail, userId)
+        ) {
+            throw ApiException(HttpStatus.CONFLICT, "EMAIL_EXISTS", "Địa chỉ email này đã được sử dụng bởi tài khoản khác")
+        }
+
+        try {
+            authRepository.updateProfile(userId, newName, newPhone, newEmail)
+        } catch (_: DuplicateKeyException) {
+            throw ApiException(HttpStatus.CONFLICT, "EMAIL_EXISTS", "Địa chỉ email này đã được sử dụng bởi tài khoản khác")
+        }
 
         if (!req.newPassword.isNullOrBlank()) {
             val cur = req.currentPassword.orEmpty()
