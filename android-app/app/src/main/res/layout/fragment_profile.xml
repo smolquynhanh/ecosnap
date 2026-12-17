@@ -273,54 +273,6 @@
                         app:tint="@color/eco_text_muted" />
                 </LinearLayout>
                 <LinearLayout
-                    android:id="@+id/rowServer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:minHeight="64dp"
-                    android:paddingHorizontal="@dimen/sp_4">
-                    <FrameLayout
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_circle_tint">
-                        <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_settings"
-                            app:tint="@color/eco_primary" />
-                    </FrameLayout>
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/sp_3"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/Eco.Text.Body"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Cài đặt máy chủ"
-                            android:textColor="@color/eco_text" />
-                        <TextView
-                            android:id="@+id/rowServerSub"
-                            style="@style/Eco.Text.Caption"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="" />
-                    </LinearLayout>
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/eco_text_muted" />
-                </LinearLayout>
-                <LinearLayout
                     android:id="@+id/rowLogout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

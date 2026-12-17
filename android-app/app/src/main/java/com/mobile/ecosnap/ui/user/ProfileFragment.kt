@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
@@ -16,7 +15,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.model.UserSummary
-import com.mobile.ecosnap.core.ui.ServerSettingsDialog
 import com.mobile.ecosnap.core.ui.performLogout
 import com.mobile.ecosnap.core.ui.snack
 import com.mobile.ecosnap.core.util.FormatUtil
@@ -55,11 +53,6 @@ class ProfileFragment : Fragment() {
         }
         b.rowEdit.setOnClickListener {
             startActivity(Intent(requireContext(), EditProfileActivity::class.java))
-        }
-        b.rowServer.setOnClickListener {
-            (activity as? AppCompatActivity)?.let { act ->
-                ServerSettingsDialog.show(act) { renderUser(container.sessionManager.currentUser.value) }
-            }
         }
         b.rowLogout.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
@@ -111,7 +104,6 @@ class ProfileFragment : Fragment() {
         }
         b.tvPoints.text = FormatUtil.points(u.points)
         b.tvTotalScans.text = (u.totalScans ?: 0).toString()
-        b.rowServerSub.text = container.sessionManager.getDisplayServerLabel()
     }
 
     private fun uploadAvatarUri(uri: Uri) {

@@ -6,21 +6,13 @@ import android.graphics.Color
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
-import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.ai.WasteCatalog
-import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.util.FormatUtil
-import com.mobile.ecosnap.core.util.Validators
-import com.mobile.ecosnap.databinding.DialogServerBinding
 import com.mobile.ecosnap.databinding.ItemCodeBinding
 import com.mobile.ecosnap.databinding.ItemPointBinding
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
@@ -138,83 +130,5 @@ object RedemptionStatusStyler {
                 ib.tvStatus.setTextColor(ctx.getColor(R.color.eco_error))
             }
         }
-    }
-}
-
-/**
- * Hộp thoại cấu hình Máy chủ API kèm nút "Kiểm tra" (`/api/v1/health`) dùng chung ở Login và Cá nhân.
- */
-object ServerSettingsDialog {
-    fun show(activity: AppCompatActivity, onSaved: () -> Unit = {}) {
-        val container = activity.appContainer
-        val b = DialogServerBinding.inflate(activity.layoutInflater)
-        b.etUrl.setText(
-            if (container.sessionManager.hasCustomApiBaseUrl() || !com.mobile.ecosnap.core.config.AppConfig.isDefaultBaseLocal()) {
-                container.sessionManager.getServerOrigin()
-            } else {
-                "http://127.0.0.1:3000"
-            }
-        )
-
-        val dlg = MaterialAlertDialogBuilder(activity)
-            .setTitle("Cài đặt máy chủ")
-            .setView(b.root)
-            .setNeutralButton("Kiểm tra", null)
-            .setNegativeButton("Mặc định Auto") { _, _ ->
-                container.sessionManager.setApiBaseUrl(null)
-                onSaved()
-            }
-            .setPositiveButton("Lưu", null)
-            .create()
-
-        dlg.setOnShowListener {
-            dlg.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                val raw = b.etUrl.text?.toString()?.trim().orEmpty()
-                val err = Validators.validateServerUrl(raw)
-                if (err != null) {
-                    b.tilUrl.error = err
-                    return@setOnClickListener
-                }
-                b.tilUrl.error = null
-                val previous = if (container.sessionManager.hasCustomApiBaseUrl()) {
-                    container.sessionManager.getApiBaseUrl()
-                } else {
-                    null
-                }
-                container.sessionManager.setApiBaseUrl(raw)
-                b.tvStatus.text = "Đang kiểm tra kết nối tới ${container.sessionManager.getApiBaseUrl()} …"
-
-                activity.lifecycleScope.launch {
-                    when (val res = container.ecoRepository.checkHealth()) {
-                        is ApiResult.Success -> {
-                            b.tvStatus.text = "✓ Kết nối thành công (${res.data.status ?: "ok"})! Bấm Lưu để áp dụng."
-                        }
-                        is ApiResult.Error -> {
-                            b.tvStatus.text = "✗ ${res.message}"
-                        }
-                    }
-                    container.sessionManager.setApiBaseUrl(previous)
-                }
-            }
-
-            dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val raw = b.etUrl.text?.toString()?.trim().orEmpty()
-                if (raw.isEmpty()) {
-                    container.sessionManager.setApiBaseUrl(null)
-                    onSaved()
-                    dlg.dismiss()
-                    return@setOnClickListener
-                }
-                val err = Validators.validateServerUrl(raw)
-                if (err != null) {
-                    b.tilUrl.error = err
-                } else {
-                    container.sessionManager.setApiBaseUrl(raw)
-                    onSaved()
-                    dlg.dismiss()
-                }
-            }
-        }
-        dlg.show()
     }
 }

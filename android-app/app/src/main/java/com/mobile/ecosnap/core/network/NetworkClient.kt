@@ -69,15 +69,8 @@ class NetworkClient(
             return@Interceptor chain.proceed(original)
         }
 
-        // Nếu người dùng đã chỉ định rõ địa chỉ máy chủ (VD: IP Wi-Fi LAN hoặc ngrok), dùng đúng địa chỉ đó
-        if (sessionManager.hasCustomApiBaseUrl()) {
-            val customBase = sessionManager.getApiBaseUrl().toHttpUrlOrNull()
-            val targetReq = if (customBase != null) rewriteBaseUrl(original, defaultBase, customBase) else original
-            return@Interceptor chain.proceed(targetReq)
-        }
-
         // Chế độ tự động mặc định cho Local Dev: chỉ thử nhanh `127.0.0.1:3000` (adb reverse) khi DEFAULT_BASE_URL là địa chỉ cục bộ.
-        // Nếu APK được đóng gói trỏ thẳng lên Cloud HTTPS (VD: Render), đi thẳng tới Cloud không qua loopback.
+        // Khi APK trỏ lên Cloud HTTPS (ecosnap-project.duckdns.org), đi thẳng tới Cloud không qua loopback.
         if (AppConfig.isDefaultBaseLocal()) {
             val loopbackBase = AppConfig.ADB_LOOPBACK_BASE_URL.toHttpUrlOrNull()
             val canReplayBody = original.body?.isOneShot() != true
@@ -165,23 +158,22 @@ class NetworkClient(
             } catch (_: SocketTimeoutException) {
                 ApiResult.Error(
                     code = "NETWORK_TIMEOUT",
-                    message = "Máy chủ phản hồi quá thời gian chờ (${sessionManager.getApiBaseUrl()}). " +
-                        "Nếu dùng máy thật hoặc Emulator bị chặn mạng nội bộ, hãy bấm biểu tượng bánh răng góc phải trên để chọn địa chỉ máy chủ.",
+                    message = "Máy chủ phản hồi quá thời gian chờ. Vui lòng kiểm tra kết nối mạng và thử lại.",
                 )
             } catch (_: ConnectException) {
                 ApiResult.Error(
                     code = "CONNECTION_REFUSED",
-                    message = "Không kết nối được máy chủ tại ${sessionManager.getApiBaseUrl()}. Hãy kiểm tra Backend đã chạy cổng 3000 chưa.",
+                    message = "Không kết nối được tới máy chủ EcoSnap. Vui lòng thử lại sau ít phút.",
                 )
             } catch (_: UnknownHostException) {
                 ApiResult.Error(
                     code = "UNKNOWN_HOST",
-                    message = "Không tìm thấy địa chỉ máy chủ (${sessionManager.getApiBaseUrl()}). Vui lòng kiểm tra Wi-Fi hoặc cấu hình Server URL.",
+                    message = "Không có kết nối Internet hoặc không tìm thấy máy chủ. Vui lòng kiểm tra Wi-Fi/4G.",
                 )
             } catch (_: IOException) {
                 ApiResult.Error(
                     code = "NETWORK_ERROR",
-                    message = "Lỗi kết nối mạng. Vui lòng kiểm tra kết nối tới Backend (${sessionManager.getApiBaseUrl()}).",
+                    message = "Lỗi kết nối mạng. Vui lòng kiểm tra Wi-Fi/4G và thử lại.",
                 )
             } catch (ex: Exception) {
                 ApiResult.Error(
