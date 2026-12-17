@@ -12,24 +12,11 @@
         android:paddingHorizontal="@dimen/sp_5"
         android:paddingBottom="@dimen/sp_5">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnServer"
-            style="@style/Eco.Button.Text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginTop="@dimen/sp_2"
-            android:text="Máy chủ"
-            android:textColor="@color/eco_text_muted"
-            android:textSize="@dimen/text_caption"
-            app:icon="@drawable/ic_settings"
-            app:iconTint="@color/eco_text_muted" />
-
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/sp_4"
+            android:layout_marginTop="@dimen/sp_8"
             android:gravity="center_vertical">
             <ImageView
                 android:layout_width="56dp"

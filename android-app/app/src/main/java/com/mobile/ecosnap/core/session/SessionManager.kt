@@ -79,31 +79,18 @@ class SessionManager(
         }
     }
 
-    fun hasCustomApiBaseUrl(): Boolean =
-        !prefs.getString(KEY_CUSTOM_BASE_URL, null).isNullOrBlank()
-
-    fun getApiBaseUrl(): String {
-        val custom = prefs.getString(KEY_CUSTOM_BASE_URL, null)
-        return AppConfig.normalizeApiBaseUrl(custom)
-    }
+    fun getApiBaseUrl(): String = AppConfig.DEFAULT_BASE_URL
 
     fun getServerOrigin(): String =
         getApiBaseUrl().substringBefore("/api/v1").trimEnd('/')
 
-    fun getDisplayServerLabel(): String =
-        if (hasCustomApiBaseUrl() || !AppConfig.isDefaultBaseLocal()) {
-            getServerOrigin().removePrefix("http://").removePrefix("https://")
-        } else {
-            "Local (127.0.0.1 / 10.0.2.2:3000)"
-        }
-
     /**
      * Chuẩn hóa đường dẫn ảnh `/static/...` hoặc `http://localhost:3000/uploads/...`
-     * sang đúng host máy chủ đang kết nối (Cloud HTTPS, IP LAN máy thật hoặc Local Emulator/USB).
+     * sang đúng host máy chủ đang kết nối.
      */
     fun resolveAssetUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
-        val origin = if (hasCustomApiBaseUrl() || !AppConfig.isDefaultBaseLocal()) {
+        val origin = if (!AppConfig.isDefaultBaseLocal()) {
             getServerOrigin()
         } else {
             detectedLocalOrigin
@@ -118,15 +105,6 @@ class SessionManager(
         return "$origin/${url.trimStart('/')}"
     }
 
-    fun setApiBaseUrl(rawUrl: String?) {
-        val cleaned = rawUrl?.trim().orEmpty()
-        if (cleaned.isEmpty()) {
-            prefs.edit().remove(KEY_CUSTOM_BASE_URL).apply()
-        } else {
-            prefs.edit().putString(KEY_CUSTOM_BASE_URL, AppConfig.normalizeApiBaseUrl(cleaned)).apply()
-        }
-    }
-
     private fun loadStoredUser(): UserSummary? {
         val json = prefs.getString(KEY_USER_JSON, null) ?: return null
         return runCatching { gson.fromJson(json, UserSummary::class.java) }.getOrNull()
@@ -135,7 +113,6 @@ class SessionManager(
     companion object {
         private const val KEY_TOKEN = "jwt_token"
         private const val KEY_USER_JSON = "user_summary_json"
-        private const val KEY_CUSTOM_BASE_URL = "custom_api_base_url"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
     }
 }

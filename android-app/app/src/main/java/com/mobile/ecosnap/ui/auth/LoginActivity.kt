@@ -7,7 +7,6 @@ import androidx.lifecycle.lifecycleScope
 import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.RoleRouter
-import com.mobile.ecosnap.core.ui.ServerSettingsDialog
 import com.mobile.ecosnap.core.ui.hideKeyboard
 import com.mobile.ecosnap.core.ui.setDebouncedClickListener
 import com.mobile.ecosnap.core.ui.visible
@@ -29,7 +28,6 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(
             binding.tvError.text = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."
             binding.tvError.visible(true)
         }
-        updateServerLabel()
 
         binding.btnLogin.setDebouncedClickListener { submitLogin() }
         binding.etPassword.setOnEditorActionListener { _, actionId, _ ->
@@ -49,9 +47,6 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(
                     .putExtra(EXTRA_EMAIL, binding.etEmail.text?.toString()?.trim().orEmpty())
             )
         }
-        binding.btnServer.setDebouncedClickListener {
-            ServerSettingsDialog.show(this) { updateServerLabel() }
-        }
 
         // 4 Chip điền nhanh cho đủ cả 4 vai trò (Customer · Partner Manager · Partner Staff · Admin)
         binding.chipDemoUser.setOnClickListener { fillCredentials("user@ecosnap.local", "EcoUser@2026") }
@@ -66,10 +61,6 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(
         binding.tilEmail.error = null
         binding.tilPassword.error = null
         binding.tvError.visible(false)
-    }
-
-    private fun updateServerLabel() {
-        binding.btnServer.text = "Máy chủ: ${container.sessionManager.getDisplayServerLabel()}"
     }
 
     private fun submitLogin() {
