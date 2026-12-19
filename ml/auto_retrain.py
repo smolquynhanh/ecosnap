@@ -47,7 +47,7 @@ class Api:
         if not self.base.endswith("/api/v1"):
             self.base += "/api/v1"
         self.s = requests.Session()
-        # Cloud miễn phí (Render) có thể ngủ đông ~60s -> timeout rộng
+        # Để rộng vì Neon có thể mất thời gian thức dậy sau khi ngủ
         self.timeout = 120
         r = self.s.post(f"{self.base}/auth/login", json={"email": email, "password": password}, timeout=self.timeout)
         if not r.ok:
