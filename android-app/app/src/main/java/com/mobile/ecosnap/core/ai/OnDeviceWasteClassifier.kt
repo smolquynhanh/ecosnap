@@ -57,6 +57,10 @@ object OnDeviceWasteClassifier {
         val isNotWaste: Boolean
             get() = categoryCode == WasteCatalog.NOT_WASTE
 
+        /** Quần áo, giày dép: chỉ hướng dẫn xử lý, không được lưu hay cộng điểm. */
+        val isTextile: Boolean
+            get() = categoryCode == WasteCatalog.TEXTILE
+
         val isLowConfidence: Boolean
             get() = confidence01 < LOW_CONFIDENCE_THRESHOLD
 
@@ -164,7 +168,7 @@ object OnDeviceWasteClassifier {
 
         val alternatives = ranked
             .drop(1)
-            .filter { it.key != WasteCatalog.NOT_WASTE }
+            .filter { it.key !in WasteCatalog.MODEL_ONLY_LABELS }
             .take(MAX_RESULTS - 1)
             .filter { it.value >= 0.005 }
             .map { entry -> entry.key to (entry.value * 100.0).toFloat() }

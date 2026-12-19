@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Huấn luyện MobileNetV3 (Small / Large) cho 8 nhóm rác EcoSnap và lớp not_waste, hỗ trợ trộn trực tiếp
+Huấn luyện MobileNetV3 (Small / Large) cho 8 nhóm rác EcoSnap và hai lớp textile, not_waste, hỗ trợ trộn trực tiếp
 gói `.zip` Active Learning xuất từ Backend (`GET /api/v1/admin/dataset/export`),
 lượng tử hóa TFLite (float16 / dynamic / int8) và nhúng TFLite Model Metadata chuẩn MediaPipe.
 
@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -119,6 +120,33 @@ def compute_class_weights(counts: dict[str, int]) -> dict[int, float]:
     return weights
 
 
+def random_crop_and_color(images: tf.Tensor, output_size: int) -> tf.Tensor:
+    """Cắt ngẫu nhiên 35-100% diện tích ảnh và đổi độ sáng, tương phản, độ đậm màu; mỗi ảnh một mức riêng.
+
+    Mô phỏng ảnh người dùng chụp: vật bị cắt mất một phần, ở gần hoặc lệch tâm, thiếu sáng, ám màu.
+    """
+    n = tf.shape(images)[0]
+    area = tf.random.uniform([n], 0.35, 1.0)
+    ratio = tf.exp(tf.random.uniform([n], tf.math.log(3 / 4), tf.math.log(4 / 3)))
+    h = tf.minimum(tf.sqrt(area / ratio), 1.0)
+    w = tf.minimum(tf.sqrt(area * ratio), 1.0)
+    y = tf.random.uniform([n]) * (1.0 - h)
+    x = tf.random.uniform([n]) * (1.0 - w)
+    out = tf.image.crop_and_resize(
+        images, tf.stack([y, x, y + h, x + w], axis=1), tf.range(n), (output_size, output_size)
+    )
+
+    def factor(spread: float) -> tf.Tensor:
+        return tf.random.uniform([n, 1, 1, 1], 1.0 - spread, 1.0 + spread)
+
+    out *= factor(0.35)
+    mean = tf.reduce_mean(out, axis=[1, 2, 3], keepdims=True)
+    out = (out - mean) * factor(0.3) + mean
+    gray = tf.image.rgb_to_grayscale(out)
+    out = (out - gray) * factor(0.3) + gray
+    return tf.clip_by_value(out, 0.0, 255.0)
+
+
 def build_datasets(
     train_dir: Path,
     val_dir: Path,
@@ -126,12 +154,14 @@ def build_datasets(
     batch_size: int,
     seed: int,
 ) -> tuple[tf.data.Dataset, tf.data.Dataset]:
+    # Nạp lớn hơn đầu vào của model để phần bị cắt ra vẫn còn nét
+    load_size = round(input_size * 1.25)
     train_ds = tf.keras.utils.image_dataset_from_directory(
         train_dir,
         labels="inferred",
         label_mode="int",
         class_names=CANONICAL_CLASSES,
-        image_size=(input_size, input_size),
+        image_size=(load_size, load_size),
         batch_size=batch_size,
         shuffle=True,
         seed=seed,
@@ -146,22 +176,17 @@ def build_datasets(
         shuffle=False,
     )
 
-    augmenter = tf.keras.Sequential(
+    flip_rotate = tf.keras.Sequential(
         [
             tf.keras.layers.RandomFlip("horizontal"),
             tf.keras.layers.RandomRotation(0.08),
-            tf.keras.layers.RandomZoom(0.12),
-            tf.keras.layers.RandomContrast(0.25),
-            tf.keras.layers.RandomBrightness(0.25, value_range=(0, 255)),
-            tf.keras.layers.RandomTranslation(0.1, 0.1),
         ],
-        name="data_augmentation",
+        name="flip_rotate",
     )
 
     def preprocess_train(images: tf.Tensor, labels: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor]:
-        augmented = augmenter(images, training=True)
-        normalized = (tf.cast(augmented, tf.float32) - 127.5) / 127.5
-        return normalized, labels
+        augmented = random_crop_and_color(flip_rotate(images, training=True), input_size)
+        return (augmented - 127.5) / 127.5, labels
 
     def preprocess_val(images: tf.Tensor, labels: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor]:
         normalized = (tf.cast(images, tf.float32) - 127.5) / 127.5
@@ -203,13 +228,12 @@ def build_mobilenetv3_model(
     return model, backbone
 
 
-def unfreeze_top_layers(backbone: tf.keras.Model, unfreeze_last_n: int = 45) -> None:
-    """Mở khóa phần ngọn của MobileNetV3 để tinh chỉnh, giữ nguyên BatchNormalization ở chế độ đóng băng."""
+def unfreeze_backbone(backbone: tf.keras.Model, last_n: int = 0) -> None:
+    """Mở khóa last_n tầng cuối của MobileNetV3 (0 = toàn bộ), giữ nguyên BatchNormalization ở chế độ đóng băng."""
     backbone.trainable = True
-    for layer in backbone.layers[:-unfreeze_last_n]:
-        layer.trainable = False
-    for layer in backbone.layers[-unfreeze_last_n:]:
-        if isinstance(layer, tf.keras.layers.BatchNormalization):
+    frozen_until = len(backbone.layers) - last_n if last_n > 0 else 0
+    for i, layer in enumerate(backbone.layers):
+        if i < frozen_until or isinstance(layer, tf.keras.layers.BatchNormalization):
             layer.trainable = False
 
 
@@ -275,6 +299,35 @@ def dir_fingerprint(root: Path) -> str:
     for cls, digest in sorted(entries):
         h.update(f"{cls}:{digest}\n".encode("utf-8"))
     return h.hexdigest()[:16]
+
+
+def evaluate_test(model: tf.keras.Model, test_dir: Path, input_size: int, batch_size: int) -> dict:
+    """Chấm điểm trên tập test: tập này không tham gia train, cũng không dùng để chọn epoch."""
+    ds = tf.keras.utils.image_dataset_from_directory(
+        test_dir, labels="inferred", label_mode="int", class_names=CANONICAL_CLASSES,
+        image_size=(input_size, input_size), batch_size=batch_size, shuffle=False,
+    )
+    names = [Path(p).name for p in ds.file_paths]  # .map() làm mất file_paths
+    y_true, y_pred, conf = predict_arrays(model, ds.map(lambda x, y: ((x - 127.5) / 127.5, y)))
+    labels_all = list(range(len(CANONICAL_CLASSES)))
+    report = classification_report(
+        y_true, y_pred, labels=labels_all, target_names=CANONICAL_CLASSES, output_dict=True, zero_division=0
+    )
+    # prepare_dataset.py đặt tên <lớp>_test_<nguồn>_<số>.jpg
+    sources = np.array([m.group(1) if (m := re.search(r"_test_(.+)_\d+\.\w+$", n)) else "?" for n in names])
+    return {
+        **summarize(y_true, y_pred, conf),
+        "macro_f1": round(float(report["macro avg"]["f1-score"]), 4),
+        "per_class": {cls: report[cls] for cls in CANONICAL_CLASSES},
+        "by_source": {
+            str(src): {
+                "samples": int(np.sum(sources == src)),
+                "accuracy": round(float(np.mean((y_true == y_pred)[sources == src])), 4),
+            }
+            for src in sorted(set(sources))
+        },
+        "confusion_matrix": confusion_matrix(y_true, y_pred, labels=labels_all).tolist(),
+    }
 
 
 def evaluate_and_save_metrics(
@@ -388,11 +441,16 @@ def main() -> None:
         help="Tệp .zip xuất từ GET /api/v1/admin/dataset/export để fine-tune Active Learning",
     )
     parser.add_argument("--feedback-oversample", type=int, default=2)
-    parser.add_argument("--variant", choices=["small", "large"], default="small")
+    parser.add_argument("--variant", choices=["small", "large"], default="large")
     parser.add_argument("--input-size", type=int, default=224)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--head-epochs", type=int, default=8)
-    parser.add_argument("--finetune-epochs", type=int, default=15)
+    parser.add_argument("--finetune-epochs", type=int, default=30)
+    parser.add_argument("--unfreeze-layers", type=int, default=0,
+                        help="Số tầng cuối của backbone được fine-tune ở pha 2 (0 = toàn bộ)")
+    parser.add_argument("--checkpoint", type=Path, default=None,
+                        help="Ghi trọng số tốt nhất của pha 2 ra tệp .weights.h5 sau mỗi epoch có cải thiện (nên để trên Drive). "
+                             "Mất kết nối thì chạy lại với --init-weights TỆP_NÀY --head-epochs 0")
     parser.add_argument(
         "--quantization",
         choices=["float16", "dynamic", "int8", "none"],
@@ -481,20 +539,29 @@ def main() -> None:
 
         if args.finetune_epochs > 0:
             print(f"\n--- PHA 2: Fine-tune MobileNetV3 ({args.finetune_epochs} epochs) ---")
-            unfreeze_top_layers(backbone, unfreeze_last_n=45)
+            unfreeze_backbone(backbone, last_n=args.unfreeze_layers)
             steps_per_epoch = max(1, sum(counts.values()) // args.batch_size)
+            # Tăng dần LR trong epoch đầu để backbone vừa mở khóa không bị xáo trộn đột ngột
+            warmup_steps = min(steps_per_epoch, steps_per_epoch * args.finetune_epochs // 2)
             cosine_lr = tf.keras.optimizers.schedules.CosineDecay(
-                initial_learning_rate=1e-4,
-                decay_steps=steps_per_epoch * args.finetune_epochs,
+                initial_learning_rate=1e-6,
+                warmup_target=1e-4,
+                warmup_steps=warmup_steps,
+                decay_steps=steps_per_epoch * args.finetune_epochs - warmup_steps,
                 alpha=0.05,
             )
             callbacks = [
                 tf.keras.callbacks.EarlyStopping(
                     monitor="val_accuracy",
-                    patience=4,
+                    patience=6,
                     restore_best_weights=True,
                 )
             ]
+            if args.checkpoint is not None:
+                args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+                callbacks.append(tf.keras.callbacks.ModelCheckpoint(
+                    str(args.checkpoint), monitor="val_accuracy", save_best_only=True, save_weights_only=True,
+                ))
             model.compile(
                 optimizer=tf.keras.optimizers.Adam(learning_rate=cosine_lr),
                 loss=tf.keras.losses.SparseCategoricalCrossentropy(),
@@ -512,6 +579,17 @@ def main() -> None:
             model, val_ds, args.output_dir, args.model_version,
             val_fingerprint=dir_fingerprint(val_src), realworld_ds=realworld_ds,
         )
+
+        test_src = args.data_dir / "test"
+        if test_src.is_dir():
+            test = metrics["test"] = evaluate_test(model, test_src, args.input_size, args.batch_size)
+            print(f"[TEST] Accuracy = {test['accuracy']:.2%} · macro F1 = {test['macro_f1']:.4f} · "
+                  f"precision@0.85 = {test['reward_threshold_85_precision']}")
+            for src, r in test["by_source"].items():
+                print(f"  {src:<16} {r['accuracy']:.2%} ({r['samples']} ảnh)")
+        else:  # tập dữ liệu chia từ trước khi có test/
+            metrics["test"] = None
+            print(f"[TEST] Không có {test_src}: chạy lại prepare_dataset.py để có tập test.")
 
         # Lưu trọng số để nếu bước sau lỗi thì khỏi train lại: dùng --init-weights ... --head-epochs 0 --finetune-epochs 0
         model.save_weights(args.output_dir / "model.weights.h5")

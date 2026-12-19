@@ -3,7 +3,7 @@
 Chuyển TACO (annotation COCO) thành thư mục theo lớp để prepare_dataset.py đọc được.
 
 Mỗi bounding box được cắt (kèm lề) và lưu vào <output>/<lớp>/, với <lớp> là một trong
-plastic, paper, metal, glass, organic, battery, general (tên thư mục đã có trong prepare_dataset).
+plastic, paper, metal, glass, organic, battery, general, textile (tên thư mục đã có trong prepare_dataset).
 TACO không có lớp electronics. Giấy phép TACO: CC BY 4.0, cần ghi nguồn (xem DATASETS.md).
 
 Dùng:
@@ -30,8 +30,9 @@ KEYWORD_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("paper", ("paper", "carton", "cardboard", "magazine", "toilet tube", "pizza box", "normal paper")),
     ("plastic", ("plastic", "bottle", "straw", "tupperware", "spread tub", "six pack", "film",
                  "carrier bag", "polypropylene", "crisp packet", "squeezable", "lid", "blister")),
+    ("textile", ("shoe",)),
     # Rác sinh hoạt khác / không tái chế
-    ("general", ("tissue", "foam", "styrofoam", "cigarette", "shoe", "rope", "garbage bag",
+    ("general", ("tissue", "foam", "styrofoam", "cigarette", "rope", "garbage bag",
                  "unlabeled", "wrapping", "disposable", "cup", "glove", "utensil")),
 ]
 
@@ -73,35 +74,45 @@ def main() -> None:
     images = {im["id"]: im for im in data["images"]}
     saved: Counter[str] = Counter()
     unmapped: Counter[str] = Counter()
-    small = missing = 0
+    small = missing = broken = 0
 
+    # Gom theo ảnh để mỗi ảnh (vài MB) chỉ phải giải mã một lần
+    by_image: dict[int, list[tuple[dict, str]]] = {}
     for ann in data["annotations"]:
         name = cats[ann["category_id"]]
         cls = map_category(name)
         if cls is None:
             unmapped[name] += 1
-            continue
-        im = images[ann["image_id"]]
-        path = args.taco_dir / im["file_name"]
+        elif min(ann["bbox"][2:]) < args.min_size:
+            small += 1
+        else:
+            by_image.setdefault(ann["image_id"], []).append((ann, cls))
+
+    for image_id, anns in by_image.items():
+        path = args.taco_dir / images[image_id]["file_name"]
         if not path.is_file():
             missing += 1
             continue
-        x, y, w, h = ann["bbox"]
-        if min(w, h) < args.min_size:
-            small += 1
+        try:
+            with Image.open(path) as raw:
+                img = ImageOps.exif_transpose(raw).convert("RGB")  # TACO có ảnh kèm EXIF xoay
+        except OSError:  # tải dở hoặc tệp hỏng
+            broken += 1
             continue
-        with Image.open(path) as img:
-            img = ImageOps.exif_transpose(img).convert("RGB")  # TACO có ảnh kèm EXIF xoay
+        # bbox tính theo kích thước trong annotation; bản ảnh tải về có thể đã bị thu nhỏ
+        sx, sy = img.width / images[image_id]["width"], img.height / images[image_id]["height"]
+        for ann, cls in anns:
+            x, y, w, h = ann["bbox"]
             mx, my = w * args.margin, h * args.margin
-            box = (max(0, int(x - mx)), max(0, int(y - my)),
-                   min(img.width, int(x + w + mx)), min(img.height, int(y + h + my)))
+            box = (max(0, int((x - mx) * sx)), max(0, int((y - my) * sy)),
+                   min(img.width, int((x + w + mx) * sx)), min(img.height, int((y + h + my) * sy)))
             out = args.output_dir / cls
             out.mkdir(parents=True, exist_ok=True)
-            img.crop(box).save(out / f"taco_{ann['image_id']}_{ann['id']}.jpg", quality=92)
-        saved[cls] += 1
+            img.crop(box).save(out / f"taco_{image_id}_{ann['id']}.jpg", quality=92)
+            saved[cls] += 1
 
     print("Đã cắt:", dict(saved))
-    print(f"Bỏ qua: {small} bbox quá nhỏ, {missing} ảnh không tìm thấy.")
+    print(f"Bỏ qua: {small} bbox quá nhỏ, {missing} ảnh không tìm thấy, {broken} ảnh hỏng.")
     if unmapped:
         print(f"[LƯU Ý] Nhóm chưa có quy tắc ánh xạ: {dict(unmapped)}")
 

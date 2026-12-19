@@ -6,4 +6,5 @@ organic
 battery
 electronics
 general
+textile
 not_waste

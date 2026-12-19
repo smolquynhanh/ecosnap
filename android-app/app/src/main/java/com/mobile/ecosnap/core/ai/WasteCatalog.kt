@@ -14,6 +14,30 @@ data class WasteClassUiInfo(
     val guidance: String,
 )
 
+/** AI chỉ nhận ra quần áo, giày dép, không biết đồ còn dùng hay bỏ đi, nên app hỏi người dùng rồi mới hướng dẫn. */
+enum class TextileCondition(val label: String, val guidance: String) {
+    WEARABLE(
+        "Còn dùng được",
+        "1. Giặt sạch, phơi khô, gấp gọn.\n2. Quyên góp, tặng hoặc bán lại cho người cần.\n3. Giày dép: buộc thành đôi để không bị lạc.",
+    ),
+    TORN_CLOTHES(
+        "Quần áo rách, sờn",
+        "1. Cắt bỏ cúc, khóa kéo.\n2. Cắt làm giẻ lau.\n3. Phần còn lại: mang đến điểm thu gom, tái chế vải.",
+    ),
+    BROKEN_SHOES(
+        "Giày dép hỏng",
+        "1. Giày dép làm từ nhiều chất liệu dán với nhau nên thường khó tái chế.\n2. Nếu có nơi nhận giày dép cũ thì mang đến đó.\n3. Không có nơi thu gom thì bỏ vào rác sinh hoạt khác.",
+    ),
+    SOILED(
+        "Dính dầu, mốc, hóa chất",
+        "1. Không quyên góp và không tái chế.\n2. Dính dầu mỡ hoặc mốc: gói kín, bỏ vào rác sinh hoạt khác.\n3. Dính hóa chất, sơn, xăng: để riêng, mang đến điểm thu gom rác nguy hại.",
+    ),
+    IN_USE(
+        "Đồ đang dùng",
+        "Đây không phải rác. Hãy chụp gần và rõ món đồ bạn muốn bỏ nhé.",
+    ),
+}
+
 object WasteCatalog {
 
     /** Thứ tự phải khớp `V2__seed_catalog.sql`, `assets/labels.txt` và metadata của model. */
@@ -31,11 +55,20 @@ object WasteCatalog {
     /** Nhãn "không phải rác": chỉ có trong model, không phải một nhóm rác (không hiển thị chip, không lưu lên server). */
     const val NOT_WASTE = "not_waste"
 
-    /** Thứ tự nhãn đầu ra của model: 8 nhóm rác rồi tới [NOT_WASTE]. */
-    val MODEL_LABELS: List<String> = CANONICAL_CODES + NOT_WASTE
+    /** Quần áo, giày dép: chỉ có trong model như [NOT_WASTE]. App chỉ hướng dẫn, không lưu và không cộng điểm. */
+    const val TEXTILE = "textile"
+
+    /** Các nhãn server không biết: không được gửi lên hay cho người dùng chọn. */
+    val MODEL_ONLY_LABELS: List<String> = listOf(TEXTILE, NOT_WASTE)
+
+    /** Thứ tự nhãn đầu ra của model: 8 nhóm rác rồi tới [MODEL_ONLY_LABELS]. */
+    val MODEL_LABELS: List<String> = CANONICAL_CODES + MODEL_ONLY_LABELS
 
     private val aliasMap: Map<String, String> = mapOf(
         NOT_WASTE to NOT_WASTE,
+        TEXTILE to TEXTILE,
+        "clothes" to TEXTILE,
+        "shoes" to TEXTILE,
         "plastic" to "plastic",
         "paper" to "paper",
         "cardboard" to "paper",
