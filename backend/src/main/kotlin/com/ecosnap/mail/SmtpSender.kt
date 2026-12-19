@@ -12,12 +12,7 @@ import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Component
 import java.nio.charset.StandardCharsets
 
-/**
- * Gửi email qua SMTP trên thread nền.
- *
- * Tách thành bean riêng để `@Async` thực sự có hiệu lực: Spring chỉ áp dụng `@Async` khi gọi qua proxy,
- * lời gọi nội bộ trong cùng một class (`this.send(...)`) sẽ chạy đồng bộ.
- */
+/** Tách bean riêng vì `@Async` chỉ có hiệu lực khi gọi qua proxy của Spring. */
 @Component
 class SmtpSender(
     private val mailSenderProvider: ObjectProvider<JavaMailSender>,
@@ -46,11 +41,6 @@ class SmtpSender(
         }
     }
 
-    /**
-     * Gửi email HTML kèm bản dự phòng plain-text và ảnh nhúng nội tuyến (`cid:<contentId>`).
-     * Ảnh được đính kèm trực tiếp trong MIME nên hiển thị ổn định trên Gmail, Outlook, Apple Mail
-     * mà không bị chặn tải ảnh từ URL ngoài.
-     */
     @Async
     fun sendHtmlWithInlineImage(
         to: String,

@@ -115,9 +115,7 @@ class AuthService(
     }
 
     /**
-     * Sinh và gửi OTP sau khi kiểm tra giới hạn tần suất ở server (không chỉ dựa vào đồng hồ đếm ngược trên app):
-     * tối thiểu [OTP_RESEND_COOLDOWN_SEC] giây giữa 2 lần gửi và tối đa [OTP_MAX_PER_HOUR] mã mỗi giờ
-     * cho cùng (email, mục đích). Chặn spam hộp thư và việc xin mã mới liên tục để có thêm lượt đoán.
+     * Giới hạn tần suất gửi OTP ở server: chặn spam hộp thư và việc xin mã mới liên tục để có thêm lượt đoán.
      */
     private fun issueOtp(email: String, fullName: String?, purpose: String) {
         val stats = authRepository.lockAndGetOtpIssueStats(email, purpose)

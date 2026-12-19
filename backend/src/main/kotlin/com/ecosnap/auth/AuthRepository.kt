@@ -166,9 +166,8 @@ class AuthRepository(
     data class OtpIssueStats(val secondsSinceLast: Long?, val sentLastHour: Long)
 
     /**
-     * Thống kê số mã đã gửi cho (email, purpose) trong 1 giờ qua để chặn spam gửi mã.
-     * Giữ advisory lock theo (email, purpose) tới hết transaction để các request song song
-     * không cùng vượt qua bước kiểm tra.
+     * Đếm số mã đã gửi trong 1 giờ qua. Giữ advisory lock theo (email, purpose) tới hết transaction
+     * để các request song song không cùng vượt qua bước kiểm tra.
      */
     fun lockAndGetOtpIssueStats(email: String, purpose: String): OtpIssueStats {
         val cleanEmail = email.trim().lowercase()

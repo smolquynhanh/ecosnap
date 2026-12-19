@@ -1,4 +1,4 @@
-# Profile `prod` — dùng khi deploy Cloud (Render / Railway / Fly.io / VPS Docker):
+# Profile `prod` — dùng khi deploy lên EC2:
 #   SPRING_PROFILES_ACTIVE=prod
 # Bắt buộc truyền biến môi trường JWT_SECRET (>= 32 byte, khác chuỗi mặc định) và DATABASE_URL / DB_URL.
 spring:

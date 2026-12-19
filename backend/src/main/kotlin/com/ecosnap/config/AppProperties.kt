@@ -12,10 +12,7 @@ data class AppProperties(
     val scan: ScanProperties = ScanProperties(),
     val reward: RewardProperties = RewardProperties(),
     val bootstrapAdmin: BootstrapAdminProperties = BootstrapAdminProperties(),
-    /**
-     * Bật tạo dữ liệu demo lúc khởi động (tài khoản demo có mật khẩu cố định, cây, kho barcode,
-     * lịch sử quét mẫu…). Mặc định TẮT; chỉ bật trên máy dev hoặc bản demo đồ án qua DEMO_BOOTSTRAP=true.
-     */
+    /** Tạo dữ liệu demo lúc khởi động (tài khoản demo có mật khẩu cố định), không bật trên production. */
     val demoBootstrap: Boolean = false,
 ) {
     data class MailProperties(

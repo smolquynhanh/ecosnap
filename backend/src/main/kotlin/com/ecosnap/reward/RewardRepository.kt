@@ -499,8 +499,6 @@ class RewardRepository(
         return updated
     }
 
-    // ==================== Cân bằng giữ chỗ (ReservationRebalanceService) ====================
-
     data class AffectedRedemptionRow(
         val id: Long,
         val userId: Long,
@@ -517,7 +515,6 @@ class RewardRepository(
         jdbcClient.sql("SELECT id FROM plants ORDER BY id FOR UPDATE").query(Long::class.java).list()
     }
 
-    /** Phiếu còn hạn đang gắn cứng vào trạm đã tạm ngưng. */
     fun findPendingAtInactivePartners(): List<AffectedRedemptionRow> =
         jdbcClient.sql(
             """
@@ -572,7 +569,6 @@ class RewardRepository(
             .query { rs, _ -> mapAffected(rs) }
             .list()
 
-    /** Bỏ gắn trạm: phiếu trở thành "đổi tại trạm bất kỳ còn cây". */
     fun releasePartnerReservations(redemptionIds: List<Long>): Int {
         if (redemptionIds.isEmpty()) return 0
         return jdbcClient.sql(

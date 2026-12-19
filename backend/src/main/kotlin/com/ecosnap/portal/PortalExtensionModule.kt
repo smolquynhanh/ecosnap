@@ -36,8 +36,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-// ==================== DTOs ====================
-
 data class LeaderEntryDto(
     val rank: Int,
     val userId: Long,
@@ -256,7 +254,6 @@ data class EmailLogItemDto(
 
 data class SimpleOkResponse(val ok: Boolean = true, val message: String)
 
-/** Quản lý tiệm đề xuất loại cây mới; cây bị ẩn cho tới khi Admin duyệt. */
 data class ProposePlantRequest(
     @field:NotBlank(message = "Tên cây không được để trống")
     @field:Size(min = 2, max = 100, message = "Tên cây gồm 2–100 ký tự")
@@ -312,8 +309,6 @@ object PlantProposalCode {
 
     fun forApproved(name: String) = "${slug(name, 40)}_${rand()}"
 }
-
-// ==================== SERVICE ====================
 
 @Service
 class PortalExtensionService(
@@ -562,7 +557,6 @@ class PortalExtensionService(
         )
     }
 
-    /** Thống kê của riêng cửa hàng (chỉ Quản lý): đơn đã giao theo ngày, theo loại cây, tồn kho */
     @Transactional(readOnly = true)
     fun getPartnerStats(user: AuthenticatedUser, requestedPartnerId: Long?): PartnerStatsDto {
         val partnerId = partnerService.resolveManagerPartnerId(user, requestedPartnerId)
@@ -778,7 +772,6 @@ class PortalExtensionService(
             """.trimIndent()
         ).query { rs, _ -> rs.getLong("total") to rs.getLong("corrected") }.single()
 
-        // Theo nhóm AI dự đoán: nhóm nào bị người dùng sửa nhiều nhất
         val byClass = jdbcClient.sql(
             """
             SELECT wc.code, wc.name, wc.color_hex,
@@ -803,7 +796,6 @@ class PortalExtensionService(
             )
         }.list()
 
-        // Theo phiên bản model (toàn thời gian) để so sánh khi cập nhật model mới
         val versions = jdbcClient.sql(
             """
             SELECT mv.version, mv.is_active,
@@ -1187,7 +1179,6 @@ class PortalExtensionService(
         return SimpleOkResponse(message = "Đã từ chối và xóa đề xuất \"$name\"")
     }
 
-    /** Khóa dòng đề xuất; báo lỗi nếu không tồn tại hoặc không phải đề xuất chờ duyệt. */
     private fun lockProposal(plantId: Long): Pair<String, String> {
         val row = jdbcClient.sql("SELECT code, name FROM plants WHERE id = :id FOR UPDATE")
             .param("id", plantId)
@@ -1232,8 +1223,6 @@ class PortalExtensionService(
         return SimpleOkResponse(message = "Đã xóa điểm thu gom")
     }
 }
-
-// ==================== CONTROLLERS ====================
 
 @RestController
 @RequestMapping("/api/v1")

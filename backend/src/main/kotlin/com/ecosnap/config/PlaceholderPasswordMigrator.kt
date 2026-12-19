@@ -8,14 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 
-/**
- * Khởi tạo dữ liệu demo lúc khởi động (PostgreSQL) — chỉ chạy khi
- * `app.demo-bootstrap = true` (`DEMO_BOOTSTRAP=true`, dành cho máy dev):
- *  - Tạo danh mục lõi, trạm đối tác mẫu, cây + kho barcode, 4 tài khoản Demo
- *    điền nhanh trên màn Đăng nhập và đặt mật khẩu cho tài khoản seed còn hash giữ chỗ.
- *  - Tuyệt đối không bật trên môi trường production.
- *  - Idempotent: chỉ THÊM khi chưa có (`ON CONFLICT DO NOTHING`), không ghi đè chỉnh sửa của Admin.
- */
+/** Tạo dữ liệu demo khi `DEMO_BOOTSTRAP=true`. Chỉ thêm bản ghi chưa có, không ghi đè chỉnh sửa của Admin. */
 @Component
 @Order(1)
 class PlaceholderPasswordMigrator(
@@ -41,7 +34,6 @@ class PlaceholderPasswordMigrator(
     }
 
     private fun seedCoreCatalogAndDemoData() {
-        // 1. Đảm bảo 8 nhóm rác có đủ điểm thưởng & mã màu hiển thị
         val categories = listOf(
             arrayOf<Any>("plastic", "Nhựa tái chế", "recyclable", false, 10, "#1E88E5", "1. Đổ sạch nước, tráng sơ chai/hộp.\n2. Bóp dẹp để tiết kiệm chỗ.\n3. Bỏ vào thùng tái chế hoặc mang đến điểm thu gom nhựa."),
             arrayOf<Any>("paper", "Giấy/Carton", "recyclable", false, 8, "#8D6E63", "1. Giữ giấy khô, không dính dầu mỡ.\n2. Gấp phẳng thùng carton, gỡ băng keo.\n3. Hộp sữa giấy: tráng sạch, ép dẹp."),
@@ -70,7 +62,7 @@ class PlaceholderPasswordMigrator(
                 .update()
         }
 
-        // 2. Đảm bảo có ít nhất 1 model AI mặc định (chỉ chèn active nếu chưa có model nào active)
+        // Chỉ đặt active khi chưa có model nào active
         val hasActiveModel = jdbcClient.sql("SELECT COUNT(*) FROM model_versions WHERE is_active = TRUE")
             .query(Long::class.java).single() > 0
         jdbcClient.sql(
@@ -81,7 +73,6 @@ class PlaceholderPasswordMigrator(
             """.trimIndent()
         ).param("active", !hasActiveModel).update()
 
-        // 3. Đảm bảo từ điển vật phẩm tra cứu nhanh
         val lookupSamples = listOf(
             arrayOf("plastic", "Chai nước suối PET", "chai nhua pet lavie aquafina nuoc ngot", "Tháo nắp, bóp dẹp trước khi bỏ thùng tái chế."),
             arrayOf("paper", "Vỏ hộp sữa giấy (Tetra Pak)", "hop sua giay vinamilk milo th true milk", "Cắt góc, tráng sạch sữa thừa, ép phẳng."),
@@ -108,7 +99,6 @@ class PlaceholderPasswordMigrator(
                 .update()
         }
 
-        // 4. Đảm bảo Trạm đối tác chính "Vườn Xanh Sài Gòn" & kho 8 loại cây minh họa + Barcode chậu cây
         jdbcClient.sql(
             """
             INSERT INTO partners (code, name, address, phone, latitude, longitude, opens_at, closes_at, open_days, is_active)
@@ -171,7 +161,6 @@ class PlaceholderPasswordMigrator(
             }
         }
 
-        // 5. Đảm bảo 4 Tài khoản Demo điền nhanh trên màn Đăng nhập
         val adminDemoId = ensureDemoUser(
             username = "eco_admin",
             email = "admin@ecosnap.local",
@@ -269,7 +258,7 @@ class PlaceholderPasswordMigrator(
             """.trimIndent()
         ).param("id", userId).update()
 
-        // Tạo vài lượt quét mẫu trong 6 ngày gần đây để biểu đồ Tuần/Tháng hiển thị trực quan ngay lần đầu mở
+        // Lượt quét mẫu 6 ngày gần đây để biểu đồ có dữ liệu
         val samples = listOf(
             Triple("plastic", 10, 5),
             Triple("paper", 8, 4),

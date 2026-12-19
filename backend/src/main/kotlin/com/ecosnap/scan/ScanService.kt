@@ -67,9 +67,8 @@ class ScanService(
         // Kiểm tra ảnh trước khi khóa (không chạm DB) để không giữ khóa dòng trong lúc đọc byte ảnh
         val preparedImage = storageService.prepareScanImage(imageFile)
 
-        // BẮT BUỘC khóa dòng customers (FOR UPDATE) TRƯỚC khi đọc daily_scan_limits / scans.
-        // Ở mức cô lập READ COMMITTED mặc định của PostgreSQL, các request song song của cùng một khách
-        // phải chờ khóa này rồi mới đọc dữ liệu mới nhất đã commit, đảm bảo không vượt hạn mức ngày.
+        // Khóa dòng customers trước khi đọc daily_scan_limits / scans để các request song song
+        // của cùng một khách không vượt hạn mức ngày.
         val currentBalance = pointLedgerService.lockBalanceOrThrow(
             userId = userId,
             forbiddenMessage = "Chỉ tài khoản người dùng mới có thể quét rác tích điểm",
@@ -93,7 +92,7 @@ class ScanService(
         val predCat = predCode?.let { categoryRepository.findIdAndNameByCode(it) }
         val predictedCategoryId = predCat?.id ?: category.id
 
-        // Chống cày điểm khi khách tự đổi chip sang nhóm điểm cao (VD: Pin 20đ): chặn trần theo min(điểm_nhãn_AI, điểm_nhãn_chọn)
+        // Khách tự đổi sang nhóm điểm cao hơn vẫn chỉ được min(điểm nhãn AI, điểm nhãn chọn)
         val selectedPts = category.rewardPoints.takeIf { it > 0 } ?: properties.scan.pointsPerScan
         val rewardForCategory = if (predCat != null && predCat.id != category.id) {
             val aiPts = predCat.rewardPoints.takeIf { it > 0 } ?: properties.scan.pointsPerScan
@@ -134,7 +133,7 @@ class ScanService(
                 )
             }
 
-            // Nếu người dùng chạm chip chọn lại loại rác khác với dự đoán AI ban đầu -> lưu vào scan_feedbacks (khớp khóa ngoại 3 cột)
+            // Người dùng sửa nhãn AI -> lưu scan_feedbacks
             if (predCat != null && predCat.id != category.id) {
                 scanRepository.insertAutoFeedbackIfCorrected(scanId, userId, predCat.id, category.id)
             }
