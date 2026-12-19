@@ -1,8 +1,8 @@
 # Pipeline Huấn Luyện MobileNetV3 + MediaPipe TFLite Metadata (`ml/`)
 
-Thư mục này chứa toàn bộ quy trình chuẩn bị dữ liệu, huấn luyện **MobileNetV3 (Small / Large)** cho **8 nhóm rác EcoSnap và lớp `not_waste`**, nhúng **TFLite Model Metadata** chuẩn **MediaPipe Tasks Vision (`ImageClassifier`)** và kiểm thử model trước khi đưa vào ứng dụng Android hoặc phát hành OTA.
+Thư mục này chứa toàn bộ quy trình chuẩn bị dữ liệu, huấn luyện **MobileNetV3 (Small / Large)** cho **8 nhóm rác EcoSnap và hai lớp `textile`, `not_waste`**, nhúng **TFLite Model Metadata** chuẩn **MediaPipe Tasks Vision (`ImageClassifier`)** và kiểm thử model trước khi đưa vào ứng dụng Android hoặc phát hành OTA.
 
-## 1. Thứ tự 9 nhãn chuẩn (bắt buộc đồng nhất)
+## 1. Thứ tự 10 nhãn chuẩn (bắt buộc đồng nhất)
 
 Khớp 100% giữa `V2__seed_catalog.sql`, `android-app/app/src/main/assets/labels.txt` và TFLite Metadata:
 
@@ -15,8 +15,11 @@ Khớp 100% giữa `V2__seed_catalog.sql`, `android-app/app/src/main/assets/labe
 | `4` | `organic` | Rác hữu cơ | Kaggle Garbage (`biological`) |
 | `5` | `battery` | Rác nguy hại / Pin | Kaggle Garbage (`battery`) |
 | `6` | `electronics` | Rác điện tử | Kaggle E-Waste Dataset (`keyboard`, `mouse`, `mobile`, `pcb`, `e-waste`) |
-| `7` | `general` | Rác sinh hoạt khác | Kaggle Garbage (`trash`, `clothes`, `shoes`) + ảnh thực tế Việt Nam |
-| `8` | `not_waste` | Không phải rác (không phải danh mục trong DB) | Tự gom: người, thú, đồ đạc, phòng, cây cối... |
+| `7` | `general` | Rác sinh hoạt khác | Kaggle Garbage (`trash`) + ảnh thực tế Việt Nam |
+| `8` | `textile` | Quần áo, giày dép (không phải danh mục trong DB) | Kaggle Garbage (`clothes`, `shoes`), RealWaste (`Textile Trash`) |
+| `9` | `not_waste` | Không phải rác (không phải danh mục trong DB) | Tự gom: người, thú, đồ đạc, phòng, cây cối... |
+
+`textile` chỉ có trong model: app hỏi tình trạng món đồ rồi hướng dẫn, không lưu và không cộng điểm. Phải phát hành app biết nhãn này trước khi bật OTA model 10 lớp.
 
 `not_waste` chỉ có trong model: app hiện "Không nhận ra rác", không lưu và không cộng điểm. Đặt ảnh trong thư mục `not_waste/` (được phép có thư mục con) rồi truyền thư mục đó vào `--sources`.
 
@@ -35,15 +38,17 @@ pip install -r requirements.txt
 
 ## 3. Quy trình 3 bước tạo `waste_classifier.tflite`
 
-### Bước 1: Gom & chuẩn hóa thư mục dữ liệu về 9 lớp (`train/` và `val/`)
+### Bước 1: Gom & chuẩn hóa thư mục dữ liệu về 10 lớp (`train/`, `val/`, `test/`)
 
-Tải bộ **Kaggle Garbage Classification (12 classes)** và một bộ **E-Waste** bất kỳ, sau đó chạy:
+Tải các bộ trong `DATASETS.md` (`colab_train_full.ipynb` làm sẵn bước này), cắt TACO, sau đó chạy:
 
 ```bash
+python taco_to_folders.py --taco-dir ./raw/taco/data --output-dir ./raw/taco_cropped
 python prepare_dataset.py \
-  --sources ./raw_garbage_12cls ./raw_ewaste \
+  --sources ./raw/garbage ./raw/garbage_v2/standardized_384 ./raw/ewaste ./raw/realwaste ./raw/trashnet \
+            ./raw/trashbox ./raw/trashbox_extra ./raw/taco_cropped ./raw/notwaste \
   --output-dir ./datasets/ecosnap_dataset \
-  --val-ratio 0.15
+  --val-ratio 0.1 --test-ratio 0.1 --folder-cap clothes=3000 shoes=1500
 ```
 
 ### Bước 2: Huấn luyện MobileNetV3 + gắn Metadata + chép thẳng vào Android
@@ -51,14 +56,18 @@ python prepare_dataset.py \
 ```bash
 python train_mobilenetv3.py \
   --data-dir ./datasets/ecosnap_dataset \
-  --variant small \
+  --variant large \
   --quantization float16 \
   --model-version mobilenetv3_v1.0.0 \
   --copy-to-android
 ```
 
+Mặc định: MobileNetV3 **Large**, 8 epoch train head, tối đa 30 epoch fine-tune toàn bộ backbone (BatchNorm đóng băng),
+dừng sớm nếu 6 epoch không cải thiện. Thêm `--checkpoint <tệp>.weights.h5` để lưu trọng số tốt nhất; bị ngắt giữa pha 2 thì
+chạy lại với `--init-weights <tệp>.weights.h5 --head-epochs 0`.
+
 Sau khi chạy xong:
-- Tệp `android-app/app/src/main/assets/waste_classifier.tflite` đã có đầy đủ **NormalizationOptions (`mean=127.5, std=127.5`)** và **9 nhãn** nhúng bên trong, đã qua bước smoke test bằng `mediapipe.tasks.python.vision.ImageClassifier`.
+- Tệp `android-app/app/src/main/assets/waste_classifier.tflite` đã có đầy đủ **NormalizationOptions (`mean=127.5, std=127.5`)** và **10 nhãn** nhúng bên trong, đã qua bước smoke test bằng `mediapipe.tasks.python.vision.ImageClassifier`.
 - Báo cáo độ chính xác từng lớp, ma trận nhầm lẫn và độ phủ ngưỡng thưởng `0.85` được lưu tại `ml/outputs/metrics.json`.
 
 ### Bước 3 (Tùy chọn): Gắn Metadata cho một tệp `.tflite` đã train sẵn từ Colab khác
@@ -129,5 +138,6 @@ Biến môi trường: `ECOSNAP_API_BASE`, `ECOSNAP_ADMIN_EMAIL`, `ECOSNAP_ADMIN
 ### Công cụ bổ sung
 - `taco_to_folders.py`: chuyển TACO (COCO) thành thư mục theo lớp (cắt bbox) để đưa vào `prepare_dataset.py --sources`. Xem `DATASETS.md`.
 - Sau khi train, `train_mobilenetv3.py` so Keras với TFLite (qua MediaPipe) trên cùng tập ảnh val; bất đồng top-1 quá `--max-tflite-gap` (1%) thì dừng với exit code 3.
+- `metrics.json` → `test`: điểm trên tập test, tính cả theo từng lớp và từng nguồn ảnh (`by_source`). Đây là số nên báo cáo; `val_accuracy` hơi lạc quan vì val được dùng để chọn epoch.
 - `metrics.json` có thêm `reward_threshold_85_precision`, `realworld_val` (20% ảnh feedback giữ lại, không vào train), `val_fingerprint` (hash nội dung val) và `tflite_parity`.
 - `auto_retrain.py` tải TOÀN BỘ mẫu đã duyệt khi train (mẫu chưa train chỉ dùng để đếm ngưỡng), nên feedback cũ không bị quên và tập real-world val ổn định.

@@ -149,7 +149,7 @@ def main() -> int:
     p.add_argument("--max-export", type=int, default=2000)
     p.add_argument("--max-drop", type=float, default=0.01,
                    help="Cho phép val_accuracy mới thấp hơn model cũ tối đa bấy nhiêu (0.01 = 1 điểm %%)")
-    p.add_argument("--variant", choices=["small", "large"], default="small")
+    p.add_argument("--variant", choices=["small", "large"], default="large")
     p.add_argument("--feedback-oversample", type=int, default=2)
     p.add_argument("--work-dir", type=Path, default=HERE / "outputs" / "auto")
     p.add_argument("--check-only", action="store_true", help="Chỉ kiểm tra đủ mẫu hay chưa, không train")

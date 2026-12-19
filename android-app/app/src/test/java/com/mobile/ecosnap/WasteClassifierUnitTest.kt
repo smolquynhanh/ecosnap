@@ -27,12 +27,12 @@ class WasteClassifierUnitTest {
         )
         assertEquals(expected, WasteCatalog.CANONICAL_CODES)
         assertEquals(expected, WasteCatalog.all.map { it.code })
-        assertEquals(expected + "not_waste", WasteCatalog.MODEL_LABELS)
+        assertEquals(expected + "textile" + "not_waste", WasteCatalog.MODEL_LABELS)
 
         val labelsFile = File("src/main/assets/labels.txt")
         if (labelsFile.isFile) {
             val lines = labelsFile.readLines().map { it.trim() }.filter { it.isNotEmpty() }
-            assertEquals(expected + "not_waste", lines)
+            assertEquals(expected + "textile" + "not_waste", lines)
         }
     }
 
@@ -90,7 +90,7 @@ class WasteClassifierUnitTest {
     @Test
     fun `not_waste is recognised by name and index and is never offered as an alternative`() {
         assertEquals("not_waste", WasteCatalog.normalizeCategoryCode("not_waste"))
-        assertEquals("not_waste", WasteCatalog.normalizeCategoryCode(rawLabel = "", fallbackIndex = 8))
+        assertEquals("not_waste", WasteCatalog.normalizeCategoryCode(rawLabel = "", fallbackIndex = 9))
 
         val notWaste = OnDeviceWasteClassifier.buildPredictionFromRawScores(
             rawScores = listOf(
@@ -115,6 +115,27 @@ class WasteClassifierUnitTest {
         )
         assertFalse(waste.isNotWaste)
         assertEquals(listOf("glass"), waste.alternatives.map { it.first })
+    }
+
+    @Test
+    fun `textile is model only and is never offered as an alternative`() {
+        assertEquals("textile", WasteCatalog.normalizeCategoryCode("clothes"))
+        assertEquals("textile", WasteCatalog.normalizeCategoryCode(rawLabel = "", fallbackIndex = 8))
+        assertFalse(WasteCatalog.all.any { it.code == "textile" })
+
+        fun predict(vararg scores: Pair<String, Float>) = OnDeviceWasteClassifier.buildPredictionFromRawScores(
+            rawScores = scores.map { (name, score) -> RawCategoryScore(name, null, -1, score) },
+            modelVersion = "mobilenetv3_v1.1.0",
+            inferenceMs = 10L,
+            jpegBytes = byteArrayOf(),
+        )
+        val textile = predict("textile" to 0.9f, "general" to 0.05f)
+        assertTrue(textile.isTextile)
+        assertFalse(textile.isNotWaste)
+
+        val paper = predict("paper" to 0.7f, "textile" to 0.2f, "plastic" to 0.1f)
+        assertFalse(paper.isTextile)
+        assertEquals(listOf("plastic"), paper.alternatives.map { it.first })
     }
 
     @Test

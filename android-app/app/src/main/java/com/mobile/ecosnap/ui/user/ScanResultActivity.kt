@@ -13,6 +13,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.ai.OnDeviceWasteClassifier
+import com.mobile.ecosnap.core.ai.TextileCondition
 import com.mobile.ecosnap.core.ai.WasteCatalog
 import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.ui.BaseActivity
@@ -134,6 +135,11 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
             return
         }
 
+        if (pred.isTextile) {
+            renderTextile()
+            return
+        }
+
         prediction = pred
         selectedCode = pred.categoryCode
         binding.analyzing.visible(false)
@@ -175,6 +181,33 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
         }
         renderSelectedClass()
         binding.btnPrimary.isEnabled = true
+    }
+
+    /**
+     * Không gán prediction nên không thể lưu. Cũng không cho đổi sang loại rác khác: server không biết nhãn
+     * `textile` nên sẽ cộng đủ điểm của loại được chọn.
+     */
+    private fun renderTextile() {
+        binding.btnPrimary.visible(false)
+        binding.analyzing.visible(false)
+        binding.textile.visible(true)
+
+        binding.chipsTextile.removeAllViews()
+        TextileCondition.entries.forEach { condition ->
+            val chip = Chip(this, null, com.google.android.material.R.attr.chipStyle).apply {
+                id = View.generateViewId()
+                text = condition.label
+                isCheckable = true
+                chipMinHeight = 46f * resources.displayMetrics.density
+            }
+            chip.setOnCheckedChangeListener { _, checked ->
+                if (checked) {
+                    binding.tvTextileGuidance.text = condition.guidance
+                    binding.cardTextileGuidance.visible(true)
+                }
+            }
+            binding.chipsTextile.addView(chip)
+        }
     }
 
     private fun renderSelectedClass() {

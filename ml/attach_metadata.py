@@ -30,7 +30,8 @@ CANONICAL_CLASSES: list[str] = [
     "battery",
     "electronics",
     "general",
-    # Không phải rác (người, thú, đồ đạc...). Luôn để cuối để giữ nguyên chỉ số 8 nhóm rác
+    # Hai nhãn chỉ có trong model, không có trong DB. Để sau 8 nhóm rác để giữ nguyên chỉ số của chúng
+    "textile",  # quần áo, giày dép: app chỉ hướng dẫn, không lưu, không cộng điểm
     "not_waste",
 ]
 

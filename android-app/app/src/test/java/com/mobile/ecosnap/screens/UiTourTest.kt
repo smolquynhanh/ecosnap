@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.net.Uri
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import androidx.test.core.app.ApplicationProvider
 import com.mobile.ecosnap.EcoSnapApp
 import com.mobile.ecosnap.R
@@ -166,6 +167,20 @@ class UiTourTest {
             ScanResultActivity::class.java.declaredMethods.first { it.name == "renderPrediction" }
                 .apply { isAccessible = true }.invoke(act, pred)
             act.findViewById<View>(R.id.tvError)?.visibility = View.GONE
+        }
+        shoot(
+            "21b-scan-result-textile", ScanResultActivity::class.java,
+            Intent(app, ScanResultActivity::class.java).setData(demoPhoto()), wait = 3000,
+        ) { act ->
+            val pred = OnDeviceWasteClassifier.PredictionResult(
+                categoryCode = "textile", confidence01 = 0.93, confidencePct = 93f, alternatives = emptyList(),
+                modelVersion = OnDeviceWasteClassifier.DEFAULT_MODEL_VERSION, inferenceMs = 84,
+                jpegBytes = ByteArray(0),
+            )
+            ScanResultActivity::class.java.declaredMethods.first { it.name == "renderPrediction" }
+                .apply { isAccessible = true }.invoke(act, pred)
+            act.findViewById<View>(R.id.tvError)?.visibility = View.GONE
+            (act.findViewById<ViewGroup>(R.id.chipsTextile).getChildAt(2)).performClick()
         }
         shoot("22-leaderboard", LeaderboardActivity::class.java)
         shoot("23-plant-detail", PlantDetailActivity::class.java,
