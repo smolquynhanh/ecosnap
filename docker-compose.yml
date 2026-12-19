@@ -1,9 +1,7 @@
-# =====================================================================
 # EcoSnap Local Stack — Chạy trọn bộ PostgreSQL 16 + Spring Boot Backend bằng 1 lệnh:
 #   docker compose up -d --build
 # Dừng hệ thống (giữ nguyên dữ liệu DB & ảnh đã quét):
 #   docker compose stop
-# =====================================================================
 
 services:
   postgres:
@@ -48,8 +46,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-ecosnap-local-docker-jwt-secret-key-at-least-32-bytes}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
       UPLOAD_DIR: /app/uploads
-      # Đặt true để sẵn sàng 4 tài khoản Demo điền nhanh trên màn Đăng nhập + kho cây & trạm mẫu
-      DEMO_BOOTSTRAP: ${DEMO_BOOTSTRAP:-true}
+      # Đặt true để tạo 4 tài khoản demo, kho cây và trạm mẫu
+      DEMO_BOOTSTRAP: ${DEMO_BOOTSTRAP:-false}
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
