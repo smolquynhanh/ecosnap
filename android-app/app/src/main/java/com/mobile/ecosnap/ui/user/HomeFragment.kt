@@ -16,9 +16,12 @@ import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.ai.WasteCatalog
 import com.mobile.ecosnap.core.ai.WasteClassUiInfo
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.SeasonalThemeManager
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.setDebouncedClickListener
 import com.mobile.ecosnap.core.ui.snack
+import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.databinding.FragmentHomeBinding
 import com.mobile.ecosnap.databinding.ItemWasteClassBinding
@@ -40,12 +43,15 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        b.tvGreeting.text = when (hour) {
+        val isChristmas = SeasonalThemeManager.isChristmasActive(requireContext())
+        val baseGreeting = when (hour) {
             in 5..10 -> "Chào buổi sáng,"
             in 11..13 -> "Chào buổi trưa,"
             in 14..17 -> "Chào buổi chiều,"
             else -> "Chào buổi tối,"
         }
+        b.tvGreeting.text = if (isChristmas) "Giáng sinh an lành · $baseGreeting" else baseGreeting
+        b.heroSnowfall.visible(isChristmas)
 
         b.btnScan.setDebouncedClickListener {
             startActivity(Intent(requireContext(), ScanActivity::class.java))
@@ -54,7 +60,7 @@ class HomeFragment : Fragment() {
             startActivity(Intent(requireContext(), LookupActivity::class.java))
         }
 
-        b.swipe.setColorSchemeResources(R.color.eco_primary)
+        b.swipe.setColorSchemeColors(requireContext().themeColor(R.attr.ecoPrimary))
         b.swipe.setOnRefreshListener { loadHomeData() }
 
         classesAdapter = SimpleBindingAdapter(ItemWasteClassBinding::inflate) { ib, w, _ ->

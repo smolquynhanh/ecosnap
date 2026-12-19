@@ -5,6 +5,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.PartnerPlantStockSummaryDto
 import com.mobile.ecosnap.core.data.PlantInventoryItemDto
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseListFragment
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.launchApi
@@ -17,12 +18,7 @@ import com.mobile.ecosnap.databinding.DialogNumberBinding
 import com.mobile.ecosnap.databinding.DialogPlantInfoBinding
 import com.mobile.ecosnap.databinding.ItemStockBinding
 
-/**
- * Tab "Kho cây": mỗi loại cây có nhiều chậu, mỗi chậu mang 1 Barcode riêng (`plant_items.barcode`).
- * - Nhân viên: CHỈ XEM thông tin loại cây và số lượng (tự trừ khi xuất hợp đồng giao cây).
- * - Quản lý: xem từng chậu, đánh dấu hỏng / sẵn có, nhập chậu mới (hệ thống tự sinh Barcode và in nhãn,
- *   hoặc nhập/quét nhãn có sẵn), in lại nhãn, sửa thông tin cây, đề xuất loại cây mới (chờ Admin duyệt).
- */
+/** Nhân viên chỉ được xem; quản lý mới nhập chậu, đổi trạng thái và in nhãn. */
 class PartnerStockFragment : BaseListFragment() {
     override val title = "Kho cây"
     override val subtitle get() = if (isManager) "Chạm vào cây để xem thông tin và từng chậu theo Barcode" else "Chạm vào cây để xem thông tin chi tiết"
@@ -66,7 +62,10 @@ class PartnerStockFragment : BaseListFragment() {
             "${p.pointsCost} điểm · đổi được ${p.available} · hỏng ${p.damagedCount} · đã giao ${p.redeemedCount}"
         }
         ib.tvStock.text = p.stock.toString()
-        ib.tvStock.setTextColor(requireContext().getColor(if (p.stock <= 2) R.color.eco_warning else R.color.eco_text))
+        ib.tvStock.setTextColor(
+            if (p.stock <= 2) requireContext().getColor(R.color.eco_warning)
+            else requireContext().themeColor(R.attr.ecoText)
+        )
         ib.root.alpha = if (p.active) 1f else 0.6f
         // Cây chờ duyệt chưa nhập chậu được (backend cũng chặn), chỉ sửa được nội dung đề xuất
         ib.btnPlus.visible(isManager && !p.isPending)
@@ -96,8 +95,6 @@ class PartnerStockFragment : BaseListFragment() {
         }
     }
 
-    // ---------- Thông tin cây (cả Nhân viên & Quản lý) ----------
-
     private fun showPlantInfo(p: PartnerPlantStockSummaryDto) {
         val d = DialogPlantInfoBinding.inflate(layoutInflater)
         PlantArtHelper.load(d.ivPlant, p.imageUrl, p.code)
@@ -118,8 +115,6 @@ class PartnerStockFragment : BaseListFragment() {
             }
             .show()
     }
-
-    // ---------- Danh sách chậu theo Barcode ----------
 
     private fun showPots(p: PartnerPlantStockSummaryDto, onlyAvailable: Boolean) {
         val status = if (onlyAvailable) "available" else null
@@ -181,8 +176,6 @@ class PartnerStockFragment : BaseListFragment() {
             .show()
     }
 
-    // ---------- Nhập chậu mới (Manager) ----------
-
     private fun pickPlantThenAdd() {
         // Chỉ cây đã duyệt và đang hiển thị mới nhập chậu được; mục cuối để đề xuất loại cây chưa có
         val plants = adapter.items.filter { it.active && !it.isPending }
@@ -195,7 +188,6 @@ class PartnerStockFragment : BaseListFragment() {
             .show()
     }
 
-    /** Loại cây chưa có trong danh mục: gửi đề xuất, Admin duyệt xong mới nhập chậu được. */
     private fun proposeNewPlant() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Đề xuất loại cây mới")
@@ -211,7 +203,6 @@ class PartnerStockFragment : BaseListFragment() {
             .show()
     }
 
-    /** Chọn cách nhập: hệ thống tự sinh mã (mặc định) hoặc dùng nhãn có sẵn trên chậu. */
     private fun showAddPots(plantId: Long, plantName: String) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Nhập chậu \"$plantName\"")
@@ -267,7 +258,6 @@ class PartnerStockFragment : BaseListFragment() {
         dlg.show()
     }
 
-    /** Xuất tờ nhãn Code 128 (A4, 24 nhãn/trang) rồi cho In hoặc Chia sẻ PDF. */
     private fun showPrintLabels(title: String, plantName: String, partnerName: String?, barcodes: List<String>) {
         if (barcodes.isEmpty()) return
         val file = runCatching {

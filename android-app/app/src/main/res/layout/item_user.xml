@@ -17,7 +17,7 @@
             android:layout_height="44dp"
             android:background="@drawable/bg_circle_tint"
             android:gravity="center"
-            android:textColor="@color/eco_primary_dark"
+            android:textColor="?attr/ecoPrimaryDark"
             android:textSize="18sp"
             android:textStyle="bold" />
         <LinearLayout
@@ -48,7 +48,7 @@
                     android:background="@drawable/bg_pill_tint"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="2dp"
-                    android:textColor="@color/eco_primary_dark"
+                    android:textColor="?attr/ecoPrimaryDark"
                     android:textSize="13sp" />
                 <TextView
                     android:id="@+id/tvLocked"
@@ -84,7 +84,7 @@
                 style="@style/Eco.Text.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/eco_primary" />
+                android:textColor="?attr/ecoPrimary" />
             <TextView
                 style="@style/Eco.Text.Caption"
                 android:layout_width="wrap_content"

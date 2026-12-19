@@ -6,9 +6,6 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 
-/**
- * Adapter RecyclerView tổng quát dùng ViewBinding để tái sử dụng cho mọi danh sách mà không lặp lại boilerplate.
- */
 class SimpleBindingAdapter<T, B : ViewBinding>(
     private val inflate: (LayoutInflater, ViewGroup, Boolean) -> B,
     private val bind: (B, T, Int) -> Unit,

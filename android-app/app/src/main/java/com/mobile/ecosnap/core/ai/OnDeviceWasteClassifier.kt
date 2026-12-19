@@ -17,15 +17,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
 
-/**
- * Bộ phân loại rác thải thực tế trên thiết bị bằng **MobileNetV3 (.tflite) + MediaPipe Tasks Vision (`ImageClassifier`)**.
- *
- * Thứ tự ưu tiên nạp model:
- * 1. Bản cập nhật OTA đã xác thực SHA-256 tại `filesDir/models/active_waste_classifier.tflite` (nếu có).
- * 2. Bản đóng gói sẵn trong APK tại `assets/waste_classifier.tflite`.
- *
- * Không còn bất kỳ heuristic đếm màu HSV hay ép khoảng độ tin cậy giả nào.
- */
+/** Ưu tiên model OTA đã xác thực SHA-256 trong `filesDir/models`, không có thì dùng model trong assets. */
 object OnDeviceWasteClassifier {
 
     private const val TAG = "OnDeviceWasteClassifier"
@@ -81,9 +73,6 @@ object OnDeviceWasteClassifier {
     private val lock = Any()
     private var cached: CachedClassifier? = null
 
-    /**
-     * Chạy suy luận ảnh tĩnh (`RunningMode.IMAGE`) trên luồng nền (`Dispatchers.Default`).
-     */
     fun analyzeBitmap(context: Context, source: Bitmap): PredictionResult {
         val appContext = context.applicationContext
         val scaled = scaleDown(source, maxDimension = 1080)
@@ -131,9 +120,7 @@ object OnDeviceWasteClassifier {
         )
     }
 
-    /**
-     * Làm mới instance `ImageClassifier` (gọi sau khi `ModelManager` cập nhật tệp `.tflite` OTA mới).
-     */
+    /** Gọi sau khi `ModelManager` cập nhật model OTA. */
     fun invalidate() {
         synchronized(lock) {
             runCatching { cached?.classifier?.close() }
@@ -141,9 +128,6 @@ object OnDeviceWasteClassifier {
         }
     }
 
-    /**
-     * Thuần Kotlin/JVM (không phụ thuộc Android framework) để dễ dàng kiểm thử đơn vị (Unit Test).
-     */
     internal fun buildPredictionFromRawScores(
         rawScores: List<RawCategoryScore>,
         modelVersion: String,

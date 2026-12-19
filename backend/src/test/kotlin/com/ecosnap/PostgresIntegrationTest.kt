@@ -47,12 +47,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import java.nio.file.Path
 import java.time.LocalDateTime
 
-/**
- * Kiểm thử tích hợp chạy trên PostgreSQL 16 thật (Testcontainers + Flyway V1/V2).
- *
- * Dùng `disabledWithoutDocker = true` để tự động chạy khi có Docker (CI / máy dev cài Docker Desktop)
- * và tự skip an toàn khi máy không cài Docker.
- */
+/** Chạy trên PostgreSQL 16 thật (Testcontainers), tự skip khi máy không có Docker. */
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresIntegrationTest {
@@ -260,7 +255,6 @@ class PostgresIntegrationTest {
         assertEquals(8, first.scan.pointsEarned)
         assertEquals(8, first.totalPoints)
 
-        // Ảnh trùng SHA-256 bị chặn
         val dup = assertThrows(ApiException::class.java) {
             scanService.createScan(
                 userId = userId,
@@ -272,7 +266,6 @@ class PostgresIntegrationTest {
         }
         assertEquals("DUPLICATE_IMAGE", dup.code)
 
-        // Xóa mềm hoàn điểm
         scanService.deleteScan(userId, first.scan.id)
         val balanceAfterDelete = jdbcClient.sql("SELECT total_points FROM customers WHERE user_id = :id")
             .param("id", userId).query(Int::class.java).single()
@@ -316,17 +309,17 @@ class PostgresIntegrationTest {
         )
         partnerService.addPlantItems(partner.id, plant.id, listOf("PG-BC-001", "PG-BC-002"))
 
-        // 1. Tìm đối tác gần nhất theo earthdistance (không lỗi HAVING alias)
+        // Không lỗi HAVING alias khi tìm đối tác gần nhất
         val partnersNearby = rewardService.listPartners(plant.id, 10.7740, 106.7040, 10.0)
         assertTrue(partnersNearby.any { it.id == partner.id && it.availableStock == 2L })
 
-        // 2. Tạo phiếu rồi hủy (kiểm tra MAKE_INTERVAL, FOR UPDATE OF r, UPDATE email_codes FROM redemptions)
+        // Tạo phiếu rồi hủy
         val rdToCancel = rewardService.createRedemption(customerId, plant.id, partner.id)
         assertEquals(200, rdToCancel.totalPoints)
         val cancelRes = rewardService.cancelRedemption(customerId, rdToCancel.redemption.id)
         assertEquals(300, cancelRes.totalPoints)
 
-        // 3. Tạo phiếu mới rồi nhân viên quét QR + barcode giao cây (FOR UPDATE OF r / pi, TO_CHAR, receipt)
+        // Tạo phiếu mới rồi nhân viên quét QR + barcode
         val rdToVerify = rewardService.createRedemption(customerId, plant.id, partner.id)
         val mgrUser = authRepository.findByUsername("mgr_pg_01")!!
         val verifyRes = partnerService.verifyAndIssueReceipt(
@@ -339,14 +332,13 @@ class PostgresIntegrationTest {
         assertEquals("PG-BC-001", verifyRes.receipt.plantBarcode)
         assertTrue(verifyRes.receipt.receiptNo.startsWith("HD-"))
 
-        // 4. Xóa trạm đã có lịch sử đổi cây: chuyển sang is_active = FALSE mà không gây lỗi 25P02 aborted transaction
+        // Trạm đã có lịch sử đổi cây: chuyển is_active = FALSE, không gây lỗi 25P02
         val delMsg = portalExtensionService.deletePartnerStation(partner.id)
         assertTrue(delMsg.ok)
         val isActive = jdbcClient.sql("SELECT is_active FROM partners WHERE id = :id")
             .param("id", partner.id).query(Boolean::class.java).single()
         assertFalse(isActive)
 
-        // 5. Xóa trạm mới chưa có lịch sử -> xóa hẳn
         val unusedPartner = adminManagementService.createPartner(
             admin.id,
             CreatePartnerRequest(
@@ -362,7 +354,7 @@ class PostgresIntegrationTest {
             .param("id", unusedPartner.id).query(Long::class.java).single()
         assertEquals(0L, remaining)
 
-        // 5. Server tự sinh barcode: ON CONFLICT DO NOTHING trả null khi trùng, không hủy transaction
+        // Trùng barcode trả null, không hủy transaction
         assertEquals(null, partnerRepository.insertPlantItemIfAbsent(plant.id, partner.id, "PG-BC-002"))
         val generated = partnerService.generatePlantItems(partner.id, plant.id, 3)
         assertEquals(3, generated.items.map { it.barcode }.toSet().size)
@@ -401,7 +393,7 @@ class PostgresIntegrationTest {
         val tx = TransactionTemplate(transactionManager)
         val savedUserId = tx.execute {
             val uid = createConfirmedCustomer("savepoint_user", "savepoint@ecosnap.vn")
-            // Gửi chuỗi quá dài (> 100 ký tự cột email VARCHAR(100)) cho log phụ 'notice' để kích lỗi SQL thật trên PostgreSQL
+            // Dài hơn cột email VARCHAR(100) để kích lỗi SQL thật
             emailService.recordEmailCode(
                 email = "${"x".repeat(120)}@ecosnap.vn",
                 purpose = "notice",
@@ -410,7 +402,7 @@ class PostgresIntegrationTest {
                 body = "Body",
                 expiresAt = LocalDateTime.now().plusDays(1),
             )
-            // Nếu SAVEPOINT hoạt động đúng, transaction ngoài KHÔNG bị abort (25P02) và vẫn truy vấn + commit bình thường
+            // Transaction ngoài không bị abort nhờ savepoint
             val count = jdbcClient.sql("SELECT COUNT(*) FROM users WHERE id = :id")
                 .param("id", uid).query(Long::class.java).single()
             assertEquals(1L, count)

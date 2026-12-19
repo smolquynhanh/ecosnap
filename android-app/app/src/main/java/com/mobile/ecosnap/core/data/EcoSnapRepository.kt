@@ -12,10 +12,6 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 
-/**
- * Repository nghiệp vụ trung tâm cho cả 4 vai trò (`Customer`, `Partner Manager`, `Partner Staff`, `Admin`).
- * Mọi lệnh gọi đều qua `networkClient.safeApiCall` và tự động đồng bộ `SessionManager`.
- */
 class EcoSnapRepository(
     private val networkClient: NetworkClient,
     private val sessionManager: SessionManager,
@@ -23,8 +19,6 @@ class EcoSnapRepository(
 ) {
     suspend fun checkHealth(): ApiResult<HealthResponse> =
         networkClient.safeApiCall { api.health() }
-
-    // -------- Auth & Profile --------
 
     suspend fun register(email: String, password: String, fullName: String): ApiResult<MessageResponseDto> =
         networkClient.safeApiCall {
@@ -111,8 +105,6 @@ class EcoSnapRepository(
             .onSuccess { sessionManager.updateUser(it) }
     }
 
-    // -------- Catalog, Lookup, Scan & Leaderboard --------
-
     suspend fun getCategories(): ApiResult<List<WasteCategoryDto>> =
         networkClient.safeApiCall { api.getCategories() }
             .onSuccess { WasteCatalog.syncFromServer(it) }
@@ -168,8 +160,6 @@ class EcoSnapRepository(
     suspend fun getLeaderboard(period: String = "month"): ApiResult<LeaderboardResponse> =
         networkClient.safeApiCall { api.getLeaderboard(period) }
 
-    // -------- Map & Rewards --------
-
     suspend fun getCollectionPoints(lat: Double?, lng: Double?): ApiResult<List<CollectionPointDto>> =
         when (val res = networkClient.safeApiCall { api.getCollectionPoints(lat, lng) }) {
             is ApiResult.Success -> ApiResult.Success(res.data.collectionPoints)
@@ -217,8 +207,6 @@ class EcoSnapRepository(
             }
         }
 
-    // -------- Partner Manager & Staff --------
-
     suspend fun getPartnerSummary(): ApiResult<PartnerStationSummaryDto> =
         networkClient.safeApiCall { api.getPartnerSummary() }
 
@@ -246,14 +234,11 @@ class EcoSnapRepository(
     suspend fun addPartnerPlantItems(plantId: Long, barcodes: List<String>): ApiResult<AddPlantItemsResponse> =
         networkClient.safeApiCall { api.addPartnerPlantItems(AddPlantItemsRequest(plantId, barcodes = barcodes)) }
 
-    /** Nhập [quantity] chậu mới, barcode do server tự sinh. */
     suspend fun generatePartnerPlantItems(plantId: Long, quantity: Int): ApiResult<AddPlantItemsResponse> =
         networkClient.safeApiCall { api.addPartnerPlantItems(AddPlantItemsRequest(plantId, quantity = quantity)) }
 
     suspend fun markPlantItemStatus(itemId: Long, status: String): ApiResult<UpdatePlantItemStatusResponse> =
         networkClient.safeApiCall { api.updatePartnerItemStatus(itemId, UpdatePlantItemStatusRequest(status)) }
-
-    // -------- Active Learning: Admin duyệt phản hồi AI, xuất dataset, đánh dấu đã train --------
 
     suspend fun listAdminFeedbacks(
         status: String?,
@@ -303,8 +288,6 @@ class EcoSnapRepository(
 
     suspend fun updatePartnerStaffStatus(userId: Long, isActive: Boolean): ApiResult<PartnerStaffDto> =
         networkClient.safeApiCall { api.updatePartnerStaffStatus(userId, ToggleActiveRequest(isActive)) }
-
-    // -------- Admin --------
 
     suspend fun getAdminStats(): ApiResult<AdminDashboardStatsDto> =
         networkClient.safeApiCall { api.getAdminStats() }

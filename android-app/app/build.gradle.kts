@@ -66,11 +66,7 @@ android {
     }
 }
 
-/**
- * Tự động thiết lập `adb reverse tcp:3000 tcp:3000` cho mọi Emulator / điện thoại cắm cáp USB
- * mỗi khi build bản Debug từ Android Studio, giúp kết nối `127.0.0.1:3000` thông suốt tức thì
- * mà không bị kẹt bởi xung đột định tuyến `AndroidWifi (10.0.2.16)` hay Windows Firewall.
- */
+// adb reverse cổng 3000 cho các thiết bị đang cắm khi build Debug, để app gọi backend qua 127.0.0.1
 val setupAdbReverse = tasks.register("setupAdbReverse") {
     val propsPath = layout.settingsDirectory.file("local.properties").asFile.absolutePath
     doLast {

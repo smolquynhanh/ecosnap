@@ -21,11 +21,7 @@ import com.mobile.ecosnap.core.util.QrCodeGenerator
 import com.mobile.ecosnap.databinding.FragmentShopScanBinding
 import android.widget.LinearLayout
 
-/**
- * Tab "Quét mã" – luồng 2 bước chống khiếu nại:
- * 1. Quét/nhập mã QR `ECO-XXXX-XXXX` của khách -> kiểm tra hợp lệ.
- * 2. Quét/nhập Barcode dán trên chậu cây thực tế -> xác nhận giao -> phiếu + Hợp đồng PDF 2 bản.
- */
+/** Quét QR của khách trước, rồi quét barcode trên chậu để xác nhận giao. */
 class PartnerScanFragment : Fragment() {
     private var _b: FragmentShopScanBinding? = null
     private val b get() = _b!!
@@ -51,7 +47,7 @@ class PartnerScanFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         b.btnLogout.setOnClickListener { confirmLogout() }
         b.cardScan.setDebouncedClickListener { qrScanner.launch(PartnerFlow.qrOptions()) }
-        // Căn nút Kiểm tra & nút Quét cây khít đúng khung viền của ô nhập (tính cả khoảng chừa nhãn nổi của inputFrame)
+        // Căn nút khít khung viền ô nhập, tính cả khoảng chừa cho nhãn nổi
         alignButtonToInputBox(b.rowManualCode, b.etCode, b.btnCheck)
         alignButtonToInputBox(b.rowPotBarcode, b.etPotBarcode, b.btnScanPotBarcode)
         b.btnCheck.setDebouncedClickListener { checkCode(b.etCode.text?.toString().orEmpty()) }
@@ -121,8 +117,6 @@ class PartnerScanFragment : Fragment() {
         setStep2Enabled(false)
     }
 
-    // ---------------- BƯỚC 1: kiểm tra QR ----------------
-
     private fun checkCode(raw: String) {
         val code = QrCodeGenerator.parsePayload(raw).orEmpty()
         if (code.length < 6) {
@@ -157,8 +151,6 @@ class PartnerScanFragment : Fragment() {
         }
     }
 
-    // ---------------- Thông tin cây cần giao ----------------
-
     private fun showPlantInfo(res: QrCheckResponse) {
         b.layoutPlantInfo.visible(true)
         PlantArtHelper.load(b.ivCheckedPlant, res.plant.imageUrl, res.plant.code)
@@ -172,8 +164,6 @@ class PartnerScanFragment : Fragment() {
             }
         }
     }
-
-    // ---------------- BƯỚC 2: đối chiếu Barcode chậu cây ----------------
 
     private fun pickAvailablePot() {
         val c = checked ?: return

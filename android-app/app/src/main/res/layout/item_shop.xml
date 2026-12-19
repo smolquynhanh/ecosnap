@@ -19,7 +19,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_store"
-                app:tint="@color/eco_primary" />
+                app:tint="?attr/ecoPrimary" />
         </FrameLayout>
         <LinearLayout
             android:layout_width="0dp"
@@ -51,6 +51,6 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Sửa tiệm"
             android:src="@drawable/ic_edit"
-            app:tint="@color/eco_text_muted" />
+            app:tint="?attr/ecoTextMuted" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -7,6 +7,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.AdminUserFullUpdateRequest
 import com.mobile.ecosnap.core.data.AdminUserItemDto
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseListFragment
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.confirmDialog
@@ -20,10 +21,6 @@ import com.mobile.ecosnap.databinding.DialogNumberBinding
 import com.mobile.ecosnap.databinding.ItemUserBinding
 import com.mobile.ecosnap.databinding.ViewSearchHeaderBinding
 
-/**
- * Tab "Tài khoản": tìm kiếm & phân loại người dùng theo vai trò / trạng thái,
- * đổi vai trò (`user`, `partner` [`manager`/`staff`], `admin`), khoá / mở khoá tài khoản, và điều chỉnh Điểm Xanh.
- */
 class AdminUsersFragment : BaseListFragment() {
     override val title = "Tài khoản"
     override val subtitle = "Chạm vào một tài khoản để đổi vai trò, gán trạm, khoá hoặc chỉnh điểm"
@@ -87,7 +84,7 @@ class AdminUsersFragment : BaseListFragment() {
             }
             else -> {
                 ib.tvRole.setBackgroundResource(R.drawable.bg_pill_tint)
-                ib.tvRole.setTextColor(ctx.getColor(R.color.eco_primary_dark))
+                ib.tvRole.setTextColor(ctx.themeColor(R.attr.ecoPrimaryDark))
             }
         }
         ib.tvLocked.visible(!u.isActive)

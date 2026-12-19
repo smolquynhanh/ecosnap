@@ -12,11 +12,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewbinding.ViewBinding
 import com.mobile.ecosnap.AppContainer
 import com.mobile.ecosnap.EcoSnapApp
+import com.mobile.ecosnap.core.theme.AppTheme
+import com.mobile.ecosnap.core.theme.SeasonalThemeManager
 import kotlinx.coroutines.launch
 
-/**
- * Lớp Activity cơ sở dùng chung cho các màn hình con (Edge-to-Edge, ViewBinding, tự động xử lý 401 hết phiên).
- */
 abstract class BaseActivity<VB : ViewBinding>(
     private val bindingInflater: (LayoutInflater) -> VB,
     private val requireAuthentication: Boolean = true,
@@ -27,7 +26,13 @@ abstract class BaseActivity<VB : ViewBinding>(
 
     protected val container: AppContainer by lazy { (application as EcoSnapApp).container }
 
+    protected open val useDarkTheme: Boolean = false
+
+    private var appliedTheme: AppTheme? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        appliedTheme = SeasonalThemeManager.activeTheme(this)
+        setTheme(SeasonalThemeManager.resolveThemeRes(this, isDark = useDarkTheme))
         super.onCreate(savedInstanceState)
 
         if (requireAuthentication && !container.sessionManager.isLoggedIn()) {
@@ -46,6 +51,14 @@ abstract class BaseActivity<VB : ViewBinding>(
 
         setupViews(savedInstanceState)
         observeState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val expected = SeasonalThemeManager.activeTheme(this)
+        if (appliedTheme != null && expected != appliedTheme) {
+            recreate()
+        }
     }
 
     protected open fun setupViews(savedInstanceState: Bundle?) = Unit

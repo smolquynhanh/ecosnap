@@ -9,9 +9,6 @@ import com.mobile.ecosnap.ui.auth.LoginActivity
 import com.mobile.ecosnap.ui.partner.PartnerMainActivity
 import com.mobile.ecosnap.ui.user.UserMainActivity
 
-/**
- * Bộ điều hướng theo vai trò dùng chung sau khi đăng nhập hoặc mở lại ứng dụng.
- */
 object RoleRouter {
     fun openWorkspaceForUser(activity: Activity, user: UserSummary?) {
         val targetClass = when (user?.role) {

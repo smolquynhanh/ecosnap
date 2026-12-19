@@ -3,10 +3,7 @@ package com.mobile.ecosnap.core.util
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.mobile.ecosnap.core.config.AppConfig
 
-/**
- * Bộ kiểm tra dữ liệu đầu vào dùng chung (khớp 100% ràng buộc Bean Validation của Backend `AuthDtos.kt`).
- * Thuần Kotlin (không phụ thuộc Android SDK) để dễ dàng viết Unit Test tốc độ cao.
- */
+/** Giữ khớp với ràng buộc trong `AuthDtos.kt` của backend. */
 object Validators {
     private val USERNAME_REGEX = Regex("^[a-zA-Z0-9_]{3,50}$")
     private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")

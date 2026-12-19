@@ -1,8 +1,6 @@
 package com.mobile.ecosnap.core.model
 
-/**
- * Khớp chuẩn ErrorResponse `{"error": {"code": "...", "message": "..."}}` của Backend Spring Boot.
- */
+/** `{"error": {"code": "...", "message": "..."}}` */
 data class ErrorEnvelope(
     val error: ErrorDetail? = null,
 ) {
@@ -12,9 +10,6 @@ data class ErrorEnvelope(
     )
 }
 
-/**
- * Khớp chuẩn phân trang `PageResponse<T>` từ Backend Spring Boot.
- */
 data class PageResponse<T>(
     val page: Int,
     val limit: Int,
@@ -25,9 +20,6 @@ data class PageResponse<T>(
         get() = data
 }
 
-/**
- * Kết quả gọi API chuẩn hóa để mọi màn hình xử lý đồng nhất mà không cần lặp lại try/catch.
- */
 sealed class ApiResult<out T> {
     data class Success<T>(val data: T) : ApiResult<T>()
     data class Error(
@@ -47,9 +39,6 @@ sealed class ApiResult<out T> {
     }
 }
 
-/**
- * Thông tin tài khoản người dùng đa vai trò (`user`, `partner` [`manager`/`staff`], `admin`) khớp `UserSummary` từ Backend.
- */
 data class UserSummary(
     val id: Long,
     val username: String,

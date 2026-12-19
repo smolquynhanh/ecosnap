@@ -69,9 +69,7 @@ class ReservationRebalanceService(
         val notices = linkedMapOf<Long, Notice>()
 
         txTemplate.executeWithoutResult {
-            // Khóa toàn bộ dòng plants theo thứ tự id (FOR UPDATE) TRƯỚC khi đếm tồn kho/giữ chỗ.
-            // Ở READ COMMITTED của PostgreSQL, mỗi câu đọc sau khi giữ khóa đều thấy dữ liệu đã commit mới nhất
-            // và tuần tự hóa an toàn với createRedemption / verifyAndIssueReceipt.
+            // Khóa theo thứ tự id trước khi đếm, tuần tự hóa với createRedemption / verifyAndIssueReceipt.
             rewardRepository.lockAllPlants()
 
             // 1. Trạm tạm ngưng: nhả phiếu gắn cứng sang "trạm bất kỳ"

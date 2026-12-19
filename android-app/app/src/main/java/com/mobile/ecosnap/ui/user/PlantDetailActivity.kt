@@ -7,6 +7,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.PlantDetailResponse
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.StateViewHelper
 import com.mobile.ecosnap.core.ui.setDebouncedClickListener
@@ -66,7 +67,7 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
         binding.tvStock.visible(false)
         binding.stockBox.setBackgroundResource(if (inStock) R.drawable.bg_pill_tint else R.drawable.bg_error_box)
         binding.tvStockLabel.text = if (inStock) "Sẵn sàng đổi" else "Tạm hết hàng"
-        binding.tvStockLabel.setTextColor(getColor(if (inStock) R.color.eco_primary_dark else R.color.eco_error))
+        binding.tvStockLabel.setTextColor(if (inStock) themeColor(R.attr.ecoPrimaryDark) else getColor(R.color.eco_error))
         binding.tvCharacteristics.text = p.characteristics
         binding.tvBenefits.text = p.benefits
         binding.tvCare.text = p.care
@@ -77,7 +78,7 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
         } else {
             "Bạn có ${FormatUtil.points(myPoints)} điểm · sau khi đổi còn ${FormatUtil.points(myPoints - p.pointsRequired)} điểm"
         }
-        binding.tvMyPoints.setTextColor(getColor(if (missing > 0) R.color.eco_warning else R.color.eco_text_muted))
+        binding.tvMyPoints.setTextColor(if (missing > 0) getColor(R.color.eco_warning) else themeColor(R.attr.ecoTextMuted))
 
         when {
             p.availableStock <= 0L -> {

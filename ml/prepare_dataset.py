@@ -19,18 +19,14 @@ from attach_metadata import CANONICAL_CLASSES
 
 # Ánh xạ tên thư mục phổ biến của các dataset công khai sang nhãn chuẩn EcoSnap
 FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
-    # 1. plastic
     "plastic": "plastic",
     "plastics": "plastic",
-    # 2. paper
     "paper": "paper",
     "cardboard": "paper",
     "carton": "paper",
-    # 3. metal
     "metal": "metal",
     "cans": "metal",
     "aluminum": "metal",
-    # 4. glass
     "glass": "glass",
     "brown-glass": "glass",
     "green-glass": "glass",
@@ -38,17 +34,14 @@ FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
     "brown_glass": "glass",
     "green_glass": "glass",
     "white_glass": "glass",
-    # 5. organic
     "organic": "organic",
     "biological": "organic",
     "food": "organic",
     "food_waste": "organic",
     "compost": "organic",
-    # 6. battery
     "battery": "battery",
     "batteries": "battery",
     "hazardous": "battery",
-    # 7. electronics
     "electronics": "electronics",
     "e-waste": "electronics",
     "ewaste": "electronics",
@@ -66,14 +59,14 @@ FOLDER_TO_ECOSNAP_CLASS: dict[str, str] = {
     "microwave": "electronics",
     "washing machine": "electronics",
     "washing_machine": "electronics",
-    # 8. general (rác sinh hoạt khác / không tái chế)
+    # rác sinh hoạt khác / không tái chế
     "general": "general",
     "trash": "general",
     "other": "general",
     "clothes": "general",
     "shoes": "general",
     "textile": "general",
-    # 9. không phải rác (nhận cả thư mục con, xem folder_class)
+    # nhận cả thư mục con, xem folder_class
     "not_waste": "not_waste",
 }
 

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Logo EcoSnap (nền xanh) – sinh tự động bởi tools/brand.py (vẽ tay bằng hình học) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
     <path android:strokeColor="#FFFFFF" android:strokeWidth="4.55" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,14.91 V10.36 A6.36,6.36 0 0 1 10.36,4 H14.91" />
     <path android:strokeColor="#FFFFFF" android:strokeWidth="4.55" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M33.09,4 H37.64 A6.36,6.36 0 0 1 44,10.36 V14.91" />

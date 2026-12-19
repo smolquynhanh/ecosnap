@@ -14,14 +14,9 @@ data class WasteClassUiInfo(
     val guidance: String,
 )
 
-/**
- * Danh mục hiển thị thống nhất cho 8 nhóm rác chuẩn (tự động cập nhật điểm & hướng dẫn mới nhất từ Backend).
- */
 object WasteCatalog {
 
-    /**
-     * Thứ tự 8 nhóm rác chuẩn khớp `V2__seed_catalog.sql`, `assets/labels.txt` và TFLite Metadata.
-     */
+    /** Thứ tự phải khớp `V2__seed_catalog.sql`, `assets/labels.txt` và metadata của model. */
     val CANONICAL_CODES: List<String> = listOf(
         "plastic",
         "paper",
@@ -148,9 +143,8 @@ object WasteCatalog {
     }
 
     /**
-     * Chuẩn hóa nhãn đầu ra từ MediaPipe / TFLite Metadata về 1 trong [MODEL_LABELS].
-     * Hỗ trợ cả nhãn chuỗi (có thể kèm chỉ số đầu dòng như `"0 plastic"`), bí danh phổ biến của dataset
-     * (`cardboard`, `trash`, `biological`...), hoặc rơi về `fallbackIndex` (`0..8`) nếu metadata chỉ trả index.
+     * Đưa nhãn model về [MODEL_LABELS]: chấp nhận nhãn kèm chỉ số (`"0 plastic"`) và bí danh của dataset (`cardboard`, `trash`...).
+     * Không khớp thì dùng [fallbackIndex].
      */
     fun normalizeCategoryCode(rawLabel: String?, fallbackIndex: Int = -1): String? {
         val cleaned = rawLabel

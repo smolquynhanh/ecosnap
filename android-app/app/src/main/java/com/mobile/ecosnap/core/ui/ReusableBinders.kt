@@ -10,14 +10,12 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.ai.WasteCatalog
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.databinding.ItemCodeBinding
 import com.mobile.ecosnap.databinding.ItemPointBinding
 import java.util.Locale
 
-/**
- * Thiết lập nhóm chip lọc chọn 1 (Single-Selection Filter Chips) tái sử dụng trên Bản đồ, Mã đổi cây, Lịch sử tiệm và Admin.
- */
 fun ChipGroup.setupFilterChips(
     options: List<Pair<String?, String>>,
     selectedIndex: Int = 0,
@@ -38,9 +36,6 @@ fun ChipGroup.setupFilterChips(
     }
 }
 
-/**
- * Tạo badge chip màu sắc + biểu tượng theo mã nhóm rác (`plastic`, `paper`, `metal`, ...).
- */
 fun Chip.bindWasteBadge(code: String) {
     val w = WasteCatalog.of(code)
     text = w.name
@@ -58,9 +53,6 @@ fun Chip.bindWasteBadge(code: String) {
     textSize = 13f
 }
 
-/**
- * Gắn giao diện Thẻ điểm thu gom rác dùng chung cho cả Bản đồ Người dùng và Duyệt điểm của Admin.
- */
 object CollectionPointCardBinder {
     fun bind(
         ib: ItemPointBinding,
@@ -109,9 +101,6 @@ object CollectionPointCardBinder {
     }
 }
 
-/**
- * Tô màu nhãn trạng thái cho Phiếu đổi cây dùng chung ở cả Người dùng và Đối tác.
- */
 object RedemptionStatusStyler {
     fun styleStatusBadge(ib: ItemCodeBinding, status: String) {
         val ctx = ib.root.context
@@ -119,7 +108,7 @@ object RedemptionStatusStyler {
         when (status) {
             "pending", "active" -> {
                 ib.tvStatus.setBackgroundResource(R.drawable.bg_pill_tint)
-                ib.tvStatus.setTextColor(ctx.getColor(R.color.eco_primary_dark))
+                ib.tvStatus.setTextColor(ctx.themeColor(R.attr.ecoPrimaryDark))
             }
             "redeemed" -> {
                 ib.tvStatus.setBackgroundResource(R.drawable.bg_info_box)

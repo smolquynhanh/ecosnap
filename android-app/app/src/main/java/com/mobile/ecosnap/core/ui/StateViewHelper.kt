@@ -3,11 +3,9 @@ package com.mobile.ecosnap.core.ui
 import android.view.View
 import androidx.annotation.DrawableRes
 import com.mobile.ecosnap.R
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.databinding.ViewStateBinding
 
-/**
- * Bộ điều khiển 3 trạng thái giao diện dùng chung: Đang tải (`loading`), Rỗng (`empty`), và Lỗi (`error` + nút Thử lại).
- */
 class StateViewHelper(
     private val b: ViewStateBinding,
     private val content: View? = null,
@@ -54,7 +52,12 @@ class StateViewHelper(
         b.stateIconWrap.visibility = View.VISIBLE
         b.stateIconWrap.setBackgroundResource(if (isError) R.drawable.bg_circle_error else R.drawable.bg_circle_tint)
         b.stateIcon.setImageResource(icon)
-        b.stateIcon.setColorFilter(b.root.context.getColor(if (isError) R.color.eco_error else R.color.eco_primary))
+        val iconColor = if (isError) {
+            b.root.context.getColor(R.color.eco_error)
+        } else {
+            b.root.context.themeColor(R.attr.ecoPrimary)
+        }
+        b.stateIcon.setColorFilter(iconColor)
         b.stateTitle.text = title
         b.stateMessage.visibility = View.VISIBLE
         b.stateMessage.text = message

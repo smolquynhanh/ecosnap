@@ -34,15 +34,9 @@ class RedemptionEmailService(
     private val dtf = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 
     /**
-     * Ghi vào bảng `email_codes` để phục vụ xác thực OTP 6 số và tab Email log của Admin,
-     * sau đó gửi SMTP bất đồng bộ nếu có cấu hình `MAIL_USERNAME`.
-     *
-     * Quy tắc an toàn transaction trên PostgreSQL:
-     *  - Với OTP (`confirm`/`reset`): chạy trực tiếp trong transaction hiện tại và KHÔNG nuốt lỗi
-     *    (nếu lưu OTP thất bại, request phải fail thay vì trả về "đã gửi mã").
-     *  - Với email log phụ (`account`/`notice`/`redemption`): bọc trong `PROPAGATION_NESTED` (tạo
-     *    PostgreSQL `SAVEPOINT`) để nếu có lỗi SQL thì chỉ rollback về savepoint, không làm hỏng
-     *    (`25P02: current transaction is aborted`) transaction nghiệp vụ bên ngoài.
+     * OTP (`confirm`/`reset`) ghi ngay trong transaction hiện tại và không nuốt lỗi: lưu OTP hỏng thì request phải fail.
+     * Các log phụ (`account`/`notice`/`redemption`) chạy trong savepoint (`PROPAGATION_NESTED`) để lỗi SQL
+     * không làm hỏng transaction nghiệp vụ bên ngoài.
      */
     fun recordEmailCode(
         email: String,
@@ -105,11 +99,7 @@ class RedemptionEmailService(
         )
     }
 
-    /**
-     * Gửi SMTP chỉ SAU KHI transaction nghiệp vụ commit thành công: nếu transaction rollback
-     * (VD: đăng ký lỗi, đổi cây lỗi) thì người dùng không nhận được mã/mail không dùng được.
-     * Việc gửi chạy trên thread nền (SmtpSender là @Async) nên request không phải chờ SMTP.
-     */
+    /** Chỉ gửi SMTP sau khi commit, để transaction rollback thì người dùng không nhận được mã không dùng được. */
     fun dispatchAfterCommit(recipientEmail: String, subject: String, body: String) {
         if (!smtpSender.isConfigured()) return
         runAfterCommit {

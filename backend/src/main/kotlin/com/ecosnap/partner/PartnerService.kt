@@ -125,7 +125,6 @@ class PartnerService(
         )
     }
 
-    /** Nhập [quantity] chậu mới, barcode do server sinh (dành cho chậu chưa có nhãn sẵn). */
     @Transactional
     fun generatePlantItems(partnerId: Long, plantId: Long, quantity: Int): AddPlantItemsResponse {
         if (quantity !in 1..MAX_GENERATED_ITEMS) {
@@ -228,9 +227,7 @@ class PartnerService(
         qrToken: String,
         barcode: String,
     ): VerifyRedemptionResponse {
-        // Khóa phiếu (FOR UPDATE OF r) và loại cây (FOR UPDATE) TRƯỚC khi kiểm tra trạng thái & tồn kho.
-        // Ở mức cô lập READ COMMITTED của PostgreSQL, mỗi câu đọc sau khi giữ khóa sẽ thấy dữ liệu đã commit
-        // mới nhất và tuần tự hóa các yêu cầu giao cây / đổi cây đồng thời cho cùng loại cây.
+        // Khóa phiếu và loại cây trước khi kiểm tra trạng thái & tồn kho, để các yêu cầu giao / đổi đồng thời chạy tuần tự.
         val normalizedToken = normalizeQrToken(qrToken)
         val rd = partnerRepository.lockRedemptionByQr(normalizedToken)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
@@ -292,7 +289,6 @@ class PartnerService(
             )
         }
 
-        // Thực thi tường minh trong cùng @Transactional (thay cho SQL Trigger cũ)
         if (partnerRepository.markPlantItemRedeemed(item.id) == 0) {
             throw ApiException(HttpStatus.CONFLICT, "BARCODE_ALREADY_REDEEMED", "Cây \"$barcode\" vừa được giao ở giao dịch khác")
         }

@@ -79,7 +79,7 @@
                                 style="@style/Eco.Text.Display"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/eco_primary_dark" />
+                                android:textColor="?attr/ecoPrimaryDark" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                     <com.google.android.material.card.MaterialCardView

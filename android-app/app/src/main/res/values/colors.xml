@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-        EcoSnap design tokens — colour.
-        Source palette (from the owner): #F6F0D7  #C5D89D  #9CAB84  #89986D
-        Darker shades of the same hues are used where WCAG AA contrast needs them.
-    -->
+    <!-- Màu đậm hơn được dùng ở chỗ cần đạt tương phản WCAG AA -->
 
     <!-- Brand / interactive -->
     <color name="eco_primary">#55663A</color>
@@ -15,13 +11,13 @@
     <color name="eco_brand_light">#89986D</color>
     <color name="eco_brand_soft">#C5D89D</color>
 
-    <!-- Hero surface (flat, no gradient) -->
+    <!-- Hero -->
     <color name="eco_hero">#55663A</color>
     <color name="eco_on_hero">#FFFFFF</color>
     <color name="eco_on_hero_muted">#F6F0D7</color>
     <color name="eco_hero_chip">#26F6F0D7</color>
 
-    <!-- Secondary / accent (points, rewards) -->
+    <!-- Secondary -->
     <color name="eco_accent">#9CAB84</color>
     <color name="eco_accent_tint">#E4E0C2</color>
     <color name="eco_on_accent_tint">#343D26</color>
@@ -37,7 +33,7 @@
     <color name="eco_outline">#9CAB84</color>
     <color name="eco_outline_strong">#748259</color>
 
-    <!-- Feedback (semantic: keep red / orange / blue) -->
+    <!-- Feedback -->
     <color name="eco_error">#B3261E</color>
     <color name="eco_error_tint">#FCE9E7</color>
     <color name="eco_warning">#8A5300</color>
@@ -52,4 +48,38 @@
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="scrim">#99000000</color>
+
+    <color name="xmas_primary">#B91C2E</color>
+    <color name="xmas_primary_pressed">#991525</color>
+    <color name="xmas_primary_dark">#7A101D</color>
+    <color name="xmas_primary_tint">#FBE7EA</color>
+    <color name="xmas_primary_tint2">#F1B8C0</color>
+    <color name="xmas_brand_light">#1B6B44</color>
+    <color name="xmas_brand_soft">#CFEAD9</color>
+
+    <color name="xmas_hero">#A81B2C</color>
+    <color name="xmas_on_hero">#FFFFFF</color>
+    <color name="xmas_on_hero_muted">#FCEAD8</color>
+    <color name="xmas_hero_chip">#2EFFFFFF</color>
+
+    <color name="xmas_accent">#1B6B44</color>
+    <color name="xmas_accent_tint">#E2F3EA</color>
+    <color name="xmas_on_accent_tint">#124A2E</color>
+    <color name="xmas_gold">#D4941F</color>
+    <color name="xmas_gold_soft">#FDEFD4</color>
+
+    <color name="xmas_bg">#FCF8F4</color>
+    <color name="xmas_surface">#FFFFFF</color>
+    <color name="xmas_surface_variant">#F2E8E2</color>
+    <color name="xmas_text">#1D2722</color>
+    <color name="xmas_text_muted">#525E58</color>
+    <color name="xmas_text_subtle">#6A756F</color>
+    <color name="xmas_divider">#EBDDD6</color>
+    <color name="xmas_outline">#D8C3B9</color>
+    <color name="xmas_outline_strong">#A88F84</color>
+
+    <!-- Christmas bottom navigation -->
+    <color name="xmas_nav_active_text">#151B18</color>
+    <color name="xmas_nav_inactive_text">#8C95A0</color>
+    <color name="xmas_nav_indicator">#00000000</color>
 </resources>

@@ -22,16 +22,11 @@ import com.mobile.ecosnap.databinding.ActivityPlantEditBinding
 import kotlinx.coroutines.launch
 import java.text.Normalizer
 
-/**
- * Thêm / sửa thông tin cây – dùng chung cho Admin (thêm + sửa) và Quản lý tiệm
- * (sửa, hoặc đề xuất loại cây mới: cây bị ẩn cho tới khi Admin duyệt).
- * Số chậu tồn kho được quản lý theo Barcode ở tab Kho cây nên ô "Tồn kho" chỉ để xem.
- */
+/** Dùng chung cho Admin và Quản lý tiệm. Tồn kho tính theo barcode ở tab Kho cây nên ở đây chỉ để xem. */
 class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
     bindingInflater = ActivityPlantEditBinding::inflate,
     requireAuthentication = true,
 ) {
-    /** Tham số màn hình (truyền qua Intent dạng JSON). */
     data class Args(
         val id: Long = 0L,
         val name: String = "",
@@ -43,12 +38,10 @@ class PlantEditActivity : BaseActivity<ActivityPlantEditBinding>(
         val imageUrl: String? = null,
         val active: Boolean = true,
         val asAdmin: Boolean = false,
-        /** Cây là đề xuất của tiệm đang chờ Admin duyệt. */
         val pending: Boolean = false,
     ) {
         val isNew get() = id <= 0L
 
-        /** Quản lý tiệm tạo cây mới = gửi đề xuất. */
         val isProposal get() = isNew && !asAdmin
     }
 

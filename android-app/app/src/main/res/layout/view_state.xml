@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Trạng thái dùng chung: đang tải / trống / lỗi -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/stateRoot"
     android:layout_width="match_parent"
@@ -14,7 +13,7 @@
         android:id="@+id/stateProgress"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:indeterminateTint="@color/eco_primary" />
+        android:indeterminateTint="?attr/ecoPrimary" />
 
     <FrameLayout
         android:id="@+id/stateIconWrap"
@@ -28,7 +27,7 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_local_florist"
-            android:tint="@color/eco_primary_dark" />
+            android:tint="?attr/ecoPrimaryDark" />
     </FrameLayout>
 
     <TextView

@@ -39,7 +39,7 @@
                 android:drawablePadding="@dimen/sp_1"
                 android:paddingHorizontal="@dimen/sp_3"
                 android:paddingVertical="@dimen/sp_2"
-                android:textColor="@color/eco_primary_dark"
+                android:textColor="?attr/ecoPrimaryDark"
                 android:textStyle="bold" />
         </LinearLayout>
         <include

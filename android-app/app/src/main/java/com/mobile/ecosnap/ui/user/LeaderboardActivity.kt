@@ -10,6 +10,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.LeaderEntryDto
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.StateViewHelper
@@ -50,7 +51,7 @@ class LeaderboardActivity : BaseActivity<ActivityListBinding>(
                 }
             } else {
                 ib.tvRank.text = "#${e.rank}"
-                ib.tvRank.setTextColor(getColor(R.color.eco_text_muted))
+                ib.tvRank.setTextColor(themeColor(R.attr.ecoTextMuted))
                 ib.tvRank.background = null
             }
             ib.tvName.text = if (e.isMe) "${e.name} (bạn)" else e.name
@@ -69,7 +70,7 @@ class LeaderboardActivity : BaseActivity<ActivityListBinding>(
                 }
             }
         )
-        binding.swipe.setColorSchemeResources(R.color.eco_primary)
+        binding.swipe.setColorSchemeColors(themeColor(R.attr.ecoPrimary))
         binding.swipe.setOnRefreshListener { loadLeaderboard() }
 
         loadLeaderboard()

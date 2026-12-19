@@ -31,7 +31,7 @@
                 android:background="@drawable/bg_pill_tint"
                 android:paddingHorizontal="@dimen/sp_2"
                 android:paddingVertical="2dp"
-                android:textColor="@color/eco_primary_dark"
+                android:textColor="?attr/ecoPrimaryDark"
                 android:textStyle="bold" />
         </LinearLayout>
         <TextView
@@ -46,7 +46,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/eco_text"
+            android:textColor="?attr/ecoText"
             android:visibility="gone" />
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/chipsTypes"
@@ -64,7 +64,7 @@
                 android:layout_height="18dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_schedule"
-                app:tint="@color/eco_text_muted" />
+                app:tint="?attr/ecoTextMuted" />
             <TextView
                 android:id="@+id/tvHours"
                 style="@style/Eco.Text.Caption"

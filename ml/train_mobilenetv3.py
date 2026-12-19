@@ -466,7 +466,6 @@ def main() -> None:
         if args.init_weights is not None:
             model.load_weights(args.init_weights)
 
-        # Pha 1: Huấn luyện tầng phân loại mới (backbone đóng băng)
         print(f"\n--- PHA 1: Huấn luyện Classification Head ({args.head_epochs} epochs) ---")
         model.compile(
             optimizer=tf.keras.optimizers.Adam(learning_rate=1e-3),
@@ -480,7 +479,6 @@ def main() -> None:
             class_weight=class_weights,
         )
 
-        # Pha 2: Mở khóa các tầng trên của MobileNetV3 để tinh chỉnh đặc trưng rác thải
         if args.finetune_epochs > 0:
             print(f"\n--- PHA 2: Fine-tune MobileNetV3 ({args.finetune_epochs} epochs) ---")
             unfreeze_top_layers(backbone, unfreeze_last_n=45)

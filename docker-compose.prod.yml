@@ -1,9 +1,7 @@
-# =====================================================================
 # EcoSnap Production Stack (EC2 / VPS) — Đặt tại /opt/ecosnap/docker-compose.prod.yml
 # Đi kèm /opt/ecosnap/Caddyfile và /opt/ecosnap/.env (dựa theo backend/.env.example):
 #   DATABASE_URL, JWT_SECRET (>= 32 byte), PUBLIC_BASE_URL=https://ecosnap-project.duckdns.org
 # Chạy lần đầu: docker compose -f docker-compose.prod.yml up -d
-# =====================================================================
 
 services:
   backend:

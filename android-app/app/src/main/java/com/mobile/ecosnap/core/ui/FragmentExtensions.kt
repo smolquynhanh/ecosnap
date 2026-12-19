@@ -7,10 +7,7 @@ import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.model.ApiResult
 import kotlinx.coroutines.launch
 
-/**
- * Gọi API an toàn trong vòng đời View của Fragment, tự bỏ qua callback nếu View đã bị huỷ.
- * Dùng chung cho mọi tab Partner / Admin để không lặp lại `when (res) { Success / Error }`.
- */
+/** Bỏ qua callback nếu View của Fragment đã bị huỷ. */
 fun <T> Fragment.launchApi(
     call: suspend () -> ApiResult<T>,
     onError: (ApiResult.Error) -> Unit = { err -> view?.showEcoSnackbar(err.message, isError = true) },
@@ -27,7 +24,6 @@ fun <T> Fragment.launchApi(
     }
 }
 
-/** Hộp thoại xác nhận chuẩn (Huỷ / Đồng ý) dùng chung. */
 fun Fragment.confirmDialog(
     title: String,
     message: String? = null,
@@ -42,7 +38,6 @@ fun Fragment.confirmDialog(
         .show()
 }
 
-/** Đăng xuất có xác nhận, thu hồi phiên trên server rồi quay về màn đăng nhập. */
 fun Fragment.confirmLogout() {
     confirmDialog("Đăng xuất?", "Bạn có thể đăng nhập lại bất cứ lúc nào.", "Đăng xuất") {
         viewLifecycleOwner.lifecycleScope.launch {
@@ -52,6 +47,5 @@ fun Fragment.confirmLogout() {
     }
 }
 
-/** Chữ cái đại diện (avatar chữ) từ họ tên. */
 fun initialOf(name: String?): String =
     name?.trim()?.split(" ")?.lastOrNull()?.take(1)?.uppercase()?.ifEmpty { "?" } ?: "?"

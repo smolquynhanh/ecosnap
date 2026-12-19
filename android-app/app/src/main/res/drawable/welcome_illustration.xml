@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minh hoạ màn hình chào mừng – sinh tự động bởi tools/brand.py (vẽ tay bằng hình học) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="360dp" android:height="260dp" android:viewportWidth="360" android:viewportHeight="260">
     <path android:fillColor="#E5EDCB" android:pathData="M68,138 A112,112 0 1 0 292,138 A112,112 0 1 0 68,138 Z" />
     <path android:strokeColor="#C5D89D" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M44,236 L316,236" />

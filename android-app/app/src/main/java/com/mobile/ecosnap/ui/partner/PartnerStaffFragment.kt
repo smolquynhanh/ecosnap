@@ -19,9 +19,6 @@ import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.Validators
 import com.mobile.ecosnap.databinding.ItemUserBinding
 
-/**
- * Tab "Nhân sự" (chỉ Quản lý tiệm): cấp tài khoản Nhân viên tiệm và khoá / mở khoá.
- */
 class PartnerStaffFragment : BaseListFragment() {
     override val title = "Nhân sự trạm"
     override val subtitle = "Cấp tài khoản cho nhân viên. Chạm vào một người để khoá / mở khoá."
@@ -68,7 +65,6 @@ class PartnerStaffFragment : BaseListFragment() {
         }
     }
 
-    /** Tạo nhanh 1 ô nhập Material trong form động. */
     private fun field(parent: LinearLayout, hint: String, type: Int): TextInputLayout {
         val til = TextInputLayout(requireContext()).apply {
             this.hint = hint

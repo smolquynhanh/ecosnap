@@ -99,7 +99,6 @@ data class CreatePartnerRequest(
     val closesAt: String? = "20:00",
     val openDays: String? = "1,2,3,4,5,6,7",
 
-    // Tùy chọn khởi tạo luôn tài khoản Partner Manager đầu tiên cho trạm
     val managerUsername: String? = null,
     @field:Email(message = "Email quản lý không hợp lệ")
     val managerEmail: String? = null,
@@ -124,7 +123,6 @@ data class AdminPlantItemDto(
     val totalAvailableStock: Long,
     /** Số khách khác nhau đã nhận loại cây này (đơn đã hoàn tất) */
     val redeemerCount: Long = 0,
-    /** Tổng số chậu loại cây này đã được đổi */
     val redeemedCount: Long = 0,
     /** approved | pending (Quản lý tiệm đề xuất, chờ Admin duyệt) */
     val approvalStatus: String = "approved",

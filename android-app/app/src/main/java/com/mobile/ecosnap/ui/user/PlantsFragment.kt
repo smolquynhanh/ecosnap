@@ -12,6 +12,7 @@ import com.mobile.ecosnap.R
 import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.data.PlantCatalogItemDto
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.StateViewHelper
 import com.mobile.ecosnap.core.util.FormatUtil
@@ -39,7 +40,7 @@ class PlantsFragment : Fragment() {
         b.rvPlants.layoutManager = GridLayoutManager(requireContext(), 2)
         b.rvPlants.adapter = adapter
 
-        b.swipe.setColorSchemeResources(R.color.eco_primary)
+        b.swipe.setColorSchemeColors(requireContext().themeColor(R.attr.ecoPrimary))
         b.swipe.setOnRefreshListener { loadPlants() }
     }
 
@@ -56,11 +57,11 @@ class PlantsFragment : Fragment() {
         } else {
             ib.tvBadge.text = "Sẵn sàng đổi"
             ib.tvBadge.setBackgroundResource(R.drawable.bg_pill_tint)
-            ib.tvBadge.setTextColor(ctx.getColor(R.color.eco_primary_dark))
+            ib.tvBadge.setTextColor(ctx.themeColor(R.attr.ecoPrimaryDark))
         }
         ib.root.alpha = if (p.availableStock <= 0L) 0.6f else 1f
         ib.tvCost.setTextColor(
-            ctx.getColor(if (myPoints >= p.pointsRequired) R.color.eco_primary_dark else R.color.eco_text_muted)
+            if (myPoints >= p.pointsRequired) ctx.themeColor(R.attr.ecoPrimaryDark) else ctx.themeColor(R.attr.ecoTextMuted)
         )
         ib.root.setOnClickListener {
             startActivity(

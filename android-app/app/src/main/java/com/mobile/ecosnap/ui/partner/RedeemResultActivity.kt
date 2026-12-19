@@ -4,6 +4,7 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.RedemptionContractDto
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.toast
 import com.mobile.ecosnap.core.ui.visible
@@ -12,9 +13,6 @@ import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.databinding.ActivityRedeemResultBinding
 import com.mobile.ecosnap.databinding.ItemDetailRowBinding
 
-/**
- * Kết quả quét rõ ràng: THÀNH CÔNG (xanh, kèm Hợp đồng PDF 2 bản) hoặc THẤT BẠI (đỏ, KHÔNG giao cây).
- */
 class RedeemResultActivity : BaseActivity<ActivityRedeemResultBinding>(
     bindingInflater = ActivityRedeemResultBinding::inflate,
     requireAuthentication = true,
@@ -35,11 +33,11 @@ class RedeemResultActivity : BaseActivity<ActivityRedeemResultBinding>(
     }
 
     private fun renderSuccess(r: RedemptionContractDto) {
-        tint(R.color.eco_primary_tint)
+        binding.root.setBackgroundColor(themeColor(R.attr.ecoPrimaryTint))
         binding.ivIcon.setImageResource(R.drawable.ic_check_circle)
-        binding.ivIcon.setColorFilter(getColor(R.color.eco_primary))
+        binding.ivIcon.setColorFilter(themeColor(R.attr.ecoPrimary))
         binding.tvTitle.text = "Quét thành công"
-        binding.tvTitle.setTextColor(getColor(R.color.eco_primary_dark))
+        binding.tvTitle.setTextColor(themeColor(R.attr.ecoPrimaryDark))
         binding.tvMessage.text = "Giao 1 chậu \"${r.plantName}\" cho khách"
 
         row("Mã QR", r.code)
@@ -99,7 +97,6 @@ class RedeemResultActivity : BaseActivity<ActivityRedeemResultBinding>(
         const val EXTRA_ERROR = "error"
         const val EXTRA_ERROR_CODE = "error_code"
 
-        /** Ánh xạ mã lỗi backend -> tiêu đề tiếng Việt (tách riêng để dễ unit test). */
         fun failureTitle(code: String?): String {
             val c = code?.uppercase().orEmpty()
             return when {

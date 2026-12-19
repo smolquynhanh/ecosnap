@@ -11,6 +11,7 @@ import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.ai.WasteCatalog
 import com.mobile.ecosnap.core.data.ScanFeedbackDto
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseListFragment
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.launchApi
@@ -23,10 +24,6 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
 
-/**
- * Danh sách phản hồi "AI nhận diện sai" của người dùng. Admin xem ảnh, duyệt (đúng nhãn người dùng đề xuất
- * hoặc chọn nhãn khác) hoặc từ chối. Mẫu đã duyệt sẽ được đưa vào gói ZIP để train lại model.
- */
 class AdminFeedbackFragment : BaseListFragment() {
     override val title = "Phản hồi AI"
     override val subtitle = "Chạm vào mẫu chờ duyệt để xem ảnh và quyết định nhãn đúng"
@@ -57,17 +54,17 @@ class AdminFeedbackFragment : BaseListFragment() {
         if (url != null) Glide.with(ib.ivThumb).load(url).centerCrop().into(ib.ivThumb) else ib.ivThumb.setImageDrawable(null)
         ib.tvTitle.text = "${f.predictedCategory.name} → ${f.suggestedCategory.name}"
         ib.tvSub.text = "AI tin ${confidenceText(f.confidence)}" + (f.note?.takeIf { it.isNotBlank() }?.let { " · “$it”" } ?: "")
-        val (label, color) = when (f.reviewStatus) {
+        val (label, resolvedColor) = when (f.reviewStatus) {
             "approved" -> {
                 val verified = f.verifiedCategory?.name ?: f.suggestedCategory.name
                 val trained = f.trainedModelVersion?.let { " · đã train $it" } ?: " · chưa train"
-                "Đã duyệt: $verified$trained" to R.color.eco_primary_dark
+                "Đã duyệt: $verified$trained" to requireContext().themeColor(R.attr.ecoPrimaryDark)
             }
-            "rejected" -> "Đã từ chối" to R.color.eco_text_muted
-            else -> "Chờ duyệt" to R.color.eco_warning
+            "rejected" -> "Đã từ chối" to requireContext().themeColor(R.attr.ecoTextMuted)
+            else -> "Chờ duyệt" to requireContext().getColor(R.color.eco_warning)
         }
         ib.tvStatus.text = label
-        ib.tvStatus.setTextColor(requireContext().getColor(color))
+        ib.tvStatus.setTextColor(resolvedColor)
         ib.root.setOnClickListener { if (f.reviewStatus == "pending") showReview(f) else showReadOnly(f) }
     }
 
@@ -114,8 +111,6 @@ class AdminFeedbackFragment : BaseListFragment() {
             load()
         }
     }
-
-    // ---------- Xuất dataset & đánh dấu đã train ----------
 
     private fun exportDataset() {
         b.fab.isEnabled = false

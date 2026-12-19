@@ -20,11 +20,7 @@ data class GeocodedPlace(
 )
 
 /**
- * Định vị địa chỉ hai chiều (Forward & Reverse Geocoding) cho bản đồ điểm thu gom:
- * - Ưu tiên dữ liệu chi tiết cấp đường/phường/quận có dấu tiếng Việt từ OpenStreetMap Nominatim
- *   (đồng bộ 100% với bản đồ OSM và tránh lỗi `Geocoder` hệ thống trên một số ROM Xiaomi/Trung Quốc
- *   chỉ trả về tên tỉnh/thành chung chung không dấu như `"Thanh Pho Ho Chi Minh, Viet Nam"`).
- * - Kết hợp Android [Geocoder] khi có dữ liệu chi tiết tới tận tên đường / số nhà (`thoroughfare`).
+ * Ưu tiên Nominatim vì [Geocoder] hệ thống trên một số máy Xiaomi chỉ trả về tên tỉnh/thành không dấu.
  */
 object MapGeocoder {
     private const val VN_MIN_LAT = 8.18
@@ -53,7 +49,6 @@ object MapGeocoder {
 
         val normalized = normalizeVietnameseAddress(cleaned)
 
-        // Chỉ nhận kết quả từ Android Geocoder nếu thực sự chi tiết tới cấp đường/phường (bỏ qua kết quả gộp chung cấp thành phố)
         val geocoderHits = searchWithAndroidGeocoder(context, normalized, requireStreetLevel = true)
         if (geocoderHits.isNotEmpty()) return@withContext geocoderHits
 
@@ -62,7 +57,6 @@ object MapGeocoder {
             if (nominatimHits.isNotEmpty()) return@withContext nominatimHits
         }
 
-        // Dự phòng cuối nếu mất kết nối Nominatim
         searchWithAndroidGeocoder(context, normalized, requireStreetLevel = false)
     }
 
@@ -75,7 +69,7 @@ object MapGeocoder {
             ?.let(::formatAndroidAddress)
 
         if (nominatimResult != null) {
-            // Nếu Nominatim đã ra tên đường/phường có dấu nhưng thiếu số nhà, bổ sung số nhà từ Google Geocoder (nếu có)
+            // Nominatim thiếu số nhà thì lấy từ Geocoder
             val houseNum = geocoderAddr?.subThoroughfare?.trim()?.takeIf { it.isNotEmpty() }
             return@withContext if (!nominatimResult.hasHouseNumber && houseNum != null &&
                 !nominatimResult.formatted.startsWith(houseNum, ignoreCase = true)
@@ -90,7 +84,6 @@ object MapGeocoder {
             return@withContext detailedGeocoderLine
         }
 
-        // Chỉ dùng kết quả thô của Geocoder hệ thống khi hoàn toàn không truy cập được Nominatim
         geocoderAddr?.let(::formatAndroidAddress)
     }
 
@@ -198,10 +191,7 @@ object MapGeocoder {
             }
         }.getOrDefault(emptyList())
 
-    /**
-     * Kiểm tra kết quả [Address] từ Android Geocoder có thực sự chi tiết (có tên đường hoặc từ 3 cấp hành chính trở lên)
-     * để loại bỏ kết quả thô cấp tỉnh/thành như `"Thanh Pho Ho Chi Minh, Viet Nam"` trên một số thiết bị.
-     */
+    /** Loại kết quả chỉ tới cấp tỉnh/thành, ví dụ "Thanh Pho Ho Chi Minh, Viet Nam". */
     private fun isDetailedStreetAddress(addr: Address): Boolean {
         if (!addr.thoroughfare.isNullOrBlank()) return true
         val line = formatAndroidAddress(addr).orEmpty()

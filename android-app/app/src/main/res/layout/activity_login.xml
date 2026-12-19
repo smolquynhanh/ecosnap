@@ -22,7 +22,7 @@
                 android:layout_width="56dp"
                 android:layout_height="56dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/logo_mark" />
+                android:src="?attr/ecoLogoMark" />
             <ImageView
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -100,7 +100,7 @@
             android:layout_height="32dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/sp_3"
-            android:indeterminateTint="@color/eco_primary"
+            android:indeterminateTint="?attr/ecoPrimary"
             android:visibility="gone" />
 
         <TextView
@@ -135,17 +135,20 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvDemoLabel"
             style="@style/Eco.Text.Overline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sp_4"
-            android:text="TÀI KHOẢN DEMO (ĐIỀN NHANH)" />
+            android:text="TÀI KHOẢN DEMO (ĐIỀN NHANH)"
+            android:visibility="gone" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/demoChips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/sp_1">
+            android:layout_marginTop="@dimen/sp_1"
+            android:visibility="gone">
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipDemoUser"
                 style="@style/Widget.Material3.Chip.Assist"

@@ -53,14 +53,14 @@
                     android:layout_height="20dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_eco"
-                    app:tint="@color/eco_primary" />
+                    app:tint="?attr/ecoPrimary" />
                 <TextView
                     android:id="@+id/tvCost"
                     style="@style/Eco.Text.Title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:textColor="@color/eco_primary_dark" />
+                    android:textColor="?attr/ecoPrimaryDark" />
                 <TextView
                     style="@style/Eco.Text.Caption"
                     android:layout_width="wrap_content"

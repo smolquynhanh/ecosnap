@@ -37,10 +37,9 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Đăng xuất"
                 android:src="@drawable/ic_logout"
-                app:tint="@color/eco_text_muted" />
+                app:tint="?attr/ecoTextMuted" />
         </LinearLayout>
 
-        <!-- TRỌNG TÂM: nút quét lớn -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardScan"
             android:layout_width="match_parent"
@@ -49,7 +48,7 @@
             android:clickable="true"
             android:contentDescription="Quét mã QR của khách"
             android:focusable="true"
-            app:cardBackgroundColor="@color/eco_primary"
+            app:cardBackgroundColor="?attr/ecoPrimary"
             app:cardCornerRadius="28dp"
             app:cardElevation="4dp">
             <LinearLayout
@@ -82,7 +81,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Chạm để mở camera và quét mã của khách"
-                    android:textColor="@color/eco_on_hero_muted" />
+                    android:textColor="?attr/ecoOnHeroMuted" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -124,15 +123,14 @@
                 android:text="Kiểm tra" />
         </LinearLayout>
 
-        <!-- BƯỚC 2: Quét / Nhập Barcode trên chậu cây thực tế để đối chiếu & tạo Hợp đồng PDF 2 bản -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardBarcodeStep"
             style="@style/Eco.Card.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sp_4"
-            app:cardBackgroundColor="@color/eco_primary_tint"
-            app:strokeColor="@color/eco_primary">
+            app:cardBackgroundColor="?attr/ecoPrimaryTint"
+            app:strokeColor="?attr/ecoPrimary">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -145,7 +143,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Bước 2: Đối chiếu Barcode chậu cây"
-                    android:textColor="@color/eco_primary_dark" />
+                    android:textColor="?attr/ecoPrimaryDark" />
 
                 <TextView
                     android:id="@+id/tvCheckedMeta"
@@ -155,7 +153,6 @@
                     android:layout_marginTop="2dp"
                     android:text="Hãy quét mã QR của khách ở bước 1 trước. Sau đó quét Barcode dán trên đúng chậu cây sẽ giao." />
 
-                <!-- Thông tin cây cần giao (hiện sau khi QR hợp lệ) -->
                 <LinearLayout
                     android:id="@+id/layoutPlantInfo"
                     android:layout_width="match_parent"

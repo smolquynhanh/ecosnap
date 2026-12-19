@@ -7,9 +7,6 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import java.io.ByteArrayOutputStream
 
-/**
- * Sinh ảnh QR dạng PNG trong bộ nhớ (ZXing) để nhúng trực tiếp (inline CID) vào email đổi cây.
- */
 object QrCodeGenerator {
 
     fun toPngBytes(content: String, sizePx: Int = 280): ByteArray {

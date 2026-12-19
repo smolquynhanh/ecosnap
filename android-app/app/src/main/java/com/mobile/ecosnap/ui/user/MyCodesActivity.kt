@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.RedemptionListItemDto
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.RedemptionStatusStyler
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
@@ -35,7 +36,7 @@ class MyCodesActivity : BaseActivity<ActivityListBinding>(
         adapter = SimpleBindingAdapter(ItemCodeBinding::inflate) { ib, r, _ -> bindCodeRow(ib, r) }
         binding.rv.layoutManager = LinearLayoutManager(this)
         binding.rv.adapter = adapter
-        binding.swipe.setColorSchemeResources(R.color.eco_primary)
+        binding.swipe.setColorSchemeColors(themeColor(R.attr.ecoPrimary))
         binding.swipe.setOnRefreshListener { loadMyCodes() }
     }
 

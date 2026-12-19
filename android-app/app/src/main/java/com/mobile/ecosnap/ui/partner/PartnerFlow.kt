@@ -10,12 +10,9 @@ import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.data.ReceiptDto
 import com.mobile.ecosnap.core.data.RedemptionContractDto
 
-/**
- * Tiện ích dùng chung cho luồng Đối tác: mở camera quét QR/Barcode và điều hướng tới [RedeemResultActivity].
- */
 object PartnerFlow {
 
-    /** Đăng ký trình quét mã (QR khách hoặc Barcode chậu cây) – gọi trong onCreate/onViewCreated. */
+    /** Phải gọi trong onCreate/onViewCreated. */
     fun registerScanner(caller: ActivityResultCaller, onCode: (String) -> Unit): ActivityResultLauncher<ScanOptions> =
         caller.registerForActivityResult(ScanContract()) { result ->
             result.contents?.trim()?.takeIf { it.isNotEmpty() }?.let(onCode)

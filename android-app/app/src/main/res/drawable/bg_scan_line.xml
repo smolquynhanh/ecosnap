@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Plain scan line (no glow) -->
     <solid android:color="#CCFFFFFF" />
     <corners android:radius="1dp" />
 </shape>

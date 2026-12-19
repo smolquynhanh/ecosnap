@@ -16,18 +16,10 @@ import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
 /**
- * Tự động chuẩn hóa chuỗi kết nối Cloud PostgreSQL (`DATABASE_URL` hoặc `DB_URL`) từ Neon, Supabase,
- * Render hoặc Railway dạng `postgres://user:pass@host:port/db?sslmode=require` (hoặc `postgresql://...`,
- * kể cả chuỗi copy nguyên lệnh `psql 'postgresql://...'` từ Neon Dashboard) sang chuẩn JDBC
- * `jdbc:postgresql://host:port/db?sslmode=require` kèm tách `username` / `password` ngay trước khi
- * HikariCP DataSource và Flyway khởi tạo.
+ * Đổi `DATABASE_URL` / `DB_URL` dạng `postgres://user:pass@host/db` sang JDBC trước khi HikariCP và Flyway khởi tạo.
  *
- * Đặc biệt với Neon (`*.neon.tech`):
- * - Tự chuyển endpoint `-pooler` (PgBouncer transaction mode) về Direct endpoint để tương thích 100%
- *   với khóa `pg_advisory_lock` của Flyway và `SET TIME ZONE` cấp session của HikariCP (trừ khi bật
- *   `NEON_USE_POOLER=true`, khi đó tự gắn `prepareThreshold=0`).
- * - Tự lọc tham số `channel_binding` của `libpq`, đảm bảo có `sslmode=require`, và cấu hình HikariCP
- *   cho phép Neon Free tự ngủ (scale-to-zero) cũng như chịu được thời gian thức dậy (cold start).
+ * Với Neon: chuyển endpoint `-pooler` về direct vì PgBouncer transaction mode không giữ được
+ * `pg_advisory_lock` của Flyway và `SET TIME ZONE` cấp session. Muốn dùng pooler thì đặt `NEON_USE_POOLER=true`.
  */
 class CloudDatabaseUrlPostProcessor : ApplicationContextInitializer<ConfigurableApplicationContext> {
 
@@ -94,7 +86,6 @@ class CloudDatabaseUrlPostProcessor : ApplicationContextInitializer<Configurable
             val rawHost = uri.host ?: return null
             val isNeon = rawHost.endsWith(".neon.tech", ignoreCase = true)
 
-            // Giữ nguyên hành vi trả về null cho chuỗi JDBC chuẩn không nhúng user:pass khi không phải Neon
             if (isJdbcInput && uri.rawUserInfo.isNullOrBlank() && !isNeon) {
                 return null
             }
@@ -196,10 +187,7 @@ class CloudDatabaseUrlPostProcessor : ApplicationContextInitializer<Configurable
     }
 }
 
-/**
- * Kiểm tra cấu hình bảo mật khi chạy profile `prod` và hỗ trợ khởi tạo tài khoản Super Admin đầu tiên
- * thông qua biến môi trường `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` khi tắt `DEMO_BOOTSTRAP`.
- */
+/** Chặn cấu hình không an toàn ở profile `prod` và tạo admin đầu tiên từ `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD`. */
 @Component
 @Order(0)
 class ProductionStartupGuard(

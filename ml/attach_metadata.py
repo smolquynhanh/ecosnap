@@ -40,7 +40,7 @@ NORMALIZATION_PRESETS: dict[str, tuple[list[float], list[float]]] = {
     # Mô hình nhận đầu vào [0.0, 1.0]
     "zero_to_one": ([0.0, 0.0, 0.0], [255.0, 255.0, 255.0]),
     # Mô hình Keras MobileNetV3 xuất với `include_preprocessing=True` (đã nhúng Rescaling bên trong graph, nhận [0..255])
-    # TUYỆT ĐỐI không dùng mean=127.5/std=127.5 cho loại này để tránh lỗi chuẩn hóa hai lần (double-normalization)!
+    # Không dùng mean=127.5/std=127.5 cho loại này, sẽ bị chuẩn hóa hai lần
     "raw_255": ([0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
 }
 
@@ -74,7 +74,7 @@ def write_classifier_metadata(
 
     output_tflite_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Cách 1: Dùng metadata writer tích hợp sẵn trong gói `mediapipe` (tương thích Python 3.10 - 3.12+)
+    # Metadata writer có sẵn trong mediapipe
     try:
         from mediapipe.tasks.python.metadata.metadata_writers import (
             image_classifier as mp_ic,
@@ -96,7 +96,7 @@ def write_classifier_metadata(
     except ImportError:
         pass
 
-    # Cách 2: Dự phòng qua `tflite_support` nếu chạy trên môi trường cũ chỉ cài tflite-support
+    # Môi trường cũ chỉ có tflite-support
     try:
         from tflite_support.metadata_writers import image_classifier as tfl_ic
     except ImportError as exc:

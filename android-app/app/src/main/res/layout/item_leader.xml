@@ -27,6 +27,6 @@
         style="@style/Eco.Text.Subtitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="@color/eco_primary_dark"
+        android:textColor="?attr/ecoPrimaryDark"
         android:textStyle="bold" />
 </LinearLayout>

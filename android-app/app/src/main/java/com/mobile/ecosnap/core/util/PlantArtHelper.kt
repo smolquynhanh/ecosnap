@@ -6,13 +6,7 @@ import com.mobile.ecosnap.EcoSnapApp
 import com.mobile.ecosnap.R
 import java.text.Normalizer
 
-/**
- * Ảnh cây xanh.
- *
- * Ảnh thật (WebP, nguồn ghi trong PHOTO_CREDITS.md) được đóng gói sẵn trong app và ưu tiên dùng,
- * khớp theo mã/tên cây (VD "sen_da_nau", "Xương rồng mini"). Backend không bị thay đổi:
- * cây nào không có ảnh đóng gói (VD cây mới thêm) vẫn tải ảnh từ máy chủ, và dùng ảnh mặc định khi offline.
- */
+/** Ưu tiên ảnh đóng gói trong app (nguồn ghi ở PHOTO_CREDITS.md), cây không có ảnh sẵn thì tải từ máy chủ. */
 object PlantArtHelper {
 
     private fun normalize(raw: String?): String =
@@ -21,7 +15,6 @@ object PlantArtHelper {
             .replace('đ', 'd')
             .replace("[^a-z0-9]+".toRegex(), "_")
 
-    /** Ảnh đóng gói khớp với mã/tên/URL cây, hoặc null nếu không có. */
     fun bundledRes(vararg keys: String?): Int? {
         for (raw in keys) {
             val key = normalize(raw)

@@ -139,13 +139,11 @@ class UiTourTest {
     fun tour() {
         Assume.assumeTrue(System.getenv("ECOSNAP_UI_TOUR") == "1")
 
-        // --- Guest screens
         app.container.sessionManager.clearSession()
         shoot("01-welcome", WelcomeActivity::class.java)
         shoot("02-login", LoginActivity::class.java)
         shoot("03-register", RegisterActivity::class.java)
 
-        // --- Customer
         login("user@ecosnap.local", "EcoUser@2026")
         tabs("user", UserMainActivity::class.java, listOf(
             R.id.nav_home to "10-home",
@@ -177,7 +175,6 @@ class UiTourTest {
         shoot("26-suggest-point", SuggestPointActivity::class.java)
         shoot("27-edit-profile", EditProfileActivity::class.java)
 
-        // --- Partner manager
         login("shop@ecosnap.local", "EcoShop@2026")
         tabs("partner", PartnerMainActivity::class.java, listOf(
             R.id.nav_stats to "30-stats",
@@ -187,7 +184,6 @@ class UiTourTest {
             R.id.nav_scan to "34-scan",
         ))
 
-        // --- Admin
         login("admin@ecosnap.local", "EcoAdmin@2026")
         tabs("admin", AdminMainActivity::class.java, listOf(
             R.id.nav_dashboard to "40-dashboard",
