@@ -1,45 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.EcoSnap" parent="Theme.Material3.Light.NoActionBar">
-        <!-- Colour roles mapped from design tokens (values/colors.xml) -->
-        <item name="colorPrimary">@color/eco_primary</item>
+        <item name="ecoPrimary">@color/eco_primary</item>
+        <item name="ecoPrimaryPressed">@color/eco_primary_pressed</item>
+        <item name="ecoPrimaryDark">@color/eco_primary_dark</item>
+        <item name="ecoPrimaryTint">@color/eco_primary_tint</item>
+        <item name="ecoPrimaryTint2">@color/eco_primary_tint2</item>
+        <item name="ecoBrandLight">@color/eco_brand_light</item>
+        <item name="ecoBrandSoft">@color/eco_brand_soft</item>
+
+        <item name="ecoHero">@color/eco_hero</item>
+        <item name="ecoOnHero">@color/eco_on_hero</item>
+        <item name="ecoOnHeroMuted">@color/eco_on_hero_muted</item>
+        <item name="ecoHeroChip">@color/eco_hero_chip</item>
+        <item name="ecoHeroDrawable">@drawable/bg_hero</item>
+
+        <item name="ecoAccent">@color/eco_accent</item>
+        <item name="ecoAccentTint">@color/eco_accent_tint</item>
+        <item name="ecoOnAccentTint">@color/eco_on_accent_tint</item>
+
+        <item name="ecoBg">@color/eco_bg</item>
+        <item name="ecoSurface">@color/eco_surface</item>
+        <item name="ecoSurfaceVariant">@color/eco_surface_variant</item>
+        <item name="ecoText">@color/eco_text</item>
+        <item name="ecoTextMuted">@color/eco_text_muted</item>
+        <item name="ecoTextSubtle">@color/eco_text_subtle</item>
+        <item name="ecoDivider">@color/eco_divider</item>
+        <item name="ecoOutline">@color/eco_outline</item>
+        <item name="ecoOutlineStrong">@color/eco_outline_strong</item>
+
+        <item name="ecoBottomNavActiveText">@color/eco_primary_dark</item>
+        <item name="ecoBottomNavInactiveText">@color/eco_text_muted</item>
+        <item name="ecoBottomNavIndicator">@color/eco_primary_tint</item>
+        <item name="ecoLogoMark">@drawable/logo_mark</item>
+
+        <item name="colorPrimary">?attr/ecoPrimary</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">@color/eco_primary_tint</item>
-        <item name="colorOnPrimaryContainer">@color/eco_primary_dark</item>
-        <item name="colorSecondary">@color/eco_primary_dark</item>
+        <item name="colorPrimaryContainer">?attr/ecoPrimaryTint</item>
+        <item name="colorOnPrimaryContainer">?attr/ecoPrimaryDark</item>
+        <item name="colorSecondary">?attr/ecoPrimaryDark</item>
         <item name="colorOnSecondary">@color/white</item>
-        <item name="colorSecondaryContainer">@color/eco_primary_tint</item>
-        <item name="colorOnSecondaryContainer">@color/eco_primary_dark</item>
-        <item name="colorTertiary">@color/eco_accent</item>
-        <item name="colorTertiaryContainer">@color/eco_accent_tint</item>
-        <item name="colorOnTertiaryContainer">@color/eco_on_accent_tint</item>
+        <item name="colorSecondaryContainer">?attr/ecoPrimaryTint</item>
+        <item name="colorOnSecondaryContainer">?attr/ecoPrimaryDark</item>
+        <item name="colorTertiary">?attr/ecoAccent</item>
+        <item name="colorTertiaryContainer">?attr/ecoAccentTint</item>
+        <item name="colorOnTertiaryContainer">?attr/ecoOnAccentTint</item>
         <item name="colorError">@color/eco_error</item>
         <item name="colorErrorContainer">@color/eco_error_tint</item>
-        <item name="android:colorBackground">@color/eco_bg</item>
-        <item name="colorSurface">@color/eco_surface</item>
-        <item name="colorOnSurface">@color/eco_text</item>
-        <item name="colorOnSurfaceVariant">@color/eco_text_muted</item>
-        <item name="colorSurfaceVariant">@color/eco_surface_variant</item>
-        <item name="colorOutline">@color/eco_outline</item>
-        <item name="colorOutlineVariant">@color/eco_divider</item>
-        <item name="colorSurfaceContainerLowest">@color/eco_surface</item>
-        <item name="colorSurfaceContainerLow">@color/eco_surface</item>
-        <item name="colorSurfaceContainer">@color/eco_surface</item>
-        <item name="colorSurfaceContainerHigh">@color/eco_surface</item>
-        <item name="colorSurfaceContainerHighest">@color/eco_surface_variant</item>
+        <item name="android:colorBackground">?attr/ecoBg</item>
+        <item name="colorSurface">?attr/ecoSurface</item>
+        <item name="colorOnSurface">?attr/ecoText</item>
+        <item name="colorOnSurfaceVariant">?attr/ecoTextMuted</item>
+        <item name="colorSurfaceVariant">?attr/ecoSurfaceVariant</item>
+        <item name="colorOutline">?attr/ecoOutline</item>
+        <item name="colorOutlineVariant">?attr/ecoDivider</item>
+        <item name="colorSurfaceContainerLowest">?attr/ecoSurface</item>
+        <item name="colorSurfaceContainerLow">?attr/ecoSurface</item>
+        <item name="colorSurfaceContainer">?attr/ecoSurface</item>
+        <item name="colorSurfaceContainerHigh">?attr/ecoSurface</item>
+        <item name="colorSurfaceContainerHighest">?attr/ecoSurfaceVariant</item>
 
-        <item name="android:windowBackground">@color/eco_bg</item>
-        <item name="android:statusBarColor">@color/eco_bg</item>
+        <item name="android:windowBackground">?attr/ecoBg</item>
+        <item name="android:statusBarColor">?attr/ecoBg</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/eco_surface</item>
+        <item name="android:navigationBarColor">?attr/ecoSurface</item>
 
-        <!-- Shape scale -->
         <item name="shapeAppearanceCornerSmall">@style/Eco.Shape.Small</item>
         <item name="shapeAppearanceCornerMedium">@style/Eco.Shape.Medium</item>
         <item name="shapeAppearanceCornerLarge">@style/Eco.Shape.Large</item>
         <item name="shapeAppearanceCornerExtraLarge">@style/Eco.Shape.ExtraLarge</item>
 
-        <!-- Component defaults -->
         <item name="materialButtonStyle">@style/Eco.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Eco.Button.Outlined</item>
         <item name="borderlessButtonStyle">@style/Eco.Button.Text</item>
@@ -54,22 +84,62 @@
         <item name="linearProgressIndicatorStyle">@style/Eco.Progress.Linear</item>
         <item name="materialSwitchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
 
-        <!-- Typography roles used by Material components -->
         <item name="textAppearanceTitleLarge">@style/Eco.Text.Title</item>
         <item name="textAppearanceTitleMedium">@style/Eco.Text.Subtitle</item>
         <item name="textAppearanceBodyLarge">@style/Eco.Text</item>
         <item name="textAppearanceBodyMedium">@style/Eco.Text.Small</item>
         <item name="textAppearanceLabelLarge">@style/Eco.Text.Label</item>
 
-        <item name="android:textColorPrimary">@color/eco_text</item>
-        <item name="android:textColorSecondary">@color/eco_text_muted</item>
-        <item name="android:textColorHint">@color/eco_text_subtle</item>
+        <item name="android:textColorPrimary">?attr/ecoText</item>
+        <item name="android:textColorSecondary">?attr/ecoTextMuted</item>
+        <item name="android:textColorHint">?attr/ecoTextSubtle</item>
         <item name="minTouchTargetSize">48dp</item>
     </style>
 
+    <style name="Theme.EcoSnap.Christmas" parent="Theme.EcoSnap">
+        <item name="ecoPrimary">@color/xmas_primary</item>
+        <item name="ecoPrimaryPressed">@color/xmas_primary_pressed</item>
+        <item name="ecoPrimaryDark">@color/xmas_primary_dark</item>
+        <item name="ecoPrimaryTint">@color/xmas_primary_tint</item>
+        <item name="ecoPrimaryTint2">@color/xmas_primary_tint2</item>
+        <item name="ecoBrandLight">@color/xmas_brand_light</item>
+        <item name="ecoBrandSoft">@color/xmas_brand_soft</item>
+
+        <item name="ecoHero">@color/xmas_hero</item>
+        <item name="ecoOnHero">@color/xmas_on_hero</item>
+        <item name="ecoOnHeroMuted">@color/xmas_on_hero_muted</item>
+        <item name="ecoHeroChip">@color/xmas_hero_chip</item>
+        <item name="ecoHeroDrawable">@drawable/bg_hero_christmas</item>
+
+        <item name="ecoAccent">@color/xmas_accent</item>
+        <item name="ecoAccentTint">@color/xmas_accent_tint</item>
+        <item name="ecoOnAccentTint">@color/xmas_on_accent_tint</item>
+
+        <item name="ecoBg">@color/xmas_bg</item>
+        <item name="ecoSurface">@color/xmas_surface</item>
+        <item name="ecoSurfaceVariant">@color/xmas_surface_variant</item>
+        <item name="ecoText">@color/xmas_text</item>
+        <item name="ecoTextMuted">@color/xmas_text_muted</item>
+        <item name="ecoTextSubtle">@color/xmas_text_subtle</item>
+        <item name="ecoDivider">@color/xmas_divider</item>
+        <item name="ecoOutline">@color/xmas_outline</item>
+        <item name="ecoOutlineStrong">@color/xmas_outline_strong</item>
+
+        <item name="ecoBottomNavActiveText">@color/xmas_nav_active_text</item>
+        <item name="ecoBottomNavInactiveText">@color/xmas_nav_inactive_text</item>
+        <item name="ecoBottomNavIndicator">@color/xmas_nav_indicator</item>
+        <item name="ecoLogoMark">@drawable/logo_mark_christmas</item>
+    </style>
+
     <style name="Theme.EcoSnap.Splash">
-        <item name="android:windowBackground">@color/eco_hero</item>
-        <item name="android:statusBarColor">@color/eco_hero</item>
+        <item name="android:windowBackground">?attr/ecoHero</item>
+        <item name="android:statusBarColor">?attr/ecoHero</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.EcoSnap.Christmas.Splash" parent="Theme.EcoSnap.Christmas">
+        <item name="android:windowBackground">@color/xmas_hero</item>
+        <item name="android:statusBarColor">@color/xmas_hero</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
@@ -79,10 +149,16 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
+    <style name="Theme.EcoSnap.Christmas.Dark" parent="Theme.EcoSnap.Christmas">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
     <style name="ThemeOverlay.Eco.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearanceOverlay">@style/Eco.Shape.ExtraLarge</item>
-        <item name="colorSurface">@color/eco_surface</item>
-        <item name="colorSurfaceContainerHigh">@color/eco_surface</item>
+        <item name="colorSurface">?attr/ecoSurface</item>
+        <item name="colorSurfaceContainerHigh">?attr/ecoSurface</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Eco.Dialog.Title</item>
         <item name="buttonBarPositiveButtonStyle">@style/Eco.Button.Text</item>
         <item name="buttonBarNegativeButtonStyle">@style/Eco.Button.Text.Muted</item>
@@ -90,6 +166,6 @@
     </style>
     <style name="Eco.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textAppearance">@style/Eco.Text.Title</item>
-        <item name="android:textColor">@color/eco_text</item>
+        <item name="android:textColor">?attr/ecoText</item>
     </style>
 </resources>

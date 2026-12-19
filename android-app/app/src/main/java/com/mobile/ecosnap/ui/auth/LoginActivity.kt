@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.inputmethod.EditorInfo
 import androidx.lifecycle.lifecycleScope
+import com.mobile.ecosnap.BuildConfig
 import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.RoleRouter
@@ -48,11 +49,14 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(
             )
         }
 
-        // 4 Chip điền nhanh cho đủ cả 4 vai trò (Customer · Partner Manager · Partner Staff · Admin)
-        binding.chipDemoUser.setOnClickListener { fillCredentials("user@ecosnap.local", "EcoUser@2026") }
-        binding.chipDemoShop.setOnClickListener { fillCredentials("shop@ecosnap.local", "EcoShop@2026") }
-        binding.chipDemoStaff.setOnClickListener { fillCredentials("staff@ecosnap.local", "EcoStaff@2026") }
-        binding.chipDemoAdmin.setOnClickListener { fillCredentials("admin@ecosnap.local", "EcoAdmin@2026") }
+        if (BuildConfig.DEBUG) {
+            binding.tvDemoLabel.visible(true)
+            binding.demoChips.visible(true)
+            binding.chipDemoUser.setOnClickListener { fillCredentials("user@ecosnap.local", "EcoUser@2026") }
+            binding.chipDemoShop.setOnClickListener { fillCredentials("shop@ecosnap.local", "EcoShop@2026") }
+            binding.chipDemoStaff.setOnClickListener { fillCredentials("staff@ecosnap.local", "EcoStaff@2026") }
+            binding.chipDemoAdmin.setOnClickListener { fillCredentials("admin@ecosnap.local", "EcoAdmin@2026") }
+        }
     }
 
     private fun fillCredentials(email: String, password: String) {

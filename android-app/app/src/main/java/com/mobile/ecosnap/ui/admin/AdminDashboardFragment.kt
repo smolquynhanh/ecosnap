@@ -11,6 +11,7 @@ import com.mobile.ecosnap.appContainer
 import android.graphics.Color
 import com.mobile.ecosnap.core.data.AdminDashboardStatsDto
 import com.mobile.ecosnap.core.data.ModelQualityDto
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.EcoChartsHelper
 import com.mobile.ecosnap.core.ui.StateViewHelper
 import com.mobile.ecosnap.core.ui.confirmLogout
@@ -19,7 +20,6 @@ import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.databinding.FragmentAdminDashboardBinding
 import com.mobile.ecosnap.databinding.ItemKpiBinding
 
-/** Tab Tổng quan: banner đề xuất chờ duyệt, 4 KPI, biểu đồ 7 ngày & cơ cấu nhóm rác. */
 class AdminDashboardFragment : Fragment() {
     private var _b: FragmentAdminDashboardBinding? = null
     private val b get() = _b!!
@@ -34,7 +34,7 @@ class AdminDashboardFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         state = StateViewHelper(b.state, b.content)
         b.tvHello.text = "Xin chào, ${container.sessionManager.currentUser.value?.displayName ?: "Quản trị viên"}"
-        b.swipe.setColorSchemeResources(R.color.eco_primary)
+        b.swipe.setColorSchemeColors(requireContext().themeColor(R.attr.ecoPrimary))
         b.swipe.setOnRefreshListener { load() }
         b.cardPending.setOnClickListener { (activity as? AdminMainActivity)?.openPoints() }
         b.cardFeedback.setOnClickListener { startActivity(Intent(requireContext(), AdminFeedbackActivity::class.java)) }
@@ -76,7 +76,8 @@ class AdminDashboardFragment : Fragment() {
         b.tvPendingCount.text = pending.toString()
         b.tvPendingTitle.text = if (pending > 0) "$pending điểm thu gom chờ duyệt" else "Không có đề xuất chờ duyệt"
         b.cardPending.setCardBackgroundColor(
-            requireContext().getColor(if (pending > 0) R.color.eco_warning_tint else R.color.eco_primary_tint)
+            if (pending > 0) requireContext().getColor(R.color.eco_warning_tint)
+            else requireContext().themeColor(R.attr.ecoPrimaryTint)
         )
         b.tvFeedbackCount.text = s.pendingFeedbacks.toString()
         b.tvFeedbackTitle.text =

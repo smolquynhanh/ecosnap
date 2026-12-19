@@ -8,9 +8,6 @@ import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.ui.BaseNavHostActivity
 import kotlinx.coroutines.launch
 
-/**
- * Không gian Quản trị 5 tab: Tổng quan · Tài khoản · Điểm gom (badge chờ duyệt) · Danh mục · Email.
- */
 class AdminMainActivity : BaseNavHostActivity() {
     override val menuRes: Int = R.menu.menu_admin_nav
 

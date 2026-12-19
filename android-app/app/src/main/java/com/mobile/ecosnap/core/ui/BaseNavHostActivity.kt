@@ -4,12 +4,10 @@ import android.os.Bundle
 import androidx.annotation.MenuRes
 import androidx.fragment.app.Fragment
 import com.mobile.ecosnap.R
+import com.mobile.ecosnap.core.theme.ChristmasBottomNavStyler
 import com.mobile.ecosnap.databinding.ActivityMainNavBinding
 
-/**
- * Khung điều hướng BottomNavigation dùng chung cho cả 3 không gian vai trò (`User`, `Partner`, `Admin`).
- * Giữ nguyên trạng thái cuộn và dữ liệu của từng tab thông qua cơ chế `add` / `show` / `hide` Fragment.
- */
+/** Dùng add/show/hide thay vì replace để giữ vị trí cuộn và dữ liệu của từng tab. */
 abstract class BaseNavHostActivity : BaseActivity<ActivityMainNavBinding>(
     bindingInflater = ActivityMainNavBinding::inflate,
     requireAuthentication = true,
@@ -25,6 +23,7 @@ abstract class BaseNavHostActivity : BaseActivity<ActivityMainNavBinding>(
         binding.bottomNav.menu.clear()
         binding.bottomNav.inflateMenu(menuRes)
         configureMenu()
+        ChristmasBottomNavStyler.applyIfActive(binding.bottomNav)
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             showTab(item.itemId)

@@ -14,9 +14,6 @@ import androidx.core.content.ContextCompat
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.ui.user.QrActivity
 
-/**
- * Tạo thông báo hệ thống khi khách hàng đổi cây xanh thành công.
- */
 object EcoNotifier {
     private const val CHANNEL_ID = "ecosnap_redemptions"
 

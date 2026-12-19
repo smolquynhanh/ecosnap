@@ -160,7 +160,7 @@
                 android:background="@drawable/bg_info_box"
                 android:paddingHorizontal="@dimen/sp_3"
                 android:paddingVertical="@dimen/sp_2"
-                android:textColor="@color/eco_text"
+                android:textColor="?attr/ecoText"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
@@ -171,7 +171,7 @@
                 android:text="Xác nhận địa điểm trên bản đồ"
                 app:icon="@drawable/ic_check_circle"
                 app:iconGravity="textStart"
-                app:strokeColor="@color/eco_primary" />
+                app:strokeColor="?attr/ecoPrimary" />
 
             <LinearLayout
                 android:id="@+id/boxLocationConfirmed"
@@ -188,7 +188,7 @@
                     android:layout_height="20dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_verified"
-                    app:tint="@color/eco_primary_dark" />
+                    app:tint="?attr/ecoPrimaryDark" />
                 <TextView
                     android:id="@+id/tvConfirmedLocation"
                     style="@style/Eco.Text.Small"
@@ -196,7 +196,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/sp_2"
                     android:layout_weight="1"
-                    android:textColor="@color/eco_primary_dark"
+                    android:textColor="?attr/ecoPrimaryDark"
                     android:textStyle="bold" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnChangeLocation"

@@ -47,7 +47,6 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Đang phân tích -->
             <LinearLayout
                 android:id="@+id/analyzing"
                 android:layout_width="match_parent"
@@ -58,7 +57,7 @@
                 <ProgressBar
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:indeterminateTint="@color/eco_primary" />
+                    android:indeterminateTint="?attr/ecoPrimary" />
                 <TextView
                     style="@style/Eco.Text.Title"
                     android:layout_width="wrap_content"
@@ -72,7 +71,6 @@
                     android:text="AI đang nhận diện loại rác của bạn" />
             </LinearLayout>
 
-            <!-- Kết quả: TRỌNG TÂM = loại rác, % tin cậy, điểm -->
             <LinearLayout
                 android:id="@+id/result"
                 android:layout_width="match_parent"
@@ -160,13 +158,13 @@
                                     style="@style/Eco.Text.Display"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:textColor="@color/eco_primary_dark" />
+                                    android:textColor="?attr/ecoPrimaryDark" />
                                 <TextView
                                     style="@style/Eco.Text.Caption"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Điểm Xanh nhận được"
-                                    android:textColor="@color/eco_primary_dark" />
+                                    android:textColor="?attr/ecoPrimaryDark" />
                             </LinearLayout>
                         </LinearLayout>
 
@@ -246,7 +244,6 @@
                     android:text="Nhận diện trực tiếp trên thiết bị bằng MobileNetV3 + MediaPipe Tasks Vision." />
             </LinearLayout>
 
-            <!-- Đã lưu -->
             <LinearLayout
                 android:id="@+id/saved"
                 android:layout_width="match_parent"
@@ -265,7 +262,7 @@
                         android:layout_gravity="center"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_check_circle"
-                        app:tint="@color/eco_primary" />
+                        app:tint="?attr/ecoPrimary" />
                 </FrameLayout>
                 <TextView
                     android:id="@+id/tvSavedPoints"
@@ -273,7 +270,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/sp_3"
-                    android:textColor="@color/eco_primary_dark" />
+                    android:textColor="?attr/ecoPrimaryDark" />
                 <TextView
                     android:id="@+id/tvSavedTotal"
                     style="@style/Eco.Text.Body"

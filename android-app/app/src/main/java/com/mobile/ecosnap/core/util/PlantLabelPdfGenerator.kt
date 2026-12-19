@@ -11,10 +11,7 @@ import com.google.zxing.oned.Code128Writer
 import java.io.File
 import java.io.FileOutputStream
 
-/**
- * Tờ nhãn barcode dán chậu cây: lưới 3 × 8 nhãn trên khổ A4, mỗi nhãn gồm tên cây,
- * mã vạch Code 128 (vẽ vector để in sắc nét) và mã dạng chữ để gõ tay khi máy quét hỏng.
- */
+/** Tờ nhãn barcode khổ A4, lưới 3 × 8. */
 object PlantLabelPdfGenerator {
     private const val PAGE_W = 595 // A4 @ 72dpi
     private const val PAGE_H = 842
@@ -53,7 +50,6 @@ object PlantLabelPdfGenerator {
         val top = MARGIN + row * cellH
         val pad = 10f
 
-        // Viền cắt nét đứt
         c.drawRect(
             left, top, left + cellW, top + cellH,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {

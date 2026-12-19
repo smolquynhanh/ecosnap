@@ -11,9 +11,6 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.max
 
-/**
- * Xử lý đọc ảnh có xoay đúng hướng EXIF và nén JPEG tối ưu bộ nhớ.
- */
 object ImageHelper {
 
     fun loadBitmap(context: Context, uri: Uri, maxDim: Int = 1080): Bitmap? = runCatching {

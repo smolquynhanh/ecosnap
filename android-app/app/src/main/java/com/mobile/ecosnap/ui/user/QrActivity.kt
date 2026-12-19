@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.RedemptionContractDto
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.StateViewHelper
 import com.mobile.ecosnap.core.ui.setupToolbar
@@ -101,9 +102,9 @@ class QrActivity : BaseActivity<ActivityQrBinding>(
         when (currentStatus) {
             "pending", "active" -> {
                 binding.tvStatus.setBackgroundResource(R.drawable.bg_pill_tint)
-                binding.tvStatus.setTextColor(getColor(R.color.eco_primary_dark))
+                binding.tvStatus.setTextColor(themeColor(R.attr.ecoPrimaryDark))
                 binding.tvOverlay.visible(false)
-                binding.tvCountdown.setTextColor(getColor(R.color.eco_primary_dark))
+                binding.tvCountdown.setTextColor(themeColor(R.attr.ecoPrimaryDark))
                 handler.post(countdownRunnable)
             }
             "redeemed" -> {

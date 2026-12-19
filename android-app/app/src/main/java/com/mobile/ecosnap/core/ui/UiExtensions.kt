@@ -13,6 +13,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.snackbar.Snackbar
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.config.AppConfig
+import com.mobile.ecosnap.core.theme.themeColor
 
 fun View.setDebouncedClickListener(
     intervalMs: Long = AppConfig.DEFAULT_CLICK_DEBOUNCE_MS,
@@ -43,10 +44,11 @@ fun View.snack(msg: String) {
 }
 
 fun View.showEcoSnackbar(message: String, isError: Boolean = false) {
-    val bgColor = ContextCompat.getColor(
-        context,
-        if (isError) R.color.eco_error else R.color.eco_primary_dark,
-    )
+    val bgColor = if (isError) {
+        ContextCompat.getColor(context, R.color.eco_error)
+    } else {
+        context.themeColor(R.attr.ecoPrimaryDark)
+    }
     val textColor = ContextCompat.getColor(context, R.color.white)
     Snackbar.make(this, message, Snackbar.LENGTH_LONG)
         .setBackgroundTint(bgColor)

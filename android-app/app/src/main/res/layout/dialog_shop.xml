@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sp_3"
             android:text="Cấp tài khoản Quản lý tiệm (Partner Manager – để trống nếu chỉ sửa địa chỉ):"
-            android:textColor="@color/eco_primary_dark" />
+            android:textColor="?attr/ecoPrimaryDark" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"

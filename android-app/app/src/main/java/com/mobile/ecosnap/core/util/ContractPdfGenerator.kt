@@ -22,10 +22,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
-/**
- * Hợp đồng đổi cây xanh chuẩn 2 trang A4 (`BẢN LƯU KHÁCH HÀNG` + `BẢN LƯU TIỆM`),
- * ghi rõ cả Mã QR đổi cây lẫn Barcode chậu cây thực tế để chống khiếu nại.
- */
+/** Hợp đồng 2 trang A4: bản lưu khách hàng và bản lưu tiệm. */
 object ContractPdfGenerator {
     private const val PAGE_W = 595 // A4 @ 72dpi
     private const val PAGE_H = 842

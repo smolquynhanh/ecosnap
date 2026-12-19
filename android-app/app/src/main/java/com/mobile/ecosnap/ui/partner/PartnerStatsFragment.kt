@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.data.PartnerStatsDto
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.EcoChartsHelper
 import com.mobile.ecosnap.core.ui.StateViewHelper
 import com.mobile.ecosnap.core.ui.launchApi
@@ -16,7 +17,6 @@ import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.databinding.FragmentPartnerStatsBinding
 import com.mobile.ecosnap.databinding.ItemKpiBinding
 
-/** Tab "Thống kê" (chỉ Quản lý tiệm): đơn đã giao theo ngày, loại cây được đổi nhiều, tồn kho theo loại cây. */
 class PartnerStatsFragment : Fragment() {
     private var _b: FragmentPartnerStatsBinding? = null
     private val b get() = _b!!
@@ -30,7 +30,7 @@ class PartnerStatsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         state = StateViewHelper(b.state, b.content)
-        b.swipe.setColorSchemeResources(R.color.eco_primary)
+        b.swipe.setColorSchemeColors(requireContext().themeColor(R.attr.ecoPrimary))
         b.swipe.setOnRefreshListener { load() }
         state.loading("Đang tải thống kê…")
         load()

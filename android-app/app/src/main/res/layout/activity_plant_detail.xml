@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/eco_surface">
+    android:background="?attr/ecoSurface">
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/content"
@@ -20,7 +20,7 @@
                 android:id="@+id/ivPlant"
                 android:layout_width="match_parent"
                 android:layout_height="320dp"
-                android:background="@color/eco_primary_tint"
+                android:background="?attr/ecoPrimaryTint"
                 android:contentDescription="Ảnh cây"
                 android:scaleType="centerCrop" />
             <LinearLayout
@@ -44,7 +44,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
 
-                <!-- TRỌNG TÂM: giá điểm + tồn kho -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -69,7 +68,7 @@
                                 style="@style/Eco.Text.DisplayLarge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/eco_primary_dark" />
+                                android:textColor="?attr/ecoPrimaryDark" />
                             <TextView
                                 style="@style/Eco.Text.Subtitle"
                                 android:layout_width="wrap_content"
@@ -77,7 +76,7 @@
                                 android:layout_marginStart="@dimen/sp_1"
                                 android:layout_marginBottom="6dp"
                                 android:text="điểm"
-                                android:textColor="@color/eco_primary_dark" />
+                                android:textColor="?attr/ecoPrimaryDark" />
                         </LinearLayout>
                     </LinearLayout>
                     <LinearLayout
@@ -166,7 +165,7 @@
         android:contentDescription="Quay lại"
         android:elevation="1dp"
         android:src="@drawable/ic_arrow_back"
-        app:tint="@color/eco_text" />
+        app:tint="?attr/ecoText" />
 
     <FrameLayout
         android:layout_width="match_parent"

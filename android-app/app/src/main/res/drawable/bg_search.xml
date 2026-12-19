@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/eco_surface" />
-    <stroke android:width="@dimen/stroke_hairline" android:color="@color/eco_outline" />
+    <solid android:color="?attr/ecoSurface" />
+    <stroke android:width="@dimen/stroke_hairline" android:color="?attr/ecoOutline" />
     <corners android:radius="@dimen/radius_md" />
 </shape>

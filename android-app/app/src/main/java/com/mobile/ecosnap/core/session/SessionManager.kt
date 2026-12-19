@@ -12,9 +12,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Quản lý tập trung phiên đăng nhập (JWT + UserSummary), trạng thái Welcome và địa chỉ máy chủ API.
- */
 class SessionManager(
     context: Context,
     private val gson: Gson,
@@ -84,10 +81,7 @@ class SessionManager(
     fun getServerOrigin(): String =
         getApiBaseUrl().substringBefore("/api/v1").trimEnd('/')
 
-    /**
-     * Chuẩn hóa đường dẫn ảnh `/static/...` hoặc `http://localhost:3000/uploads/...`
-     * sang đúng host máy chủ đang kết nối.
-     */
+    /** Đổi đường dẫn `/static/...` hoặc `http://localhost:3000/uploads/...` sang host đang kết nối. */
     fun resolveAssetUrl(url: String?): String? {
         if (url.isNullOrBlank()) return null
         val origin = if (!AppConfig.isDefaultBaseLocal()) {

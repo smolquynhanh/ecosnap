@@ -32,12 +32,8 @@ import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 
 /**
- * Hạ tầng kết nối mạng dùng chung toàn ứng dụng:
- * - Gson cấu hình sẵn `LOWER_CASE_WITH_UNDERSCORES` khớp hoàn toàn với Jackson `SNAKE_CASE` ở Backend.
- * - Tự động ưu tiên cổng `127.0.0.1:3000` (qua `adb reverse`) và dự phòng sang `10.0.2.2:3000` khi ở chế độ mặc định,
- *   khắc phục triệt để lỗi treo kết nối trên Android Emulator thế hệ mới (`AndroidWifi 10.0.2.16`).
- * - Bỏ qua HTTP Proxy hệ thống đối với các địa chỉ nội bộ (`127.0.0.1`, `10.0.2.2`, `192.168.*`).
- * - `AuthInterceptor`: tự động đính kèm `Bearer <JWT>` và phát hiện phiên bị thu hồi (`401`).
+ * Khi chạy local: thử `127.0.0.1:3000` (adb reverse) trước rồi mới tới `10.0.2.2:3000`,
+ * vì emulator đời mới dùng AndroidWifi có thể treo khi kết nối thẳng `10.0.2.2`.
  */
 class NetworkClient(
     private val sessionManager: SessionManager,
@@ -69,8 +65,7 @@ class NetworkClient(
             return@Interceptor chain.proceed(original)
         }
 
-        // Chế độ tự động mặc định cho Local Dev: chỉ thử nhanh `127.0.0.1:3000` (adb reverse) khi DEFAULT_BASE_URL là địa chỉ cục bộ.
-        // Khi APK trỏ lên Cloud HTTPS (ecosnap-project.duckdns.org), đi thẳng tới Cloud không qua loopback.
+        // Chỉ thử loopback khi DEFAULT_BASE_URL là địa chỉ cục bộ
         if (AppConfig.isDefaultBaseLocal()) {
             val loopbackBase = AppConfig.ADB_LOOPBACK_BASE_URL.toHttpUrlOrNull()
             val canReplayBody = original.body?.isOneShot() != true
@@ -81,7 +76,7 @@ class NetworkClient(
                     sessionManager.updateDetectedLocalOrigin("http://127.0.0.1:3000")
                     return@Interceptor response
                 } catch (_: IOException) {
-                    // Tự động dự phòng sang 10.0.2.2:3000 bên dưới và đồng bộ host tải ảnh cho Glide
+                    // Thử tiếp 10.0.2.2:3000 bên dưới
                     sessionManager.updateDetectedLocalOrigin("${defaultBase.scheme}://${defaultBase.host}:${defaultBase.port}")
                 }
             }

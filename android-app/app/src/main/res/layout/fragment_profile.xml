@@ -42,7 +42,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:gravity="center"
-                            android:textColor="@color/eco_primary_dark" />
+                            android:textColor="?attr/ecoPrimaryDark" />
                     </FrameLayout>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -69,7 +69,7 @@
                             android:background="@drawable/bg_pill_tint"
                             android:paddingHorizontal="@dimen/sp_2"
                             android:paddingVertical="2dp"
-                            android:textColor="@color/eco_primary_dark"
+                            android:textColor="?attr/ecoPrimaryDark"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
@@ -79,7 +79,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sp_3"
-            android:background="@drawable/bg_hero"
+            android:background="?attr/ecoHeroDrawable"
             android:gravity="center_vertical"
             android:padding="@dimen/sp_4">
             <LinearLayout
@@ -92,7 +92,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ĐIỂM XANH"
-                    android:textColor="@color/eco_on_hero_muted" />
+                    android:textColor="?attr/ecoOnHeroMuted" />
                 <TextView
                     android:id="@+id/tvPoints"
                     style="@style/Eco.Text.Display"
@@ -116,7 +116,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="lượt quét"
-                    android:textColor="@color/eco_on_hero_muted" />
+                    android:textColor="?attr/ecoOnHeroMuted" />
             </LinearLayout>
         </LinearLayout>
         <com.google.android.material.card.MaterialCardView
@@ -148,7 +148,7 @@
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_qr_code"
-                            app:tint="@color/eco_primary" />
+                            app:tint="?attr/ecoPrimary" />
                     </FrameLayout>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -161,7 +161,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Mã đổi cây của tôi"
-                            android:textColor="@color/eco_text" />
+                            android:textColor="?attr/ecoText" />
                         <TextView
                             android:id="@+id/rowCodesSub"
                             style="@style/Eco.Text.Caption"
@@ -174,7 +174,7 @@
                         android:layout_height="24dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/eco_text_muted" />
+                        app:tint="?attr/ecoTextMuted" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/rowLeaderboard"
@@ -196,7 +196,7 @@
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_emoji_events"
-                            app:tint="@color/eco_primary" />
+                            app:tint="?attr/ecoPrimary" />
                     </FrameLayout>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -209,7 +209,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Bảng xếp hạng"
-                            android:textColor="@color/eco_text" />
+                            android:textColor="?attr/ecoText" />
                         <TextView
                             android:id="@+id/rowLeaderboardSub"
                             style="@style/Eco.Text.Caption"
@@ -222,7 +222,7 @@
                         android:layout_height="24dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/eco_text_muted" />
+                        app:tint="?attr/ecoTextMuted" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/rowEdit"
@@ -244,7 +244,7 @@
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_edit"
-                            app:tint="@color/eco_primary" />
+                            app:tint="?attr/ecoPrimary" />
                     </FrameLayout>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -257,7 +257,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Chỉnh sửa hồ sơ"
-                            android:textColor="@color/eco_text" />
+                            android:textColor="?attr/ecoText" />
                         <TextView
                             android:id="@+id/rowEditSub"
                             style="@style/Eco.Text.Caption"
@@ -270,7 +270,55 @@
                         android:layout_height="24dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/eco_text_muted" />
+                        app:tint="?attr/ecoTextMuted" />
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/rowTheme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="64dp"
+                    android:paddingHorizontal="@dimen/sp_4">
+                    <FrameLayout
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_circle_tint">
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_christmas_tree"
+                            app:tint="?attr/ecoPrimary" />
+                    </FrameLayout>
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/sp_3"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            style="@style/Eco.Text.Body"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Giao diện mùa lễ hội"
+                            android:textColor="?attr/ecoText" />
+                        <TextView
+                            android:id="@+id/rowThemeSub"
+                            style="@style/Eco.Text.Caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Tự động theo mùa" />
+                    </LinearLayout>
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="?attr/ecoTextMuted" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/rowLogout"
@@ -312,7 +360,7 @@
                         android:layout_height="24dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/eco_text_muted" />
+                        app:tint="?attr/ecoTextMuted" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

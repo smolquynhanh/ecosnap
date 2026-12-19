@@ -24,11 +24,6 @@ import com.mobile.ecosnap.databinding.ItemShopBinding
 import com.mobile.ecosnap.databinding.ItemStockBinding
 import com.mobile.ecosnap.ui.partner.PlantEditActivity
 
-/**
- * Tab "Danh mục": thống kê Cây xanh (số người đã đổi, tồn kho), duyệt loại cây do Quản lý tiệm đề xuất
- * và quản lý Cửa hàng đối tác
- * (cấp tài khoản Partner Manager). Nhấn vào cửa hàng để xem số cây từng loại; nhấn giữ để xoá / tạm ngưng.
- */
 class AdminCatalogFragment : BaseListFragment() {
     override val title = "Tiệm & Cây xanh"
     override val subtitle = "Thống kê cây xanh · Admin cấp tài khoản Quản lý tiệm ở tab Cửa hàng"
@@ -59,8 +54,6 @@ class AdminCatalogFragment : BaseListFragment() {
         if (hasView && !isHidden) load()
     }
 
-    // ---------------- Cây xanh ----------------
-
     private fun bindPlant(ib: ItemStockBinding, p: AdminPlantItemDto) {
         PlantArtHelper.load(ib.ivPlant, p.imageUrl, p.code)
         ib.btnMinus.visible(false)
@@ -82,7 +75,7 @@ class AdminCatalogFragment : BaseListFragment() {
             "Đang sẵn có: ${p.totalAvailableStock} chậu"
         ib.tvStock.text = p.totalAvailableStock.toString()
         ib.root.alpha = if (p.isActive) 1f else 0.6f
-        // Cây đã duyệt: Admin chỉ xem thống kê, không sửa, không thêm, không ẩn
+        // Cây đã duyệt: Admin chỉ xem thống kê
         ib.root.setOnClickListener(null)
         ib.root.isClickable = false
     }
@@ -127,8 +120,6 @@ class AdminCatalogFragment : BaseListFragment() {
             .show()
     }
 
-    // ---------------- Cửa hàng đối tác + Cấp TK Partner Manager ----------------
-
     private fun bindShop(ib: ItemShopBinding, s: AdminPartnerItemDto) {
         ib.tvName.text = s.name + if (!s.isActive) " (tạm ngưng)" else ""
         ib.tvAddress.text = "${s.code} · ${s.address}"
@@ -152,7 +143,6 @@ class AdminCatalogFragment : BaseListFragment() {
         }
     }
 
-    /** Số cây từng loại đang có tại cửa hàng (sẵn có / đã đổi / hỏng) */
     private fun showShopInventory(s: AdminPartnerItemDto) {
         launchApi({ container.ecoRepository.getAdminPartnerInventory(s.id) }) { rows ->
             val body = if (rows.isEmpty()) "Chưa có dữ liệu cây." else rows.joinToString("\n\n") { r ->
@@ -270,7 +260,6 @@ class AdminCatalogFragment : BaseListFragment() {
         c.chart.layoutParams = c.chart.layoutParams.apply { height = (maxOf(rows, 2) * 38 * dp).toInt() }
     }
 
-    /** Biểu đồ: số người đã đổi theo từng loại cây (xếp nhiều nhất lên đầu) */
     private fun renderPlantChart(list: List<AdminPlantItemDto>) {
         val c = chartCard ?: return
         c.root.visible(list.isNotEmpty())
@@ -286,7 +275,6 @@ class AdminCatalogFragment : BaseListFragment() {
         )
     }
 
-    /** Biểu đồ: số chậu đang sẵn có tại từng cửa hàng */
     private fun renderShopChart(list: List<AdminPartnerItemDto>) {
         val c = chartCard ?: return
         c.root.visible(list.isNotEmpty())
@@ -303,7 +291,6 @@ class AdminCatalogFragment : BaseListFragment() {
 
     override fun load() {
         if (!hasView) return
-        // Tab cây xanh chỉ xem thống kê nên ẩn nút thêm; nút chỉ dùng để thêm cửa hàng
         b.fab.text = "Thêm cửa hàng"
         b.fab.visible(tab != "plants")
         if (tab == "plants") {

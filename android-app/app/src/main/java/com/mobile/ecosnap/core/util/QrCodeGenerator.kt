@@ -6,9 +6,6 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 
-/**
- * Tạo và trích xuất mã QR check-in đổi cây bằng ZXing Core.
- */
 object QrCodeGenerator {
     private const val PREFIX = "ECOSNAP:"
 

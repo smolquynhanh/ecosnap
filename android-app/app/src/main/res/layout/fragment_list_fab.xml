@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tab danh sách chung (shop/admin): tiêu đề + bộ lọc + trạng thái + danh sách + FAB -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -67,7 +66,7 @@
         android:layout_margin="@dimen/sp_4"
         android:text="Thêm"
         android:visibility="gone"
-        app:backgroundTint="@color/eco_primary"
+        app:backgroundTint="?attr/ecoPrimary"
         app:icon="@drawable/ic_add"
         app:iconTint="@color/white"
         android:textColor="@color/white" />

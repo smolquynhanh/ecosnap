@@ -18,8 +18,6 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
 
-// ==================== AUTH & PROFILE DTOs ====================
-
 data class HealthResponse(val status: String?)
 
 data class MessageResponseDto(
@@ -71,8 +69,6 @@ data class UpdateProfileRequestDto(
     val newPassword: String? = null,
 )
 
-// ==================== ACTIVE LEARNING (Admin duyệt phản hồi AI) ====================
-
 data class CategoryLabelRefDto(val code: String, val name: String)
 
 data class ScanFeedbackDto(
@@ -97,8 +93,6 @@ data class ReviewFeedbackRequest(val status: String, val verifiedCategoryCode: S
 data class MarkTrainedRequest(val feedbackIds: List<Long>, val modelVersion: String)
 
 data class MarkTrainedResponse(val updatedCount: Int, val modelVersion: String, val skippedCount: Int = 0)
-
-// ==================== CATALOG, SCAN, STATS & LEADERBOARD DTOs ====================
 
 data class WasteCategoryDto(
     val id: Long,
@@ -198,8 +192,6 @@ data class LeaderboardResponse(
     val entries: List<LeaderEntryDto>,
     val me: LeaderEntryDto?,
 )
-
-// ==================== MAP & REWARDS DTOs ====================
 
 data class CollectionPointDto(
     val id: Long,
@@ -373,8 +365,6 @@ data class CancelRedemptionResponse(
     val refundedPoints: Int,
     val totalPoints: Int,
 )
-
-// ==================== PARTNER MANAGER & STAFF DTOs ====================
 
 data class PartnerStationSummaryDto(
     val id: Long,
@@ -550,8 +540,6 @@ data class CreatePartnerStaffRequest(
 
 data class ToggleActiveRequest(val isActive: Boolean)
 
-// ==================== ADMIN DTOs ====================
-
 data class AdminDashboardStatsDto(
     val totalUsers: Long,
     val newUsersWeek: Long,
@@ -691,7 +679,6 @@ data class CreatePlantRequest(
     val pointsRequired: Int,
 )
 
-/** Quản lý tiệm đề xuất loại cây mới (chờ Admin duyệt). */
 data class ProposePlantRequest(
     val name: String,
     val pointsCost: Int,
@@ -751,8 +738,6 @@ data class EmailLogItemDto(
     val expiresAt: String,
     val used: Boolean,
 )
-
-// ==================== RETROFIT INTERFACE ====================
 
 interface EcoSnapApiService {
 

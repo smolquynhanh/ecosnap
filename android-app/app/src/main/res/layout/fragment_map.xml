@@ -38,8 +38,8 @@
             android:layout_margin="@dimen/sp_4"
             android:contentDescription="Vị trí của tôi"
             android:src="@drawable/ic_my_location"
-            app:backgroundTint="@color/eco_surface"
-            app:tint="@color/eco_primary" />
+            app:backgroundTint="?attr/ecoSurface"
+            app:tint="?attr/ecoPrimary" />
     </FrameLayout>
 
     <LinearLayout

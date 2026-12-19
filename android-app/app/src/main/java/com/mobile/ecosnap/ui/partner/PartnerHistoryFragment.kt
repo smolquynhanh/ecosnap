@@ -17,9 +17,6 @@ import com.mobile.ecosnap.core.util.PlantArtHelper
 import com.mobile.ecosnap.databinding.ItemCodeBinding
 import com.mobile.ecosnap.databinding.ViewSearchHeaderBinding
 
-/**
- * Tab "Lịch sử đổi": các mã đổi cây của trạm, lọc theo trạng thái; mã đã giao có nút xuất lại Hợp đồng PDF.
- */
 class PartnerHistoryFragment : BaseListFragment() {
     override val title = "Lịch sử đổi cây"
     override val subtitle = "Mã đã giao có thể xuất lại Hợp đồng PDF bất cứ lúc nào"

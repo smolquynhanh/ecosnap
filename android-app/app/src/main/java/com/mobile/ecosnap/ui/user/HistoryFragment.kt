@@ -16,6 +16,7 @@ import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.ai.WasteCatalog
 import com.mobile.ecosnap.core.data.ScanItemDto
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.EcoChartsHelper
 import com.mobile.ecosnap.core.ui.SimpleBindingAdapter
 import com.mobile.ecosnap.core.ui.StateViewHelper
@@ -69,7 +70,7 @@ class HistoryFragment : Fragment() {
                 loadHistoryAndStats()
             }
         }
-        b.swipe.setColorSchemeResources(R.color.eco_primary)
+        b.swipe.setColorSchemeColors(requireContext().themeColor(R.attr.ecoPrimary))
         b.swipe.setOnRefreshListener { loadHistoryAndStats() }
     }
 

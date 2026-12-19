@@ -16,7 +16,7 @@
             android:layout_height="22dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            app:tint="@color/eco_primary" />
+            app:tint="?attr/ecoPrimary" />
     </FrameLayout>
     <TextView
         android:id="@+id/tvText"

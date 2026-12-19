@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="ecoPrimary" format="color" />
+    <attr name="ecoPrimaryPressed" format="color" />
+    <attr name="ecoPrimaryDark" format="color" />
+    <attr name="ecoPrimaryTint" format="color" />
+    <attr name="ecoPrimaryTint2" format="color" />
+    <attr name="ecoBrandLight" format="color" />
+    <attr name="ecoBrandSoft" format="color" />
+
+    <attr name="ecoHero" format="color" />
+    <attr name="ecoOnHero" format="color" />
+    <attr name="ecoOnHeroMuted" format="color" />
+    <attr name="ecoHeroChip" format="color" />
+    <attr name="ecoHeroDrawable" format="reference" />
+
+    <attr name="ecoAccent" format="color" />
+    <attr name="ecoAccentTint" format="color" />
+    <attr name="ecoOnAccentTint" format="color" />
+
+    <attr name="ecoBg" format="color" />
+    <attr name="ecoSurface" format="color" />
+    <attr name="ecoSurfaceVariant" format="color" />
+    <attr name="ecoText" format="color" />
+    <attr name="ecoTextMuted" format="color" />
+    <attr name="ecoTextSubtle" format="color" />
+    <attr name="ecoDivider" format="color" />
+    <attr name="ecoOutline" format="color" />
+    <attr name="ecoOutlineStrong" format="color" />
+
+    <attr name="ecoBottomNavActiveText" format="color" />
+    <attr name="ecoBottomNavInactiveText" format="color" />
+    <attr name="ecoBottomNavIndicator" format="color" />
+
+    <attr name="ecoLogoMark" format="reference" />
+</resources>

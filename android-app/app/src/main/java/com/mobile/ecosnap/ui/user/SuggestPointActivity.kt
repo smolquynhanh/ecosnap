@@ -167,7 +167,7 @@ class SuggestPointActivity : BaseActivity<ActivitySuggestPointBinding>(
     }
 
     private fun setupAddressVerificationControls() {
-        // Đồng bộ chiều cao & cạnh trên/dưới của nút "Xác thực" khớp 100% với khung viền trắng của ô nhập địa chỉ
+        // Căn nút "Xác thực" khít khung viền ô nhập địa chỉ
         binding.rowAddressSearch.viewTreeObserver.addOnPreDrawListener {
             val boxHeight = binding.etAddress.height
             if (boxHeight > 0) {
@@ -220,7 +220,6 @@ class SuggestPointActivity : BaseActivity<ActivitySuggestPointBinding>(
     }
 
     private fun setupOpeningHoursPickers() {
-        // Khoá hoàn toàn nhập tay từ bàn phím cho 2 ô giờ mở cửa / đóng cửa
         binding.etOpenTime.keyListener = null
         binding.etCloseTime.keyListener = null
 
@@ -511,7 +510,6 @@ class SuggestPointActivity : BaseActivity<ActivitySuggestPointBinding>(
         )
         binding.boxLocationConfirmed.visible(true)
 
-        // Tự động điền lại ô "Thông tin địa điểm cụ thể" theo đúng vị trí vừa xác nhận trên bản đồ
         binding.etAddressDetail.setText(fullAddress)
         binding.etAddressDetail.setSelection(fullAddress.length)
         binding.tilAddressDetail.error = null
@@ -632,7 +630,6 @@ class SuggestPointActivity : BaseActivity<ActivitySuggestPointBinding>(
             return
         }
 
-        // Nếu không xác nhận trên bản đồ thì bắt buộc người dùng phải nhập tay ô "Thông tin địa điểm cụ thể"
         if (!isLocationConfirmed && detailText.length < 5) {
             binding.tilAddressDetail.error =
                 "Bạn chưa xác nhận vị trí trên bản đồ – vui lòng nhập tay thông tin địa điểm cụ thể (>= 5 ký tự)"

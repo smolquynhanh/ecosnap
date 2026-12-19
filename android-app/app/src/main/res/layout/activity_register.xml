@@ -113,7 +113,7 @@
                 android:layout_height="32dp"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="@dimen/sp_3"
-                android:indeterminateTint="@color/eco_primary"
+                android:indeterminateTint="?attr/ecoPrimary"
                 android:visibility="gone" />
 
         </LinearLayout>

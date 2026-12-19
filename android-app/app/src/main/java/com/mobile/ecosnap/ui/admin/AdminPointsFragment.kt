@@ -12,7 +12,6 @@ import com.mobile.ecosnap.core.ui.showEcoSnackbar
 import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.databinding.ItemPointBinding
 
-/** Tab Điểm gom: duyệt / từ chối điểm thu gom người dùng đề xuất, xoá điểm đã có. */
 class AdminPointsFragment : BaseListFragment() {
     override val title = "Điểm thu gom"
     override val subtitle = "Đề xuất của người dùng chỉ hiện trên bản đồ sau khi được duyệt"

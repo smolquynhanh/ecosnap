@@ -6,9 +6,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-/**
- * Định dạng số điểm, ngày giờ và đồng hồ đếm ngược 30 ngày dùng chung toàn ứng dụng.
- */
 object FormatUtil {
     private val viLocale = Locale("vi", "VN")
     private val outDateTime = SimpleDateFormat("HH:mm, dd/MM/yyyy", viLocale)

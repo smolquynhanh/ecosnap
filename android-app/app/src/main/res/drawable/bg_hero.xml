@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Flat hero surface: solid colour, no gradient -->
-    <solid android:color="@color/eco_hero" />
+    <solid android:color="?attr/ecoHero" />
     <corners android:radius="@dimen/radius_xl" />
 </shape>

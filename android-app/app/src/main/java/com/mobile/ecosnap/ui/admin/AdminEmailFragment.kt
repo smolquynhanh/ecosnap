@@ -8,7 +8,6 @@ import com.mobile.ecosnap.core.ui.launchApi
 import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.databinding.ItemEmailBinding
 
-/** Tab Email log: mã OTP xác nhận / đặt lại mật khẩu, mã đổi cây và thông báo cấp tài khoản. */
 class AdminEmailFragment : BaseListFragment() {
     override val title = "Email log"
     override val subtitle = "Mọi email hệ thống gửi đi (kể cả khi chưa cấu hình SMTP) được ghi lại ở đây"

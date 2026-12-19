@@ -15,20 +15,21 @@ import com.github.mikephil.charting.data.PieEntry
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.PercentFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
+import com.mobile.ecosnap.R
 import com.mobile.ecosnap.core.data.ClassChartStatDto
+import com.mobile.ecosnap.core.theme.themeColor
 
-/**
- * Cấu hình biểu đồ Cột (`BarChart`) và Tròn (`PieChart`) đồng bộ phong cách EcoSnap cho cả User History và Admin Dashboard.
- */
 object EcoChartsHelper {
-    private val muted = Color.parseColor("#566044")
-    private val grid = Color.parseColor("#E4E0C2")
-    private val green = Color.parseColor("#55663A")
 
     fun bindBar(chart: BarChart, labels: List<String>, values: List<Float>, seriesLabel: String) {
+        val ctx = chart.context
+        val primary = ctx.themeColor(R.attr.ecoPrimary)
+        val muted = ctx.themeColor(R.attr.ecoTextMuted)
+        val grid = ctx.themeColor(R.attr.ecoDivider)
+
         val entries = values.mapIndexed { idx, v -> BarEntry(idx.toFloat(), v) }
         val dataSet = BarDataSet(entries, seriesLabel).apply {
-            color = green
+            color = primary
             valueTextColor = muted
             valueTextSize = 10f
             setDrawValues(values.size <= 10)
@@ -65,6 +66,11 @@ object EcoChartsHelper {
     }
 
     fun bindPie(chart: PieChart, stats: List<ClassChartStatDto>, centerText: String) {
+        val ctx = chart.context
+        val primary = ctx.themeColor(R.attr.ecoPrimary)
+        val text = ctx.themeColor(R.attr.ecoText)
+        val muted = ctx.themeColor(R.attr.ecoTextMuted)
+
         val nonZero = stats.filter { it.scans > 0 }
         if (nonZero.isEmpty()) {
             chart.clear()
@@ -73,7 +79,7 @@ object EcoChartsHelper {
             return
         }
         val dataSet = PieDataSet(nonZero.map { PieEntry(it.scans.toFloat(), it.className) }, "").apply {
-            colors = nonZero.map { runCatching { Color.parseColor(it.color) }.getOrDefault(green) }
+            colors = nonZero.map { runCatching { Color.parseColor(it.color) }.getOrDefault(primary) }
             sliceSpace = 2f
             valueTextColor = Color.WHITE
             valueTextSize = 12f
@@ -87,7 +93,7 @@ object EcoChartsHelper {
         chart.transparentCircleRadius = 62f
         chart.centerText = centerText
         chart.setCenterTextSize(15f)
-        chart.setCenterTextColor(Color.parseColor("#343D26"))
+        chart.setCenterTextColor(text)
         chart.legend.apply {
             isWordWrapEnabled = true
             textSize = 12.5f
@@ -100,10 +106,7 @@ object EcoChartsHelper {
         chart.invalidate()
     }
 
-    /**
-     * Cột ngang: mỗi dòng một mục (tên cây, cửa hàng, nhóm rác…), dễ đọc khi tên dài.
-     * [colors] null thì dùng màu xanh chủ đạo. [percent] = true thì trục 0–100 và gắn đuôi %.
-     */
+    /** [colors] null thì dùng màu chủ đạo. [percent] = true thì trục 0–100 và gắn đuôi %. */
     fun bindHorizontalBars(
         chart: HorizontalBarChart,
         labels: List<String>,
@@ -112,6 +115,12 @@ object EcoChartsHelper {
         percent: Boolean = false,
         emptyText: String = "Chưa có dữ liệu",
     ) {
+        val ctx = chart.context
+        val primary = ctx.themeColor(R.attr.ecoPrimary)
+        val text = ctx.themeColor(R.attr.ecoText)
+        val muted = ctx.themeColor(R.attr.ecoTextMuted)
+        val grid = ctx.themeColor(R.attr.ecoDivider)
+
         if (values.isEmpty()) {
             chart.clear()
             chart.setNoDataText(emptyText)
@@ -124,8 +133,8 @@ object EcoChartsHelper {
         val cs = colors?.reversed()
         val entries = vs.mapIndexed { i, v -> BarEntry(i.toFloat(), v) }
         val dataSet = BarDataSet(entries, "").apply {
-            this.colors = cs ?: listOf(green)
-            valueTextColor = Color.parseColor("#343D26")
+            this.colors = cs ?: listOf(primary)
+            valueTextColor = text
             valueTextSize = 11f
             valueFormatter = object : ValueFormatter() {
                 override fun getFormattedValue(value: Float): String =

@@ -20,13 +20,12 @@ import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.databinding.ActivityScanBinding
 import java.io.File
 
-/**
- * Màn hình chụp ảnh rác bằng CameraX hoặc tải ảnh từ Thư viện -> chuyển sang [ScanResultActivity].
- */
 class ScanActivity : BaseActivity<ActivityScanBinding>(
     bindingInflater = ActivityScanBinding::inflate,
     requireAuthentication = true,
 ) {
+    override val useDarkTheme: Boolean = true
+
     private var imageCapture: ImageCapture? = null
 
     private val cameraPermission = registerForActivityResult(
