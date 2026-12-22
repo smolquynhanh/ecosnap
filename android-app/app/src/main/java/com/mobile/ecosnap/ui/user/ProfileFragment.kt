@@ -15,8 +15,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.model.UserSummary
-import com.mobile.ecosnap.core.theme.AppThemeMode
 import com.mobile.ecosnap.core.theme.SeasonalThemeManager
+import com.mobile.ecosnap.core.theme.showThemePickerDialog
 import com.mobile.ecosnap.core.ui.performLogout
 import com.mobile.ecosnap.core.ui.snack
 import com.mobile.ecosnap.core.util.FormatUtil
@@ -50,14 +50,16 @@ class ProfileFragment : Fragment() {
         b.rowCodes.setOnClickListener {
             startActivity(Intent(requireContext(), MyCodesActivity::class.java))
         }
-        b.rowLeaderboard.setOnClickListener {
-            startActivity(Intent(requireContext(), LeaderboardActivity::class.java))
+        b.rowTransactions.setOnClickListener {
+            startActivity(Intent(requireContext(), PointHistoryActivity::class.java))
         }
         b.rowEdit.setOnClickListener {
             startActivity(Intent(requireContext(), EditProfileActivity::class.java))
         }
         b.rowThemeSub.text = SeasonalThemeManager.modeDisplayLabel(requireContext())
-        b.rowTheme.setOnClickListener { showThemePickerDialog() }
+        b.rowTheme.setOnClickListener {
+            showThemePickerDialog { b.rowThemeSub.text = SeasonalThemeManager.modeDisplayLabel(requireContext()) }
+        }
         b.rowLogout.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Đăng xuất?")
@@ -134,35 +136,6 @@ class ProfileFragment : Fragment() {
                 is ApiResult.Error -> _b?.root?.snack(res.message)
             }
         }
-    }
-
-    private fun showThemePickerDialog() {
-        val ctx = requireContext()
-        val modes = listOf(AppThemeMode.AUTO, AppThemeMode.CHRISTMAS, AppThemeMode.DEFAULT)
-        val labels = arrayOf(
-            "Tự động theo mùa (Noel 01/12–31/12, hết Noel tự về Mặc định)",
-            "Giáng sinh (Noel)",
-            "Mặc định (EcoSnap)",
-        )
-        val currentIdx = modes.indexOf(SeasonalThemeManager.getMode(ctx)).coerceAtLeast(0)
-        var selectedIdx = currentIdx
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("Giao diện mùa lễ hội")
-            .setSingleChoiceItems(labels, currentIdx) { _, which -> selectedIdx = which }
-            .setNegativeButton("Huỷ", null)
-            .setPositiveButton("Áp dụng") { _, _ ->
-                val chosen = modes[selectedIdx]
-                val previousTheme = SeasonalThemeManager.activeTheme(ctx)
-                SeasonalThemeManager.setMode(ctx, chosen)
-                b.rowThemeSub.text = SeasonalThemeManager.modeDisplayLabel(ctx)
-                if (SeasonalThemeManager.activeTheme(ctx) != previousTheme) {
-                    requireActivity().recreate()
-                } else {
-                    b.root.snack("Đã lưu chế độ: ${SeasonalThemeManager.modeDisplayLabel(ctx)}")
-                }
-            }
-            .show()
     }
 
     override fun onDestroyView() {

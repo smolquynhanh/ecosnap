@@ -5,7 +5,10 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.mobile.ecosnap.R
+import com.mobile.ecosnap.core.ai.ModelManager
+import kotlinx.coroutines.launch
 import com.mobile.ecosnap.core.ui.BaseNavHostActivity
 
 class UserMainActivity : BaseNavHostActivity() {
@@ -17,6 +20,7 @@ class UserMainActivity : BaseNavHostActivity() {
 
     override fun setupViews(savedInstanceState: Bundle?) {
         super.setupViews(savedInstanceState)
+        lifecycleScope.launch { ModelManager.refresh(applicationContext, container.ecoRepository) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

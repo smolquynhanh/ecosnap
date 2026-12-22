@@ -147,6 +147,7 @@ class FeedbackService(
         val action = if (request.status == "approved") "APPROVE_FEEDBACK" else "REJECT_FEEDBACK"
         val auditDetail = jsonMapper.writeValueAsString(
             mapOf(
+                "status" to request.status,
                 "scan_id" to existing.scanId,
                 "predicted_code" to existing.predictedCode,
                 "suggested_code" to existing.suggestedCode,
@@ -172,11 +173,17 @@ class FeedbackService(
             ?: throw ApiException(HttpStatus.NOT_FOUND, "MODEL_VERSION_NOT_FOUND", "Không tìm thấy phiên bản model $cleanVersion")
         val distinctIds = request.feedbackIds.distinct()
         // Mẫu đã gắn phiên bản model trước đó giữ nguyên (không ghi đè lịch sử train)
-        val updatedCount = feedbackRepository.markTrained(distinctIds, modelVersionId)
+        val holdoutIds = request.holdoutIds.distinct()
+        if (distinctIds.intersect(holdoutIds.toSet()).isNotEmpty()) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "OVERLAPPING_SPLITS", "Mẫu đánh giá trùng với mẫu huấn luyện")
+        }
+        val updatedCount = distinctIds.chunked(1000).sumOf { feedbackRepository.markTrained(it, modelVersionId) }
+        val holdoutCount = holdoutIds.chunked(1000).sumOf { feedbackRepository.markTrained(it, modelVersionId, true) }
         return MarkTrainedResponse(
             updatedCount = updatedCount,
             modelVersion = cleanVersion,
-            skippedCount = distinctIds.size - updatedCount,
+            holdoutCount = holdoutCount,
+            skippedCount = distinctIds.size + holdoutIds.size - updatedCount - holdoutCount,
         )
     }
 
@@ -197,6 +204,7 @@ class FeedbackService(
         note = note,
         reviewStatus = reviewStatus,
         trainedModelVersion = trainedModelVersion,
+        holdoutModelVersion = holdoutModelVersion,
         reviewedAt = reviewedAt,
         createdAt = createdAt,
     )

@@ -189,7 +189,7 @@ class RewardRepository(
               WHERE r.partner_id IS NOT NULL AND r.status = 'pending' AND r.expires_at > NOW()$redemptionFilter
               GROUP BY r.partner_id
             ) reserved ON reserved.partner_id = p.id
-            WHERE p.is_active = TRUE$whereGeo$whereStock
+            WHERE p.is_active = TRUE $whereGeo $whereStock
             $orderBy
             LIMIT 100
             """.trimIndent()
@@ -354,7 +354,7 @@ class RewardRepository(
             LEFT JOIN partners pt            ON pt.id = r.partner_id
             LEFT JOIN redemption_receipts rr ON rr.redemption_id = r.id
             WHERE r.user_id = :userId$statusFilter
-            ORDER BY r.created_at DESC
+            ORDER BY r.created_at DESC, r.id DESC
             LIMIT :limit OFFSET :offset
             """.trimIndent()
         )
@@ -641,12 +641,15 @@ class RewardRepository(
         jdbcClient.sql("DELETE FROM sessions WHERE expires_at < NOW() - INTERVAL '7 days'")
             .update()
 
+    /**
+     * Giữ 30 ngày để admin tra cứu trong màn Email log. Mã đã dùng/hết hạn vẫn vô hiệu
+     * vì mọi luồng xác thực đều kiểm tra `used` và `expires_at`; OTP được lưu dạng băm.
+     */
     fun cleanupExpiredEmailCodes(): Int =
         jdbcClient.sql(
             """
             DELETE FROM email_codes
-            WHERE expires_at < NOW() - INTERVAL '1 day'
-               OR (used = TRUE AND created_at < NOW() - INTERVAL '1 day')
+            WHERE created_at < NOW() - INTERVAL '30 days'
             """.trimIndent()
         ).update()
 

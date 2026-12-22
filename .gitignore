@@ -12,7 +12,7 @@ local.properties
 .env
 backend/uploads/*
 !backend/uploads/.gitkeep
-# ML training artifacts (không commit dataset & checkpoint nặng)
+# ML training artifacts
 ml/.venv/
 ml/__pycache__/
 ml/datasets/
@@ -22,3 +22,4 @@ ml/*.h5
 # Hệ điều hành
 .DS_Store
 Thumbs.db
+.kotlin/

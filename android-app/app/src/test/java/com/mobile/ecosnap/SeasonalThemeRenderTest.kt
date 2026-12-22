@@ -33,7 +33,7 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = EcoSnapApp::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = OfflineThemeApp::class)
 class SeasonalThemeRenderTest {
 
     private val app get() = ApplicationProvider.getApplicationContext<EcoSnapApp>()
@@ -123,5 +123,11 @@ class SeasonalThemeRenderTest {
         savePreviewIfRequested(act, "default-02-profile")
 
         ctrl.pause().stop().destroy()
+    }
+}
+
+class OfflineThemeApp : EcoSnapApp() {
+    override fun createContainer() = AppContainer(this) {
+        throw java.io.IOException("Offline rendering test")
     }
 }

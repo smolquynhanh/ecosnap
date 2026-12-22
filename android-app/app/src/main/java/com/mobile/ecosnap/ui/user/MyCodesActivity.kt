@@ -1,6 +1,10 @@
 package com.mobile.ecosnap.ui.user
 
 import android.content.Intent
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.mobile.ecosnap.core.ui.renderPage
+import com.mobile.ecosnap.databinding.ViewPagerControlsBinding
+import kotlinx.coroutines.Job
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -26,11 +30,15 @@ class MyCodesActivity : BaseActivity<ActivityListBinding>(
     bindingInflater = ActivityListBinding::inflate,
     requireAuthentication = true,
 ) {
+    private var page = 1
+    private var loading: Job? = null
+    private lateinit var pages: ViewPagerControlsBinding
     private lateinit var state: StateViewHelper
     private lateinit var adapter: SimpleBindingAdapter<RedemptionListItemDto, ItemCodeBinding>
 
     override fun setupViews(savedInstanceState: Bundle?) {
         setupToolbar(binding.toolbar, "Mã đổi cây của tôi")
+        pages = ViewPagerControlsBinding.inflate(layoutInflater, binding.header, true)
         state = StateViewHelper(binding.state, binding.swipe)
 
         adapter = SimpleBindingAdapter(ItemCodeBinding::inflate) { ib, r, _ -> bindCodeRow(ib, r) }
@@ -60,10 +68,10 @@ class MyCodesActivity : BaseActivity<ActivityListBinding>(
         }
         RedemptionStatusStyler.styleStatusBadge(ib, effectiveStatus)
 
-        ib.btnAction.visible(effectiveStatus == "redeemed")
-        ib.btnAction.text = "Hợp đồng PDF"
+        ib.btnAction.visible(effectiveStatus == "redeemed" || effectiveStatus == "pending")
+        ib.btnAction.text = if (effectiveStatus == "pending") getString(R.string.cancel_code) else "Hợp đồng PDF"
         ib.btnAction.setOnClickListener {
-            openContractPdfForCode(r.qrToken)
+            if (effectiveStatus == "pending") confirmCancel(r) else openContractPdfForCode(r.qrToken)
         }
 
         ib.root.setOnClickListener {
@@ -71,6 +79,22 @@ class MyCodesActivity : BaseActivity<ActivityListBinding>(
                 Intent(this, QrActivity::class.java).putExtra(QrActivity.EXTRA_CODE, r.qrToken)
             )
         }
+    }
+
+    private fun confirmCancel(r: RedemptionListItemDto) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Hủy phiếu đổi " + r.plantName + "?")
+            .setMessage("Mã QR sẽ mất hiệu lực và bạn được hoàn " + r.pointsSpent + " điểm.")
+            .setNegativeButton("Giữ phiếu", null)
+            .setPositiveButton(R.string.cancel_code) { _, _ ->
+                lifecycleScope.launch {
+                    when (val result = container.ecoRepository.cancelRedemption(r.id)) {
+                        is ApiResult.Success -> binding.root.snack("Đã hoàn " + result.data.refundedPoints + " điểm.")
+                        is ApiResult.Error -> binding.root.snack(result.message)
+                    }
+                    loadMyCodes()
+                }
+            }.show()
     }
 
     private fun openContractPdfForCode(code: String) {
@@ -88,12 +112,18 @@ class MyCodesActivity : BaseActivity<ActivityListBinding>(
 
     private fun loadMyCodes() {
         if (adapter.itemCount == 0) state.loading()
-        lifecycleScope.launch {
-            val res = container.ecoRepository.listMyRedemptions()
+        loading?.cancel()
+        loading = lifecycleScope.launch {
+            val res = container.ecoRepository.listMyRedemptions(page)
             binding.swipe.isRefreshing = false
             when (res) {
                 is ApiResult.Success -> {
-                    val sorted = res.data.sortedBy {
+                    pages.renderPage(res.data) {
+                        page = it
+                        binding.rv.scrollToPosition(0)
+                        loadMyCodes()
+                    }
+                    val sorted = res.data.items.sortedBy {
                         when (it.status) {
                             "pending" -> 0
                             "redeemed" -> 1

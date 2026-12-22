@@ -151,14 +151,20 @@ class EcoSnapRepository(
     suspend fun getScanStats(range: String = "week"): ApiResult<ScanStatsResponse> =
         networkClient.safeApiCall { api.getScanStats(range) }
 
-    suspend fun listScans(limit: Int = 50): ApiResult<List<ScanItemDto>> =
-        when (val res = networkClient.safeApiCall { api.listScans(1, limit) }) {
-            is ApiResult.Success -> ApiResult.Success(res.data.items)
-            is ApiResult.Error -> res
-        }
+    suspend fun listScans(page: Int): ApiResult<PageResponse<ScanItemDto>> =
+        networkClient.safeApiCall { api.listScans(page) }
 
-    suspend fun getLeaderboard(period: String = "month"): ApiResult<LeaderboardResponse> =
-        networkClient.safeApiCall { api.getLeaderboard(period) }
+    suspend fun deleteScan(id: Long) = networkClient.safeApiCall { api.deleteScan(id) }
+
+    suspend fun submitFeedback(id: Long, code: String) =
+        networkClient.safeApiCall { api.submitFeedback(id, CreateFeedbackRequest(code)) }
+
+    suspend fun latestModel() = networkClient.safeApiCall { api.latestModel() }
+
+    suspend fun nearbyPartners(plantId: Long, lat: Double, lng: Double) =
+        networkClient.safeApiCall { api.nearbyPartners(plantId, lat, lng) }
+
+    suspend fun pointHistory(page: Int) = networkClient.safeApiCall { api.pointHistory(page) }
 
     suspend fun getCollectionPoints(lat: Double?, lng: Double?): ApiResult<List<CollectionPointDto>> =
         when (val res = networkClient.safeApiCall { api.getCollectionPoints(lat, lng) }) {
@@ -191,11 +197,8 @@ class EcoSnapRepository(
                 }
             }
 
-    suspend fun listMyRedemptions(status: String? = null): ApiResult<List<RedemptionListItemDto>> =
-        when (val res = networkClient.safeApiCall { api.listMyRedemptions(status) }) {
-            is ApiResult.Success -> ApiResult.Success(res.data.items)
-            is ApiResult.Error -> res
-        }
+    suspend fun listMyRedemptions(page: Int) =
+        networkClient.safeApiCall { api.listMyRedemptions(page = page) }
 
     suspend fun getRedemptionByCode(code: String): ApiResult<RedemptionContractDto> =
         networkClient.safeApiCall { api.getRedemptionByCode(code.trim().uppercase()) }
@@ -225,11 +228,8 @@ class EcoSnapRepository(
     suspend fun listPartnerPlants(): ApiResult<List<PartnerPlantOptionDto>> =
         networkClient.safeApiCall { api.listPartnerPlants() }
 
-    suspend fun listPartnerInventory(status: String? = null, plantId: Long? = null): ApiResult<List<PlantInventoryItemDto>> =
-        when (val res = networkClient.safeApiCall { api.listPartnerInventory(status, plantId) }) {
-            is ApiResult.Success -> ApiResult.Success(res.data.items)
-            is ApiResult.Error -> res
-        }
+    suspend fun listPartnerInventory(status: String? = null, plantId: Long? = null) =
+        networkClient.safeApiCall { collectPages { api.listPartnerInventory(status, plantId, page = it) } }
 
     suspend fun addPartnerPlantItems(plantId: Long, barcodes: List<String>): ApiResult<AddPlantItemsResponse> =
         networkClient.safeApiCall { api.addPartnerPlantItems(AddPlantItemsRequest(plantId, barcodes = barcodes)) }
@@ -263,14 +263,11 @@ class EcoSnapRepository(
             dest
         }
 
-    suspend fun markFeedbackTrained(ids: List<Long>, modelVersion: String): ApiResult<MarkTrainedResponse> =
-        networkClient.safeApiCall { api.markFeedbackTrained(MarkTrainedRequest(ids, modelVersion)) }
+    suspend fun markFeedbackTrained(report: MarkTrainedRequest) =
+        networkClient.safeApiCall { api.markFeedbackTrained(report) }
 
-    suspend fun listPartnerRedemptions(status: String? = null, q: String? = null): ApiResult<List<PartnerRedemptionItemDto>> =
-        when (val res = networkClient.safeApiCall { api.listPartnerRedemptions(status, q?.takeIf { it.isNotBlank() }) }) {
-            is ApiResult.Success -> ApiResult.Success(res.data.items)
-            is ApiResult.Error -> res
-        }
+    suspend fun listPartnerRedemptions(status: String? = null, q: String? = null) =
+        networkClient.safeApiCall { collectPages { api.listPartnerRedemptions(status, q?.takeIf { it.isNotBlank() }, page = it) } }
 
     suspend fun checkPartnerQr(qrToken: String): ApiResult<QrCheckResponse> =
         networkClient.safeApiCall { api.checkPartnerQr(qrToken.trim().uppercase()) }
@@ -292,12 +289,9 @@ class EcoSnapRepository(
     suspend fun getAdminStats(): ApiResult<AdminDashboardStatsDto> =
         networkClient.safeApiCall { api.getAdminStats() }
 
-    suspend fun listAdminUsers(q: String? = null, role: String? = null): ApiResult<List<AdminUserItemDto>> =
-        when (val res = networkClient.safeApiCall {
-            api.listAdminUsers(role = role, q = q?.takeIf { it.isNotBlank() }, limit = 100)
-        }) {
-            is ApiResult.Success -> ApiResult.Success(res.data.items)
-            is ApiResult.Error -> res
+    suspend fun listAdminUsers(q: String? = null, role: String? = null) =
+        networkClient.safeApiCall {
+            collectPages { api.listAdminUsers(role = role, q = q?.takeIf { it.isNotBlank() }, page = it) }
         }
 
     suspend fun adminUpdateUser(userId: Long, req: AdminUserFullUpdateRequest): ApiResult<MessageResponseDto> =
@@ -347,4 +341,18 @@ class EcoSnapRepository(
 
     suspend fun getAdminEmailLog(): ApiResult<List<EmailLogItemDto>> =
         networkClient.safeApiCall { api.getAdminEmailLog() }
+}
+
+// Inventory dialogs, printing and local filters require the full matching result.
+internal suspend fun <T> collectPages(fetch: suspend (Int) -> PageResponse<T>): List<T> {
+    val rows = mutableListOf<T>()
+    var page = 1
+    do {
+        val result = fetch(page)
+        check(result.page == page && result.limit > 0)
+        rows.addAll(result.items)
+        if (result.items.isEmpty() || page.toLong() * result.limit >= result.total) break
+        page++
+    } while (true)
+    return rows
 }

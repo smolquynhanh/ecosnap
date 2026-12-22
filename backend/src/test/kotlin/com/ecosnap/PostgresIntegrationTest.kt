@@ -12,6 +12,8 @@ import com.ecosnap.catalog.CategoryRepository
 import com.ecosnap.common.ApiException
 import com.ecosnap.feedback.CreateFeedbackRequest
 import com.ecosnap.feedback.FeedbackService
+import com.ecosnap.feedback.MarkTrainedRequest
+import com.ecosnap.feedback.FeedbackRepository
 import com.ecosnap.feedback.ReviewFeedbackRequest
 import com.ecosnap.ledger.PointLedgerService
 import com.ecosnap.mail.RedemptionEmailService
@@ -97,6 +99,9 @@ class PostgresIntegrationTest {
 
     @Autowired
     private lateinit var partnerRepository: PartnerRepository
+
+    @Autowired
+    private lateinit var feedbackRepository: FeedbackRepository
 
     @Autowired
     private lateinit var feedbackService: FeedbackService
@@ -332,6 +337,15 @@ class PostgresIntegrationTest {
         assertEquals("PG-BC-001", verifyRes.receipt.plantBarcode)
         assertTrue(verifyRes.receipt.receiptNo.startsWith("HD-"))
 
+        // Trùng barcode trả null, không hủy transaction
+        assertEquals(null, partnerRepository.insertPlantItemIfAbsent(plant.id, partner.id, "PG-BC-002"))
+        val generated = partnerService.generatePlantItems(partner.id, plant.id, 3)
+        assertEquals(3, generated.items.map { it.barcode }.toSet().size)
+        assertTrue(generated.items.all { it.barcode.matches(Regex("^ES-PGSEN-[A-Z2-9]{8}$")) })
+        val stored = jdbcClient.sql("SELECT COUNT(*) FROM plant_items WHERE partner_id = :pid AND barcode LIKE 'ES-%'")
+            .param("pid", partner.id).query(Long::class.java).single()
+        assertEquals(3L, stored)
+
         // Trạm đã có lịch sử đổi cây: chuyển is_active = FALSE, không gây lỗi 25P02
         val delMsg = portalExtensionService.deletePartnerStation(partner.id)
         assertTrue(delMsg.ok)
@@ -353,15 +367,6 @@ class PostgresIntegrationTest {
         val remaining = jdbcClient.sql("SELECT COUNT(*) FROM partners WHERE id = :id")
             .param("id", unusedPartner.id).query(Long::class.java).single()
         assertEquals(0L, remaining)
-
-        // Trùng barcode trả null, không hủy transaction
-        assertEquals(null, partnerRepository.insertPlantItemIfAbsent(plant.id, partner.id, "PG-BC-002"))
-        val generated = partnerService.generatePlantItems(partner.id, plant.id, 3)
-        assertEquals(3, generated.items.map { it.barcode }.toSet().size)
-        assertTrue(generated.items.all { it.barcode.matches(Regex("^ES-PGSEN-[A-Z2-9]{8}$")) })
-        val stored = jdbcClient.sql("SELECT COUNT(*) FROM plant_items WHERE partner_id = :pid AND barcode LIKE 'ES-%'")
-            .param("pid", partner.id).query(Long::class.java).single()
-        assertEquals(3L, stored)
     }
 
     @Test
@@ -386,6 +391,16 @@ class PostgresIntegrationTest {
             "SELECT detail->>'status' FROM audit_logs WHERE target_table = 'scan_feedbacks' AND target_id = :id"
         ).param("id", fb.id).query(String::class.java).single()
         assertEquals("approved", auditJson)
+
+        val scan2 = scanService.createScan(userId, "paper", 0.92, "mobilenetv3_v1.0.0", fakeJpeg(78))
+        val second = feedbackService.submitFeedback(userId, scan2.scan.id, CreateFeedbackRequest("glass"))
+        feedbackService.reviewFeedback(admin.id, second.id, ReviewFeedbackRequest("approved"))
+        assertEquals(second.id, feedbackRepository.findApprovedForExport(false, 1, fb.id).single().feedbackId)
+        val usage = feedbackService.markTrained(MarkTrainedRequest(listOf(fb.id), "mobilenetv3_v1.0.0", listOf(second.id)))
+        assertEquals(1, usage.updatedCount)
+        assertEquals(1, usage.holdoutCount)
+        assertEquals("mobilenetv3_v1.0.0", feedbackRepository.findById(second.id)?.holdoutModelVersion)
+        assertTrue(feedbackRepository.findApprovedForExport(true, 100).none { it.feedbackId in listOf(fb.id, second.id) })
     }
 
     @Test
@@ -511,6 +526,63 @@ class PostgresIntegrationTest {
         if (partner != null) {
             val inv = adminManagementService.partnerInventory(partner.id)
             assertEquals(partner.availablePlants, inv.sumOf { it.available })
+        }
+    }
+
+    @Test
+    fun `admin user list sorts by points or date and filters by status`() {
+        val admin = createAdmin("sortq_admin", "sortq_admin@ecosnap.vn")
+        val (low, high, locked) = listOf("low" to 10, "high" to 90, "locked" to 50).map { (name, points) ->
+            createConfirmedCustomer("sortq_$name", "sortq_$name@ecosnap.vn")
+                .also { pointLedgerService.apply(it, points, "admin_adjust", affectLifetime = true) }
+        }
+        adminManagementService.updateUserStatus(admin.id, locked, false)
+        fun ids(isActive: Boolean? = null, sort: String = "created_at", order: String = "desc") =
+            adminManagementService.listUsers(null, "sortq_", 1, 100, isActive, sort, order).data.map { it.id }
+
+        // Quản trị viên không có điểm nên đứng cuối ở cả hai chiều
+        assertEquals(listOf(high, locked, low, admin.id), ids(sort = "points"))
+        assertEquals(listOf(low, locked, high, admin.id), ids(sort = "points", order = "asc"))
+        assertEquals(ids().reversed(), ids(order = "asc"))
+        assertEquals(listOf(locked), ids(isActive = false))
+        assertFalse(locked in ids(isActive = true))
+        assertThrows(ApiException::class.java) { ids(sort = "password_hash") }
+    }
+
+    @Test
+    fun concurrentReservationsCannotSpendTheLastPlantTwice() {
+        val admin = createAdmin("adm_race", "adm_race@ecosnap.vn")
+        val partner = adminManagementService.createPartner(admin.id, CreatePartnerRequest(
+            code = "RACE_STATION", name = "Trạm đồng thời", address = "123 Lê Lợi, Q.1",
+            latitude = 10.77, longitude = 106.70,
+        ))
+        val plant = adminManagementService.createPlant(admin.id, CreatePlantRequest(
+            code = "race_plant", name = "Cây kiểm thử đồng thời", pointsRequired = 100,
+        ))
+        partnerService.addPlantItems(partner.id, plant.id, listOf("RACE-PLANT-001"))
+        val customers = (1..2).map {
+            val id = createConfirmedCustomer("race_$it", "race_$it@ecosnap.vn")
+            pointLedgerService.apply(id, 100, "admin_adjust", affectLifetime = true)
+            id
+        }
+        val start = java.util.concurrent.CyclicBarrier(2)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val results = customers.map { id ->
+                pool.submit<String> {
+                    start.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    try {
+                        rewardService.createRedemption(id, plant.id, partner.id)
+                        "created"
+                    } catch (e: ApiException) {
+                        e.code
+                    }
+                }
+            }.map { it.get(15, java.util.concurrent.TimeUnit.SECONDS) }
+            assertEquals(setOf("created", "OUT_OF_STOCK"), results.toSet())
+            assertEquals(100, customers.sumOf { authRepository.findById(it)!!.totalPoints ?: 0 })
+        } finally {
+            pool.shutdownNow()
         }
     }
 }

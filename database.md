@@ -1,37 +1,55 @@
 # Đặc Tả Cơ Sở Dữ Liệu EcoSnap (PostgreSQL 16+)
 
-Cơ sở dữ liệu `ecosnap` chạy trên **PostgreSQL** (yêu cầu **PostgreSQL >= 15**, khuyến nghị **16+**), chuẩn hóa **3NF + kế thừa EER** gồm **23 bảng**, **0 trigger nghiệp vụ** (chỉ có 1 utility trigger `set_updated_at()` để tự cập nhật cột `updated_at`).
+Cơ sở dữ liệu `ecosnap` chạy trên **PostgreSQL** (yêu cầu **>= 15**, khuyến nghị **16+**), thiết kế **3NF + kế thừa EER**, gồm **23 bảng**.
 
-Toàn bộ logic nghiệp vụ (cộng/trừ điểm qua sổ cái `PointLedgerService`, hạn mức quét ngày, giữ chỗ tồn kho cây, xác thực QR 30 ngày, cân bằng giữ chỗ và xuất hóa đơn) được điều phối tường minh trong `@Transactional` của tầng `@Service` (Kotlin + Spring Boot). PostgreSQL giữ vai trò **chốt chặn toàn vẹn dữ liệu cuối cùng** thông qua `FOREIGN KEY` (kể cả khóa ngoại kép), `UNIQUE`, **Partial Unique Index**, `CHECK`, `JSONB`, `GIN (pg_trgm)` và `GiST (earthdistance)`.
+Không có trigger nghiệp vụ. Schema chỉ có **1 hàm tiện ích** `set_updated_at()` được gắn làm trigger `BEFORE UPDATE` cho 9 bảng có cột `updated_at` (`partners`, `users`, `waste_categories`, `items`, `collection_points`, `plants`, `plant_items`, `redemptions`, `scan_feedbacks`) và 1 hàm `immutable_unaccent_lower()` phục vụ tìm kiếm không dấu.
+
+Toàn bộ logic nghiệp vụ (cộng/trừ điểm qua sổ cái `PointLedgerService`, trần điểm theo ngày, giữ chỗ tồn kho cây, QR 30 ngày, cân bằng giữ chỗ, xuất hóa đơn) nằm trong `@Transactional` của tầng `@Service` (Kotlin + Spring Boot). PostgreSQL là **chốt chặn toàn vẹn cuối cùng** bằng `FOREIGN KEY` (kể cả khóa ngoại kép), `UNIQUE`, **Partial Unique Index**, `CHECK`, `JSONB`, `GIN (pg_trgm)` và `GiST (earthdistance)`.
 
 ---
 
 ## 1. Nguồn Schema Duy Nhất & Khởi Tạo Nhanh
 
-Nguồn schema duy nhất của dự án nằm trong **Flyway** tại `backend/src/main/resources/db/migration/`:
-- `V1__init.sql`: tự động tạo toàn bộ 23 bảng, extensions (`cube`, `earthdistance`, `pg_trgm`, `unaccent`), hàm `immutable_unaccent_lower`, indexes và constraints khi chạy server.
-- `V2__seed_catalog.sql`: tự động nạp danh mục tham chiếu tĩnh an toàn cho mọi môi trường (8 nhóm rác, huy hiệu, từ điển vật phẩm, model `mobilenetv3_v1.0.0`).
-- **Dữ liệu demo (chỉ dùng trên máy dev/demo):** chạy backend với profile `dev` (`--spring.profiles.active=dev`, kích hoạt `app.demo-bootstrap=true` trong `application-dev.yml` và `PlaceholderPasswordMigrator.kt`).
+Nguồn schema duy nhất là **Flyway** tại `backend/src/main/resources/db/migration/`:
 
-### Cách 1 (Khuyến nghị): Tạo database trống để Flyway tự migrate khi chạy backend
+| File | Nội dung |
+| :--- | :--- |
+| `V1__init.sql` | 23 bảng, extensions (`cube`, `earthdistance`, `pg_trgm`, `unaccent`), hàm `immutable_unaccent_lower` và `set_updated_at`, toàn bộ index và constraint. |
+| `V2__seed_catalog.sql` | Dữ liệu tham chiếu tĩnh, an toàn cho mọi môi trường: **8 nhóm rác** (kèm `reward_points`, màu, hướng dẫn xử lý), huy hiệu, từ điển vật phẩm và model `mobilenetv3_v1.0.0`. |
+| V3__feedback_holdout.sql | Thêm holdout_model_version_id cho mẫu đánh giá, loại khỏi hàng chờ huấn luyện. |
+| V4__normalize_vietnamese_search.sql | Bỏ dấu trước khi chuyển chữ thường, xây dựng lại ba chỉ mục tìm kiếm. |
+
+> Nhãn `textile` và `not_waste` **không** có trong DB: chúng chỉ tồn tại trong model AI và app (xem [`ml/README.md`](ml/README.md)).
+
+### Cách 1 (khuyến nghị): tạo database trống, Flyway tự migrate khi backend khởi động
 
 ```bash
 createdb -U postgres -E UTF8 ecosnap
+cd backend
+./gradlew bootRun
 ```
 
-Sau đó khởi động backend:
-- **Chế độ chuẩn (không tạo tài khoản mẫu):** `./gradlew bootRun`
-- **Chế độ dev (tự tạo 4 tài khoản demo, trạm Vườn Xanh Sài Gòn, 8 loại cây + barcode, điểm thu gom mẫu):** `./gradlew bootRun --args="--spring.profiles.active=dev"`
+- **Chế độ chuẩn** (không tạo tài khoản mẫu): `./gradlew bootRun`.
+- **Chế độ dev** (tạo 4 tài khoản demo, trạm *Vườn Xanh Sài Gòn*, 8 loại cây kèm `barcode`, điểm thu gom mẫu): `./gradlew bootRun --args="--spring.profiles.active=dev"`, hoặc đặt `DEMO_BOOTSTRAP=true`.
+- **Production:** đặt `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` để tạo admin đầu tiên, **không** bật demo.
 
-### Cách 2 (Tùy chọn): Chạy trực tiếp file migration qua `psql`
+### Cách 2 (tùy chọn): chạy trực tiếp bằng `psql`
 
 ```bash
 createdb -U postgres -E UTF8 ecosnap
 psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V1__init.sql
 psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V2__seed_catalog.sql
+psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V3__feedback_holdout.sql
+psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V4__normalize_vietnamese_search.sql
 ```
 
-### Tài khoản mẫu khi chạy profile `dev` (`DEMO_BOOTSTRAP=true`)
+Nếu dùng cách này rồi chạy backend, đặt `FLYWAY_ENABLED=false` hoặc để Flyway quản lý từ đầu để tránh lệch lịch sử migration.
+
+### Cloud (Neon, Supabase, Render…)
+
+Đặt `DATABASE_URL` (hoặc `DB_URL`). Backend chấp nhận chuỗi `postgresql://…`, `jdbc:postgresql://…` hoặc lệnh `psql '…'`, tự chuẩn hóa về JDBC trực tiếp kèm `sslmode=require` cho cả Flyway lẫn HikariCP (`CloudDatabaseUrlPostProcessor`). Trên Neon **không** bật *Neon Auth* vì EcoSnap có sẵn JWT + OTP.
+
+### <a id="tai-khoan-demo"></a>Tài khoản demo (chỉ khi `DEMO_BOOTSTRAP=true` / profile `dev`)
 
 | Vai trò | Username | Email | Mật khẩu |
 | :--- | :--- | :--- | :--- |
@@ -40,37 +58,77 @@ psql -U postgres -d ecosnap -f backend/src/main/resources/db/migration/V2__seed_
 | **Partner Staff** | `vuonxanh_staff` | `staff@ecosnap.local` | `EcoStaff@2026` |
 | **Customer (User)** | `minhanh_eco` | `user@ecosnap.local` | `EcoUser@2026` |
 
+> Mật khẩu cố định, chỉ dùng trên máy dev/demo. Không bật demo trên production.
+
 ---
 
 ## 2. Điểm Nổi Bật Khi Thiết Kế Chuẩn PostgreSQL
 
-| Hạng mục | Thiết kế PostgreSQL | Lợi ích |
+| Hạng mục | Thiết kế | Lợi ích |
 | :--- | :--- | :--- |
-| **Khóa chính** | `GENERATED BY DEFAULT AS IDENTITY` | Chuẩn SQL hiện đại, hỗ trợ `INSERT ... RETURNING id` không cần `GeneratedKeyHolder`. |
-| **Địa lý (Spatial)** | Extension chuẩn `cube` + `earthdistance` với `GiST (ll_to_earth(latitude, longitude))` | Không cần cột `location` trùng lặp hay cài thêm PostGIS riêng; chạy sẵn trên mọi bản PostgreSQL local, Docker, Supabase, Neon, Render. |
-| **Model active duy nhất** | Partial Unique Index `uq_model_single_active ... WHERE is_active = TRUE` | Không cần cột sinh giả `active_flag`. |
-| **Tìm kiếm vật phẩm & địa điểm** | `unaccent` + `pg_trgm` (`immutable_unaccent_lower` + `GIN`) | Tìm kiếm tiếng Việt không dấu (VD: `"nhua"`, `"thu duc"`) trực tiếp trong PostgreSQL có dùng index `GIN`. |
-| **Định danh không phân biệt hoa/thường** | `uq_users_username_lower` & `uq_users_email_lower` | Không trùng lặp `username`/`email` khác hoa thường, không dư thừa unique index trùng lặp. |
-| **Quản lý migration** | **Flyway** (`V1__init.sql`, `V2__seed_catalog.sql`) | Tự động áp dụng schema khi khởi động và kiểm soát lịch sử thay đổi bảng rõ ràng. |
-| **Nhật ký quản trị** | `audit_logs.detail` kiểu `JSONB` + `GIN` index | Lưu trữ nhị phân gọn nhẹ và truy vấn được trực tiếp trường bên trong JSON. |
-| **Kiểu dữ liệu & Miền giá trị** | `BOOLEAN` chuẩn, `TIMESTAMPTZ`, `VARCHAR + CHECK` | Tránh lỗi ép kiểu `ENUM` qua JDBC, đồng bộ múi giờ chuẩn UTC / `Asia/Ho_Chi_Minh`. |
+| **Khóa chính** | `GENERATED BY DEFAULT AS IDENTITY` | Chuẩn SQL hiện đại, dùng `INSERT … RETURNING id`. |
+| **Địa lý** | `cube` + `earthdistance`, index `GiST (ll_to_earth(latitude, longitude))` trên `partners` và `collection_points` | Không cần cột `location` thừa hay cài PostGIS; chạy trên mọi PostgreSQL local, Docker, Neon, Supabase. |
+| **Model active duy nhất** | Partial Unique Index `uq_model_single_active … WHERE is_active = TRUE` | Tối đa 1 model AI active, không cần cột sinh giả. |
+| **Tìm kiếm tiếng Việt không dấu** | `unaccent` + `pg_trgm` qua `immutable_unaccent_lower()` + `GIN` | Tìm `"nhua"`, `"thu duc"` trực tiếp bằng index. Áp dụng cho `items`, `users.full_name`, `collection_points`. |
+| **Định danh không phân biệt hoa/thường** | `uq_users_username_lower`, `uq_users_email_lower` (functional unique index) | Không trùng `username`/`email` khác hoa thường. |
+| **Nhật ký quản trị** | `audit_logs.detail` kiểu `JSONB` + `GIN` | Truy vấn trực tiếp trường bên trong JSON. |
+| **Miền giá trị** | `VARCHAR + CHECK` thay cho `ENUM`; `BOOLEAN`; `TIMESTAMPTZ` | Tránh lỗi ép kiểu `ENUM` qua JDBC; múi giờ phiên `Asia/Ho_Chi_Minh` (`SET TIME ZONE` ở HikariCP). |
+| **Migration** | Flyway V1–V4 | Áp dụng tự động khi khởi động, lịch sử thay đổi rõ ràng. |
 
 ---
 
 ## 3. Phân Nhóm 23 Bảng & Ràng Buộc Trọng Tâm
 
-| Phân hệ | Bảng | Vai trò & Ràng buộc toàn vẹn chính |
-| :--- | :--- | :--- |
-| **1. Định danh & Phiên (EER 1–1)** | `users`, `customers`, `partner_staffs`, `admins`, `sessions`, `email_codes` | `customers`, `partner_staffs`, `admins` kế thừa `1–1` từ `users(id)`. `uq_users_email_lower` chống trùng email khác hoa/thường. `chk_customer_points` chặn âm điểm. `sessions` lưu `SHA-256` của JWT (`uq_token`). `email_codes` lưu OTP dạng HMAC-SHA256. |
-| **2. Danh mục, Quét rác & Bản đồ** | `waste_categories`, `scans`, `daily_scan_limits`, `items`, `collection_points`, `point_categories`, `badges`, `user_badges` | `scans.image_sha256` (`uq_scan_image`) chặn gửi ảnh trùng toàn hệ thống kể cả khi đã xóa mềm. Partial index `idx_scans_user_history WHERE deleted_at IS NULL`. `items` dùng `GIN (pg_trgm)`. `collection_points` dùng `GiST (ll_to_earth(...))`. |
-| **3. Đổi cây & Sổ cái điểm** | `partners`, `plants`, `plant_items`, `redemptions`, `redemption_receipts`, `point_transactions` | `partners` dùng `GiST (ll_to_earth(...))`. `plant_items` quản lý từng chậu cây theo `barcode` riêng. `redemptions` có hạn **30 ngày** (quá hạn mất mã, không hoàn điểm); khóa ngoại kép `fk_rd_item` và `fk_rd_staff` chặn giao nhầm loại cây hoặc nhân viên khác trạm. `point_transactions` là sổ cái bất biến lưu `delta`, `lifetime_delta` và `balance_after` thật (`uq_pt_event`). |
-| **4. Quản trị & Active Learning** | `model_versions`, `scan_feedbacks`, `audit_logs` | Partial Unique Index `uq_model_single_active` ép tối đa 1 model AI active. `scan_feedbacks` dùng khóa ngoại kép `fk_fb_scan` đảm bảo đúng chủ sở hữu và nhãn dự đoán gốc. `audit_logs.detail` dùng `JSONB`. |
+### 3.1. Định danh & phiên (EER 1–1)
+
+| Bảng | Vai trò & ràng buộc chính |
+| :--- | :--- |
+| `users` | Thực thể cha: `role IN ('user','partner','admin')`, `is_confirmed` (đã xác nhận email), `is_active`, xóa mềm `deleted_at`. |
+| `customers` | Kế thừa `1–1` từ `users(id)`; tách `total_points` (số dư) và `lifetime_points` (tích lũy); `chk_customer_points` chặn âm điểm. |
+| `partner_staffs` | Kế thừa `1–1`; gắn `partner_id`, `staff_code`, `staff_role IN ('manager','staff')`. |
+| `admins` | Kế thừa `1–1`; `admin_level IN ('super_admin','moderator')`. |
+| `sessions` | Lưu `SHA-256` của JWT (`uq_token`), hỗ trợ thu hồi khi đăng xuất và dọn phiên hết hạn. |
+| `email_codes` | OTP 6 số dạng HMAC-SHA256 (xác nhận email, quên mật khẩu) **đồng thời là nhật ký email** (OTP, cấp tài khoản, mã QR đổi cây, thông báo); nội dung hiển thị ẩn mã thật. |
+
+### 3.2. Danh mục, quét rác & bản đồ
+
+| Bảng | Vai trò & ràng buộc chính |
+| :--- | :--- |
+| `waste_categories` | 8 nhóm rác: `official_group IN ('recyclable','food','other')`, `is_hazardous`, `reward_points`, `color_hex`, `disposal_guide`. |
+| `scans` | `predicted_category_id` = nhãn gốc do AI đoán, `category_id` = nhãn cuối cùng dùng tính điểm (người dùng có thể đổi). `image_sha256` (`uq_scan_image`) chặn trùng ảnh toàn hệ thống **kể cả khi đã xóa mềm**. Partial index `idx_scans_user_history … WHERE deleted_at IS NULL`. `uq_scan_ref (id, user_id, predicted_category_id)` là đích khóa ngoại kép của `scan_feedbacks`. |
+| `daily_scan_limits` | Khóa `(user_id, scan_date)`; `scan_count`, `rewarded_count`, `points_today`. Dùng để áp trần điểm/ngày. |
+| `items` | Từ điển vật phẩm → nhóm rác; `GIN (pg_trgm)` để tra cứu không dấu. |
+| `collection_points` | Điểm thu gom cộng đồng: người dùng đề xuất, admin duyệt (`status IN ('pending','approved','rejected')`, `chk_cp_reviewer` bắt buộc có `approved_by` khi đã duyệt). `GiST (ll_to_earth)` + `GIN` tìm theo tên/địa chỉ. |
+| `point_categories` | Quan hệ N–N: điểm thu gom ↔ nhóm rác tiếp nhận. |
+| `badges`, `user_badges` | Huy hiệu thành tích (`total_scans`, `total_points`, `streak_days`, `category_scans`). |
+
+### 3.3. Đổi cây & sổ cái điểm
+
+| Bảng | Vai trò & ràng buộc chính |
+| :--- | :--- |
+| `partners` | Trạm đối tác: tọa độ, giờ mở cửa, `is_active`; `GiST (ll_to_earth)`. |
+| `plants` | Danh mục loại cây và `points_required` (`> 0`). |
+| `plant_items` | Từng chậu cây vật lý theo `barcode` riêng; `status IN ('available','redeemed','damaged')`. |
+| `redemptions` | Phiếu đổi cây, `status IN ('pending','redeemed','expired','cancelled')`, hạn **30 ngày** (quá hạn mất mã, không hoàn điểm). Khóa ngoại kép `fk_rd_item` và `fk_rd_staff` chặn giao nhầm loại cây hoặc nhân viên khác trạm; `chk_rd_redeemed_in_time` đảm bảo giao trước khi hết hạn. |
+| `redemption_receipts` | Hóa đơn snapshot, `receipt_no` dạng `HD-YYYYMMDD-XXXXXX`. |
+| `point_transactions` | **Sổ cái bất biến, chỉ INSERT**: `delta`, `lifetime_delta`, `balance_after` (`>= 0`), `reason IN ('scan_reward','scan_revert','plant_redemption','redemption_refund','admin_adjust')`. `uq_pt_event (ref_table, ref_id, reason)` chống ghi trùng một sự kiện. |
+
+### 3.4. Quản trị & Active Learning
+
+| Bảng | Vai trò & ràng buộc chính |
+| :--- | :--- |
+| `model_versions` | Phiên bản model AI (`version`, `architecture`, `runtime`, `sha256`, `notes`, `is_active`); `uq_model_single_active`. |
+| `scan_feedbacks` | Hàng đợi duyệt: `review_status IN ('pending','approved','rejected')`, `chk_fb_diff` (nhãn đề xuất ≠ nhãn dự đoán), `chk_fb_trained` (chỉ mẫu `approved` mới được đánh dấu đã train). Khóa ngoại kép `fk_fb_scan` đảm bảo đúng chủ sở hữu ảnh và nhãn dự đoán gốc. Cũng được tự ghi khi người dùng đổi nhãn lúc quét. |
+| `audit_logs` | Nhật ký quản trị, `detail` kiểu `JSONB` + `GIN`. |
 
 ---
 
 ## 4. Quy Tắc Giao Dịch Giữa Backend & Database
 
-1. **Sổ cái điểm duy nhất (`PointLedgerService`):** Mọi thay đổi trên `customers.total_points` bắt buộc khóa `SELECT total_points, lifetime_points FROM customers WHERE user_id = :id FOR UPDATE`, cập nhật `customers` và `INSERT INTO point_transactions` kèm `balance_after` trong cùng một `@Transactional`.
-2. **Giữ chỗ tồn kho cây khi tạo QR 30 ngày:** Khóa dòng `plants` (`FOR UPDATE`), tính `tồn kho khả dụng = số plant_items 'available' - số redemptions 'pending' còn hạn` (kiểm tra cả mức toàn cục và mức trạm nếu chỉ định `partner_id`) trước khi trừ điểm.
-3. **Khóa rõ bảng đích trên `JOIN` (`FOR UPDATE OF <alias>`):** Mọi câu `SELECT ... JOIN ... FOR UPDATE` chỉ khóa bảng mục tiêu (`FOR UPDATE OF f`, `FOR UPDATE OF r`, `FOR UPDATE OF pi`) để tránh lỗi `FOR UPDATE cannot be applied to the nullable side of an outer join` của PostgreSQL và hạn chế khóa chéo.
-4. **Không lồng `REQUIRES_NEW` trên dòng đang khóa `FOR UPDATE`:** Tránh lỗi tự khóa chéo (self-deadlock).
+1. **Sổ cái điểm duy nhất (`PointLedgerService`):** mọi thay đổi `customers.total_points` bắt buộc khóa `SELECT total_points, lifetime_points FROM customers WHERE user_id = :id FOR UPDATE`, cập nhật `customers` và `INSERT INTO point_transactions` kèm `balance_after` trong **cùng một** `@Transactional`.
+2. **Quét rác:** khóa `customers` **trước khi** đọc `daily_scan_limits`/`scans` để các request song song của cùng một khách không vượt trần điểm ngày; ảnh được kiểm tra (magic bytes JPEG/PNG, ≤ 8 MB) và băm `SHA-256` **trước khi** khóa để không giữ khóa lâu.
+3. **Giữ chỗ tồn kho khi tạo QR 30 ngày:** khóa dòng `plants` (`FOR UPDATE`), tính `tồn kho khả dụng = số plant_items 'available' − số redemptions 'pending' còn hạn` (cả mức toàn cục lẫn mức trạm nếu chỉ định `partner_id`) trước khi trừ điểm.
+4. **Chỉ khóa bảng đích trên `JOIN` (`FOR UPDATE OF <alias>`):** ví dụ `FOR UPDATE OF f`, `OF r`, `OF pi`, để tránh lỗi `FOR UPDATE cannot be applied to the nullable side of an outer join` và hạn chế khóa chéo.
+5. **Không lồng `REQUIRES_NEW` trên dòng đang khóa `FOR UPDATE`:** tránh tự khóa chéo (self-deadlock).
+6. **Bảo trì định kỳ (`ScheduledMaintenanceJob`, mỗi giờ):** chuyển phiếu `pending` quá hạn sang `expired`, dọn `sessions` hết hạn quá 7 ngày, và chạy `ReservationRebalanceService` để nhả/hủy-hoàn điểm các phiếu không còn cây để giao.
+7. **Website quản trị chỉ đọc DB:** `GET /api/v1/admin/database/tables[/{table}]` liệt kê bảng lấy từ `information_schema`, che giá trị cột bí mật (mật khẩu, token, OTP, mã QR); mọi thay đổi dữ liệu phải đi qua API nghiệp vụ để giữ ràng buộc, sổ cái và `audit_logs`.

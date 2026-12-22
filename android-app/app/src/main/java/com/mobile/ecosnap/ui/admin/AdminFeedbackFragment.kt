@@ -1,8 +1,12 @@
 package com.mobile.ecosnap.ui.admin
 
 import android.content.Intent
-import android.text.InputType
-import android.widget.EditText
+import androidx.activity.result.contract.ActivityResultContracts
+import com.mobile.ecosnap.core.data.MarkTrainedRequest
+import com.mobile.ecosnap.core.ui.renderPage
+import com.mobile.ecosnap.databinding.ViewPagerControlsBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
@@ -29,20 +33,24 @@ class AdminFeedbackFragment : BaseListFragment() {
     override val subtitle = "Chạm vào mẫu chờ duyệt để xem ảnh và quyết định nhãn đúng"
 
     private lateinit var adapter: SimpleBindingAdapter<ScanFeedbackDto, ItemFeedbackBinding>
+    private lateinit var pages: ViewPagerControlsBinding
+    private var currentPage = 1
     private var status: String? = "pending"
 
     override fun onListReady() {
         adapter = SimpleBindingAdapter(ItemFeedbackBinding::inflate) { ib, f, _ -> bind(ib, f) }
         b.rv.adapter = adapter
+        pages = ViewPagerControlsBinding.inflate(layoutInflater, b.header, true)
         b.chips.setupFilterChips(
             listOf("pending" to "Chờ duyệt", "approved" to "Đã duyệt", "rejected" to "Từ chối", null to "Tất cả")
         ) {
+            currentPage = 1
             status = it
             adapter.submit(emptyList())
             load()
         }
         b.fab.visible(true)
-        b.fab.text = "Xuất dataset (ZIP)"
+        b.fab.text = getString(R.string.export_dataset)
         b.fab.setOnClickListener { exportDataset() }
     }
 
@@ -52,12 +60,12 @@ class AdminFeedbackFragment : BaseListFragment() {
     private fun bind(ib: ItemFeedbackBinding, f: ScanFeedbackDto) {
         val url = container.sessionManager.resolveAssetUrl(f.imageUrl)
         if (url != null) Glide.with(ib.ivThumb).load(url).centerCrop().into(ib.ivThumb) else ib.ivThumb.setImageDrawable(null)
-        ib.tvTitle.text = "${f.predictedCategory.name} → ${f.suggestedCategory.name}"
+        ib.tvTitle.text = getString(R.string.feedback_classes, f.predictedCategory.name, f.suggestedCategory.name)
         ib.tvSub.text = "AI tin ${confidenceText(f.confidence)}" + (f.note?.takeIf { it.isNotBlank() }?.let { " · “$it”" } ?: "")
         val (label, resolvedColor) = when (f.reviewStatus) {
             "approved" -> {
                 val verified = f.verifiedCategory?.name ?: f.suggestedCategory.name
-                val trained = f.trainedModelVersion?.let { " · đã train $it" } ?: " · chưa train"
+                val trained = f.trainedModelVersion?.let { " · đã train $it" } ?: f.holdoutModelVersion?.let { " · đánh giá $it" } ?: " · chưa train"
                 "Đã duyệt: $verified$trained" to requireContext().themeColor(R.attr.ecoPrimaryDark)
             }
             "rejected" -> "Đã từ chối" to requireContext().themeColor(R.attr.ecoTextMuted)
@@ -114,13 +122,13 @@ class AdminFeedbackFragment : BaseListFragment() {
 
     private fun exportDataset() {
         b.fab.isEnabled = false
-        b.fab.text = "Đang tạo gói dữ liệu…"
+        b.fab.text = getString(R.string.preparing_dataset)
         viewLifecycleOwner.lifecycleScope.launch {
             val dest = File(requireContext().cacheDir, "exports/ecosnap-feedback-dataset.zip")
             val res = container.ecoRepository.downloadFeedbackDataset(dest, onlyUntrained = true)
             if (!hasView) return@launch
             b.fab.isEnabled = true
-            b.fab.text = "Xuất dataset (ZIP)"
+            b.fab.text = getString(R.string.export_dataset)
             when (res) {
                 is ApiResult.Success -> {
                     val uri = FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.fileprovider", res.data)
@@ -135,68 +143,63 @@ class AdminFeedbackFragment : BaseListFragment() {
         }
     }
 
-    fun confirmMarkTrained() {
-        val input = EditText(requireContext()).apply {
-            hint = "VD: mobilenetv3_v1.1.0"
-            inputType = InputType.TYPE_CLASS_TEXT
-        }
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        val wrap = android.widget.FrameLayout(requireContext()).apply {
-            setPadding(pad, pad / 2, pad, 0)
-            addView(input)
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Đánh dấu mẫu đã train")
-            .setMessage(
-                "Chỉ bấm sau khi bạn đã train xong và đăng model mới. Mọi mẫu đã duyệt mà chưa train sẽ được gắn với " +
-                    "phiên bản dưới đây và không xuất hiện trong lần xuất dataset sau."
-            )
-            .setView(wrap)
-            .setNegativeButton("Huỷ", null)
-            .setPositiveButton("Đánh dấu") { _, _ ->
-                val version = input.text?.toString()?.trim().orEmpty()
-                if (version.isEmpty()) {
-                    b.root.showEcoSnackbar("Cần nhập phiên bản model", isError = true)
-                } else {
-                    markTrained(version)
-                }
-            }
-            .show()
-    }
-
-    private fun markTrained(version: String) {
+    private val openReport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null || !hasView) return@registerForActivityResult
+        val resolver = requireContext().contentResolver
+        val gson = container.gson
         viewLifecycleOwner.lifecycleScope.launch {
-            val ids = mutableListOf<Long>()
-            var page = 1
-            while (page <= 40) {
-                val res = container.ecoRepository.listAdminFeedbacks("approved", onlyUntrained = true, page = page, limit = 100)
-                if (res !is ApiResult.Success) {
-                    if (hasView && res is ApiResult.Error) b.root.showEcoSnackbar(res.message, isError = true)
-                    return@launch
-                }
-                ids += res.data.items.map { it.id }
-                if (res.data.items.size < 100) break
-                page++
+            val report = withContext(Dispatchers.IO) {
+                runCatching {
+                    resolver.openInputStream(uri)!!.bufferedReader().use {
+                        gson.fromJson(it, MarkTrainedRequest::class.java).apply { validate() }
+                    }
+                }.getOrNull()
             }
-            if (!hasView) return@launch
-            if (ids.isEmpty()) {
-                b.root.showEcoSnackbar("Không có mẫu đã duyệt nào đang chờ train")
+            if (report == null) {
+                b.root.showEcoSnackbar("Tệp không hợp lệ. Chọn feedback_usage.json do script huấn luyện tạo.", isError = true)
                 return@launch
             }
-            when (val r = container.ecoRepository.markFeedbackTrained(ids, version)) {
-                is ApiResult.Success -> {
-                    b.root.showEcoSnackbar("Đã gắn ${r.data.updatedCount} mẫu với $version")
-                    load()
-                }
-                is ApiResult.Error -> b.root.showEcoSnackbar(r.message, isError = true)
-            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Xác nhận phiên bản " + report.modelVersion)
+                .setMessage("Ghi nhận " + report.feedbackIds.size + " mẫu huấn luyện và " +
+                    report.holdoutIds.size + " mẫu đánh giá theo báo cáo này?")
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Xác nhận") { _, _ ->
+                    launchApi({ container.ecoRepository.markFeedbackTrained(report) }) {
+                        b.root.showEcoSnackbar("Huấn luyện " + it.updatedCount + " · Đánh giá " +
+                            it.holdoutCount + " · Bỏ qua " + it.skippedCount)
+                        load()
+                    }
+                }.show()
         }
+    }
+
+    fun confirmMarkTrained() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Nhập báo cáo huấn luyện")
+            .setMessage("Sau khi đăng model, chọn tệp feedback_usage.json từ đúng lần huấn luyện.")
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Chọn tệp") { _, _ -> openReport.launch(arrayOf("application/json", "text/plain")) }
+            .show()
     }
 
     override fun load() {
         if (!hasView) return
         showLoadingIfEmpty(adapter)
-        launchApi({ container.ecoRepository.listAdminFeedbacks(status) }, onError = { showError(it.message) }) { page ->
+        val selected = status
+        val target = currentPage
+        launchApi({ container.ecoRepository.listAdminFeedbacks(selected, page = target) }, onError = { showError(it.message) }) { page ->
+            if (selected != status || target != currentPage) return@launchApi
+            if (page.items.isEmpty() && currentPage > 1) {
+                currentPage--
+                load()
+                return@launchApi
+            }
+            pages.renderPage(page) {
+                currentPage = it
+                b.rv.scrollToPosition(0)
+                load()
+            }
             showList(
                 adapter, page.items,
                 "Chưa có phản hồi",

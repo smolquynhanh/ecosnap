@@ -2,6 +2,7 @@ package com.ecosnap.config
 
 import com.ecosnap.common.ErrorResponse
 import com.ecosnap.security.JwtAuthFilter
+import jakarta.servlet.DispatcherType
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.annotation.Bean
@@ -69,6 +70,8 @@ class SecurityConfig(
             }
             .authorizeHttpRequests { auth ->
                 auth
+                    // Lượt ASYNC chỉ kết thúc response đã được cấp quyền (xuất ZIP); không có token nên sẽ bị từ chối nhầm
+                    .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
                     .requestMatchers(
                         HttpMethod.POST,
@@ -84,6 +87,8 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, "/api/v1/collection-points/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/models/latest").permitAll()
                     .requestMatchers(HttpMethod.GET, "/uploads/**", "/static/**").permitAll()
+                    // Chỉ là giao diện tĩnh; dữ liệu vẫn nằm sau /api/v1/admin/** (ROLE_ADMIN)
+                    .requestMatchers(HttpMethod.GET, "/admin", "/admin/**").permitAll()
                     .requestMatchers("/api/v1/scans/**").hasRole("USER")
                     .requestMatchers(HttpMethod.GET, "/api/v1/rewards/redemptions/by-code/**").authenticated()
                     .requestMatchers("/api/v1/rewards/**").hasRole("USER")

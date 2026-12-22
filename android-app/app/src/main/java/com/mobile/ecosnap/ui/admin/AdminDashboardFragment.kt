@@ -8,14 +8,18 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.mobile.ecosnap.R
 import com.mobile.ecosnap.appContainer
+import android.content.res.ColorStateList
 import android.graphics.Color
 import com.mobile.ecosnap.core.data.AdminDashboardStatsDto
 import com.mobile.ecosnap.core.data.ModelQualityDto
+import com.mobile.ecosnap.core.theme.SeasonalThemeManager
+import com.mobile.ecosnap.core.theme.showThemePickerDialog
 import com.mobile.ecosnap.core.theme.themeColor
 import com.mobile.ecosnap.core.ui.EcoChartsHelper
 import com.mobile.ecosnap.core.ui.StateViewHelper
 import com.mobile.ecosnap.core.ui.confirmLogout
 import com.mobile.ecosnap.core.ui.launchApi
+import com.mobile.ecosnap.core.ui.visible
 import com.mobile.ecosnap.core.util.FormatUtil
 import com.mobile.ecosnap.databinding.FragmentAdminDashboardBinding
 import com.mobile.ecosnap.databinding.ItemKpiBinding
@@ -33,14 +37,34 @@ class AdminDashboardFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         state = StateViewHelper(b.state, b.content)
-        b.tvHello.text = "Xin chào, ${container.sessionManager.currentUser.value?.displayName ?: "Quản trị viên"}"
+        val hello = "Xin chào, ${container.sessionManager.currentUser.value?.displayName ?: "Quản trị viên"}"
+        val isChristmas = SeasonalThemeManager.isChristmasActive(requireContext())
+        b.tvHello.text = if (isChristmas) "Giáng sinh an lành · $hello" else hello
+        if (isChristmas) applyChristmasHeader()
         b.swipe.setColorSchemeColors(requireContext().themeColor(R.attr.ecoPrimary))
         b.swipe.setOnRefreshListener { load() }
         b.cardPending.setOnClickListener { (activity as? AdminMainActivity)?.openPoints() }
         b.cardFeedback.setOnClickListener { startActivity(Intent(requireContext(), AdminFeedbackActivity::class.java)) }
+        b.btnTheme.setOnClickListener { showThemePickerDialog() }
         b.btnLogout.setOnClickListener { confirmLogout() }
         state.loading("Đang tải số liệu…")
         load()
+    }
+
+    private fun applyChristmasHeader() {
+        val ctx = requireContext()
+        val onHero = ctx.themeColor(R.attr.ecoOnHero)
+        val pad = resources.getDimensionPixelSize(R.dimen.sp_3)
+        b.header.setBackgroundResource(R.drawable.bg_hero_christmas)
+        (b.header.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin = resources.getDimensionPixelSize(R.dimen.sp_2)
+        b.headerRow.setPadding(pad, pad, resources.getDimensionPixelSize(R.dimen.sp_1), pad)
+        b.headerSnowfall.visible(true)
+        b.ivXmasTree.visible(true)
+        b.ivXmasTree.imageTintList = ColorStateList.valueOf(onHero)
+        b.tvTitle.setTextColor(onHero)
+        b.tvHello.setTextColor(ctx.themeColor(R.attr.ecoOnHeroMuted))
+        b.btnTheme.imageTintList = ColorStateList.valueOf(onHero)
+        b.btnLogout.imageTintList = ColorStateList.valueOf(onHero)
     }
 
     override fun onResume() {

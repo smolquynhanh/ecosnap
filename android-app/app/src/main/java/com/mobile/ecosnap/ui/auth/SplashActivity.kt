@@ -8,25 +8,14 @@ import com.mobile.ecosnap.appContainer
 import com.mobile.ecosnap.core.model.ApiResult
 import com.mobile.ecosnap.core.theme.SeasonalThemeManager
 import com.mobile.ecosnap.core.ui.RoleRouter
-import com.mobile.ecosnap.core.ui.visible
-import com.mobile.ecosnap.databinding.ActivitySplashBinding
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class SplashActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(SeasonalThemeManager.resolveSplashThemeRes(this))
+        setTheme(SeasonalThemeManager.resolveThemeRes(this))
         super.onCreate(savedInstanceState)
-        val binding = ActivitySplashBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        binding.snowfall.visible(SeasonalThemeManager.isChristmasActive(this))
-
-        lifecycleScope.launch {
-            runCatching { appContainer.ecoRepository.getCategories() }
-            delay(500L)
-            routeNext()
-        }
+        lifecycleScope.launch { routeNext() }
     }
 
     private suspend fun routeNext() {

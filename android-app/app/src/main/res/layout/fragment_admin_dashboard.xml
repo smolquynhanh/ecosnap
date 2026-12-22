@@ -12,17 +12,39 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="@dimen/sp_3">
+            <FrameLayout
+                android:id="@+id/header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToOutline="true">
+
+                <com.mobile.ecosnap.core.theme.SnowfallView
+                    android:id="@+id/headerSnowfall"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+
             <LinearLayout
+                android:id="@+id/headerRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="@dimen/sp_1">
+                <ImageView
+                    android:id="@+id/ivXmasTree"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="@dimen/sp_2"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_christmas_tree"
+                    android:visibility="gone" />
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
                     <TextView
+                        android:id="@+id/tvTitle"
                         style="@style/Eco.Text.Title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -35,6 +57,14 @@
                         android:text="Quản trị EcoSnap" />
                 </LinearLayout>
                 <ImageButton
+                    android:id="@+id/btnTheme"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Đổi giao diện"
+                    android:src="@drawable/ic_palette"
+                    app:tint="?attr/ecoTextMuted" />
+                <ImageButton
                     android:id="@+id/btnLogout"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
@@ -43,6 +73,7 @@
                     android:src="@drawable/ic_logout"
                     app:tint="?attr/ecoTextMuted" />
             </LinearLayout>
+            </FrameLayout>
 
             <include
                 android:id="@+id/state"

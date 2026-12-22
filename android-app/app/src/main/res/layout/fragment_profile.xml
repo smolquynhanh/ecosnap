@@ -13,7 +13,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/sp_3"
-            android:text="Cá nhân" />
+            android:text="@string/profile" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -34,7 +34,7 @@
                             android:layout_width="72dp"
                             android:layout_height="72dp"
                             android:background="@drawable/bg_circle_tint"
-                            android:contentDescription="Ảnh đại diện – chạm để đổi"
+                            android:contentDescription="@string/profile_photo"
                             android:scaleType="centerCrop" />
                         <TextView
                             android:id="@+id/tvInitial"
@@ -91,7 +91,7 @@
                     style="@style/Eco.Text.Overline"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ĐIỂM XANH"
+                    android:text="@string/green_points"
                     android:textColor="?attr/ecoOnHeroMuted" />
                 <TextView
                     android:id="@+id/tvPoints"
@@ -115,7 +115,7 @@
                     style="@style/Eco.Text.Caption"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="lượt quét"
+                    android:text="@string/scan_count"
                     android:textColor="?attr/ecoOnHeroMuted" />
             </LinearLayout>
         </LinearLayout>
@@ -160,14 +160,14 @@
                             style="@style/Eco.Text.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Mã đổi cây của tôi"
+                            android:text="@string/my_codes"
                             android:textColor="?attr/ecoText" />
                         <TextView
                             android:id="@+id/rowCodesSub"
                             style="@style/Eco.Text.Caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Xem lại QR, trạng thái và hạn dùng" />
+                            android:text="@string/my_codes_info" />
                     </LinearLayout>
                     <ImageView
                         android:layout_width="24dp"
@@ -177,7 +177,7 @@
                         app:tint="?attr/ecoTextMuted" />
                 </LinearLayout>
                 <LinearLayout
-                    android:id="@+id/rowLeaderboard"
+                    android:id="@+id/rowTransactions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="?attr/selectableItemBackground"
@@ -195,7 +195,7 @@
                             android:layout_height="22dp"
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_emoji_events"
+                            android:src="@drawable/ic_history"
                             app:tint="?attr/ecoPrimary" />
                     </FrameLayout>
                     <LinearLayout
@@ -208,14 +208,14 @@
                             style="@style/Eco.Text.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Bảng xếp hạng"
+                            android:text="@string/point_history"
                             android:textColor="?attr/ecoText" />
                         <TextView
-                            android:id="@+id/rowLeaderboardSub"
+                            android:id="@+id/rowTransactionsSub"
                             style="@style/Eco.Text.Caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="So tài cùng cộng đồng xanh" />
+                            android:text="@string/point_history_hint" />
                     </LinearLayout>
                     <ImageView
                         android:layout_width="24dp"
@@ -256,14 +256,14 @@
                             style="@style/Eco.Text.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Chỉnh sửa hồ sơ"
+                            android:text="@string/edit_profile"
                             android:textColor="?attr/ecoText" />
                         <TextView
                             android:id="@+id/rowEditSub"
                             style="@style/Eco.Text.Caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tên, số điện thoại, mật khẩu" />
+                            android:text="@string/edit_profile_info" />
                     </LinearLayout>
                     <ImageView
                         android:layout_width="24dp"
@@ -304,14 +304,14 @@
                             style="@style/Eco.Text.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Giao diện mùa lễ hội"
+                            android:text="@string/theme_title"
                             android:textColor="?attr/ecoText" />
                         <TextView
                             android:id="@+id/rowThemeSub"
                             style="@style/Eco.Text.Caption"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tự động theo mùa" />
+                            android:text="@string/theme_auto" />
                     </LinearLayout>
                     <ImageView
                         android:layout_width="24dp"
@@ -352,7 +352,7 @@
                             style="@style/Eco.Text.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Đăng xuất"
+                            android:text="@string/sign_out"
                             android:textColor="@color/eco_error" />
                     </LinearLayout>
                     <ImageView
@@ -370,6 +370,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/sp_4"
             android:gravity="center"
-            android:text="EcoSnap 1.0 · Đồ án Lập trình di động" />
+            android:text="@string/app_footer" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -173,16 +173,32 @@ class AdminManagementRepository(
             .query(Long::class.java)
             .single() > 0
 
-    fun countUsers(role: String?, q: String?): Long {
-        val where = buildUserFilter(role, q)
+    fun countUsers(role: String?, q: String?, isActive: Boolean?): Long {
+        val where = buildUserFilter(role, q, isActive)
         var spec = jdbcClient.sql("SELECT COUNT(*) FROM users u WHERE u.deleted_at IS NULL$where")
         if (role != null) spec = spec.param("role", role)
         if (q != null) spec = spec.param("q", "%$q%").param("qRaw", q)
+        if (isActive != null) spec = spec.param("isActive", isActive)
         return spec.query(Long::class.java).single()
     }
 
-    fun listUsers(role: String?, q: String?, limit: Int, offset: Int): List<AdminUserItemDto> {
-        val where = buildUserFilter(role, q)
+    fun listUsers(
+        role: String?,
+        q: String?,
+        isActive: Boolean?,
+        sortByPoints: Boolean,
+        ascending: Boolean,
+        limit: Int,
+        offset: Int,
+    ): List<AdminUserItemDto> {
+        val where = buildUserFilter(role, q, isActive)
+        val direction = if (ascending) "ASC" else "DESC"
+        // Tài khoản không có điểm (quản trị viên, nhân viên cửa hàng) luôn xếp cuối
+        val orderBy = if (sortByPoints) {
+            "c.total_points $direction NULLS LAST, u.created_at DESC, u.id DESC"
+        } else {
+            "u.created_at $direction, u.id $direction"
+        }
         var spec = jdbcClient.sql(
             """
             SELECT u.id, u.username, u.email, u.full_name, u.role, u.is_active, u.created_at,
@@ -193,7 +209,7 @@ class AdminManagementRepository(
             LEFT JOIN partner_staffs ps ON ps.user_id = u.id
             LEFT JOIN partners p        ON p.id = ps.partner_id
             WHERE u.deleted_at IS NULL$where
-            ORDER BY u.created_at DESC, u.id DESC
+            ORDER BY $orderBy
             LIMIT :limit OFFSET :offset
             """.trimIndent()
         )
@@ -201,6 +217,7 @@ class AdminManagementRepository(
             .param("offset", offset)
         if (role != null) spec = spec.param("role", role)
         if (q != null) spec = spec.param("q", "%$q%").param("qRaw", q)
+        if (isActive != null) spec = spec.param("isActive", isActive)
 
         return spec.query { rs, _ ->
             AdminUserItemDto(
@@ -499,8 +516,9 @@ class AdminManagementRepository(
             .update()
     }
 
-    private fun buildUserFilter(role: String?, q: String?): String = buildString {
+    private fun buildUserFilter(role: String?, q: String?, isActive: Boolean?): String = buildString {
         if (role != null) append(" AND u.role = :role")
+        if (isActive != null) append(" AND u.is_active = :isActive")
         if (q != null) {
             append(
                 " AND (u.username ILIKE :q OR u.email ILIKE :q" +
@@ -526,18 +544,29 @@ class AdminManagementService(
     }
 
     @Transactional(readOnly = true)
-    fun listUsers(role: String?, q: String?, page: Int, limit: Int): PageResponse<AdminUserItemDto> {
+    fun listUsers(
+        role: String?,
+        q: String?,
+        page: Int,
+        limit: Int,
+        isActive: Boolean? = null,
+        sort: String = "created_at",
+        order: String = "desc",
+    ): PageResponse<AdminUserItemDto> {
         val cleanRole = role?.trim()?.takeIf { it.isNotEmpty() && it != "all" }
         if (cleanRole != null && cleanRole !in setOf("user", "partner", "admin")) {
             throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_ROLE", "role chỉ chấp nhận user, partner hoặc admin")
+        }
+        if (sort !in setOf("created_at", "points") || order !in setOf("asc", "desc")) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_SORT", "sort chỉ chấp nhận created_at hoặc points, order chỉ chấp nhận asc hoặc desc")
         }
         val cleanQ = q?.trim()?.takeIf { it.isNotEmpty() }
         val safePage = page.coerceAtLeast(1)
         val safeLimit = limit.coerceIn(1, 100)
         val offset = (safePage - 1) * safeLimit
 
-        val total = repository.countUsers(cleanRole, cleanQ)
-        val rows = repository.listUsers(cleanRole, cleanQ, safeLimit, offset)
+        val total = repository.countUsers(cleanRole, cleanQ, isActive)
+        val rows = repository.listUsers(cleanRole, cleanQ, isActive, sort == "points", order == "asc", safeLimit, offset)
         return PageResponse(safePage, safeLimit, total, rows)
     }
 
@@ -740,7 +769,10 @@ class AdminManagementController(
         @RequestParam(required = false) q: String?,
         @RequestParam(defaultValue = "1") page: Int,
         @RequestParam(defaultValue = "30") limit: Int,
-    ): PageResponse<AdminUserItemDto> = service.listUsers(role, q, page, limit)
+        @RequestParam(name = "is_active", required = false) isActive: Boolean?,
+        @RequestParam(defaultValue = "created_at") sort: String,
+        @RequestParam(defaultValue = "desc") order: String,
+    ): PageResponse<AdminUserItemDto> = service.listUsers(role, q, page, limit, isActive, sort, order)
 
     @PatchMapping("/users/{id}/status")
     fun updateUserStatus(

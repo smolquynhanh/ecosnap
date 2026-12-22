@@ -21,7 +21,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="320dp"
                 android:background="?attr/ecoPrimaryTint"
-                android:contentDescription="Ảnh cây"
+                android:contentDescription="@string/plant_photo"
                 android:scaleType="centerCrop" />
             <LinearLayout
                 android:layout_width="match_parent"
@@ -44,6 +44,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNearest"
+                    style="@style/Eco.Button.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/locate_station" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -58,7 +64,7 @@
                             style="@style/Eco.Text.Overline"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="GIÁ ĐỔI" />
+                            android:text="@string/plant_cost" />
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -75,7 +81,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/sp_1"
                                 android:layout_marginBottom="6dp"
-                                android:text="điểm"
+                                android:text="@string/points_unit"
                                 android:textColor="?attr/ecoPrimaryDark" />
                         </LinearLayout>
                     </LinearLayout>
@@ -98,7 +104,7 @@
                             style="@style/Eco.Text.Label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sẵn sàng đổi" />
+                            android:text="@string/plant_in_stock" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -114,7 +120,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/sp_5"
-                    android:text="Đặc điểm" />
+                    android:text="@string/plant_traits" />
                 <TextView
                     android:id="@+id/tvCharacteristics"
                     style="@style/Eco.Text.BodyMuted"
@@ -126,7 +132,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/sp_4"
-                    android:text="Lợi ích" />
+                    android:text="@string/plant_benefits" />
                 <TextView
                     android:id="@+id/tvBenefits"
                     style="@style/Eco.Text.BodyMuted"
@@ -138,7 +144,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/sp_4"
-                    android:text="Cách chăm sóc" />
+                    android:text="@string/plant_care" />
                 <TextView
                     android:id="@+id/tvCare"
                     style="@style/Eco.Text.BodyMuted"
@@ -162,7 +168,7 @@
         android:layout_height="48dp"
         android:layout_margin="@dimen/sp_3"
         android:background="@drawable/bg_circle_white"
-        android:contentDescription="Quay lại"
+        android:contentDescription="@string/back"
         android:elevation="1dp"
         android:src="@drawable/ic_arrow_back"
         app:tint="?attr/ecoText" />
@@ -179,7 +185,7 @@
             style="@style/Eco.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Đổi cây"
+            android:text="@string/redeem_plant"
             app:icon="@drawable/ic_local_florist"
             app:iconGravity="textStart" />
     </FrameLayout>

@@ -22,7 +22,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Lịch sử quét" />
+                    android:text="@string/scan_history" />
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/toggleRange"
                     android:layout_width="wrap_content"
@@ -35,13 +35,13 @@
                         style="@style/Eco.Button.Outlined"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tuần" />
+                        android:text="@string/week" />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnMonth"
                         style="@style/Eco.Button.Outlined"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tháng" />
+                        android:text="@string/month" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
             </LinearLayout>
 
@@ -73,7 +73,7 @@
                                 style="@style/Eco.Text.Overline"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="ĐIỂM KIẾM ĐƯỢC" />
+                                android:text="@string/points_earned" />
                             <TextView
                                 android:id="@+id/tvTotalPoints"
                                 style="@style/Eco.Text.Display"
@@ -96,7 +96,7 @@
                                 style="@style/Eco.Text.Overline"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="LƯỢT QUÉT" />
+                                android:text="@string/scans" />
                             <TextView
                                 android:id="@+id/tvTotalScans"
                                 style="@style/Eco.Text.Display"
@@ -120,7 +120,7 @@
                             style="@style/Eco.Text.Subtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Điểm theo ngày" />
+                            android:text="@string/daily_points" />
                         <com.github.mikephil.charting.charts.BarChart
                             android:id="@+id/barChart"
                             android:layout_width="match_parent"
@@ -142,7 +142,7 @@
                             style="@style/Eco.Text.Subtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tỉ lệ các loại rác" />
+                            android:text="@string/waste_proportions" />
                         <com.github.mikephil.charting.charts.PieChart
                             android:id="@+id/pieChart"
                             android:layout_width="match_parent"
@@ -156,7 +156,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/sp_4"
-                    android:text="Các lần quét gần đây" />
+                    android:text="@string/recent_scans" />
+                <TextView
+                    style="@style/Eco.Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/scan_actions" />
+                <include android:id="@+id/pages" layout="@layout/view_pager_controls" />
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvScans"
                     android:layout_width="match_parent"

@@ -88,6 +88,7 @@ class PartnerAndRewardServiceTest {
     @Test
     fun `verifyAndIssueReceipt locks item, marks redeemed and inserts receipt in service layer`() {
         `when`(partnerRepository.isPartnerStaff(15L, 1L)).thenReturn(true)
+        `when`(partnerRepository.findPlantIdForQr("ECO-ABC")).thenReturn(1L)
         `when`(partnerRepository.lockRedemptionByQr("ECO-ABC")).thenReturn(
             PartnerRepository.LockedVerifyRedemptionRow(
                 id = 9L,
@@ -147,6 +148,7 @@ class PartnerAndRewardServiceTest {
 
     private fun stubAnyStationRedemptionAtPartner1() {
         `when`(partnerRepository.isPartnerStaff(15L, 1L)).thenReturn(true)
+        `when`(partnerRepository.findPlantIdForQr("ECO-ANY")).thenReturn(1L)
         `when`(partnerRepository.lockRedemptionByQr("ECO-ANY")).thenReturn(
             PartnerRepository.LockedVerifyRedemptionRow(
                 id = 21L,

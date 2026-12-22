@@ -229,9 +229,12 @@ class PartnerService(
     ): VerifyRedemptionResponse {
         // Khóa phiếu và loại cây trước khi kiểm tra trạng thái & tồn kho, để các yêu cầu giao / đổi đồng thời chạy tuần tự.
         val normalizedToken = normalizeQrToken(qrToken)
+        val plantId = partnerRepository.findPlantIdForQr(normalizedToken)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
+        partnerRepository.lockPlant(plantId)
         val rd = partnerRepository.lockRedemptionByQr(normalizedToken)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "Mã QR check-in không tồn tại")
-        partnerRepository.lockPlant(rd.plantId)
+        check(rd.plantId == plantId)
 
         if (!partnerRepository.isPartnerStaff(staffUserId, partnerId)) {
             throw ApiException(

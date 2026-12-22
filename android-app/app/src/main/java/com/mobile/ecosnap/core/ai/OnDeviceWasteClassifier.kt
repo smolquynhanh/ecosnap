@@ -25,10 +25,9 @@ object OnDeviceWasteClassifier {
     const val DEFAULT_MODEL_VERSION = "mobilenetv3_v1.0.0"
     const val ASSET_MODEL_PATH = "waste_classifier.tflite"
     const val OTA_MODEL_DIR = "models"
-    const val OTA_ACTIVE_MODEL_FILE = "active_waste_classifier.tflite"
-    const val OTA_ACTIVE_VERSION_FILE = "active_model_version.txt"
 
     const val MAX_RESULTS = 3
+    /** Dưới ngưỡng này thì coi như không nhận ra rác: không hiện nhãn model đoán. */
     const val LOW_CONFIDENCE_THRESHOLD = 0.55
     const val MIN_REWARD_CONFIDENCE = 0.85
 
@@ -66,6 +65,13 @@ object OnDeviceWasteClassifier {
 
         val isRewardEligible: Boolean
             get() = confidence01 >= MIN_REWARD_CONFIDENCE
+
+        /**
+         * Độ tin cậy gửi server: người dùng sửa nhãn thì tính là chắc chắn. Riêng lượt model không nhận ra thì
+         * giữ nguyên giá trị thật (dưới ngưỡng thưởng) để server không cộng điểm.
+         */
+        fun confidenceToSave(selectedCode: String): Double =
+            if (selectedCode != categoryCode && !isLowConfidence) 1.0 else confidence01
     }
 
     private data class CachedClassifier(
@@ -85,7 +91,8 @@ object OnDeviceWasteClassifier {
             out.toByteArray()
         }
 
-        val argbBitmap = ensureArgb8888(scaled)
+        // Chỉ model nhận ảnh cắt vuông; ảnh lưu và gửi server vẫn là toàn khung
+        val argbBitmap = ensureArgb8888(centerSquare(scaled))
         val mpImage = BitmapImageBuilder(argbBitmap).build()
 
         val (rawScores, activeVersion, elapsedMs) = synchronized(lock) {
@@ -185,20 +192,16 @@ object OnDeviceWasteClassifier {
     }
 
     private fun getOrCreateClassifierLocked(appContext: Context): CachedClassifier {
-        val otaDir = File(appContext.filesDir, OTA_MODEL_DIR)
-        val otaModelFile = File(otaDir, OTA_ACTIVE_MODEL_FILE)
-        val otaVersionFile = File(otaDir, OTA_ACTIVE_VERSION_FILE)
-
-        if (otaModelFile.isFile && otaModelFile.length() > 0L) {
-            val otaVersion = runCatching { otaVersionFile.readText().trim() }
-                .getOrNull()
-                ?.takeIf { it.isNotEmpty() }
-                ?: DEFAULT_MODEL_VERSION
-            val otaSignature = "ota:${otaModelFile.lastModified()}:${otaModelFile.length()}:$otaVersion"
+        val installed = ModelManager.current(appContext)
+        if (installed != null) {
+            val otaModelFile = installed.file
+            val otaVersion = installed.version
+            val otaSignature = "ota:" + installed.sha256
             cached?.let { cur ->
                 if (cur.sourceSignature == otaSignature) return cur
             }
             val loadedOta = runCatching {
+                check(ModelManager.digest(otaModelFile) == installed.sha256)
                 val buffer = mapReadOnlyFile(otaModelFile)
                 val baseOptions = BaseOptions.builder()
                     .setModelAssetBuffer(buffer)
@@ -250,6 +253,21 @@ object OnDeviceWasteClassifier {
         ).also { cached = it }
     }
 
+    internal fun validateModel(context: Context, file: File) {
+        val options = BaseOptions.builder().setModelAssetBuffer(mapReadOnlyFile(file)).build()
+        val classifier = createClassifier(context, options)
+        val image = BitmapImageBuilder(Bitmap.createBitmap(224, 224, Bitmap.Config.ARGB_8888)).build()
+        try {
+            val result = classifier.classify(image).classificationResult().classifications().single()
+            check(result.categories().isNotEmpty() && result.categories().all {
+                WasteCatalog.MODEL_LABELS.getOrNull(it.index()) == it.categoryName() && it.score().isFinite()
+            })
+        } finally {
+            image.close()
+            classifier.close()
+        }
+    }
+
     private fun createClassifier(appContext: Context, baseOptions: BaseOptions): ImageClassifier {
         val options = ImageClassifier.ImageClassifierOptions.builder()
             .setBaseOptions(baseOptions)
@@ -280,6 +298,13 @@ object OnDeviceWasteClassifier {
             bitmap.copy(Bitmap.Config.ARGB_8888, false)
                 ?: throw ClassifierUnavailableException("Không thể chuyển đổi ảnh sang định dạng ARGB_8888 cho MediaPipe.")
         }
+
+    /** Lấy hình vuông giữa ảnh (khớp khung ngắm): bỏ rìa và dải đen, tránh bị ép méo về 224x224. */
+    internal fun centerSquare(bitmap: Bitmap): Bitmap {
+        val side = min(bitmap.width, bitmap.height)
+        if (bitmap.width == bitmap.height) return bitmap
+        return Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side)
+    }
 
     private fun scaleDown(bitmap: Bitmap, maxDimension: Int): Bitmap {
         val w = bitmap.width

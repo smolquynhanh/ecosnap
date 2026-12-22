@@ -210,7 +210,7 @@ class PlaceholderPasswordMigrator(
             role = "user",
         )
         ensureDemoCustomerWithSampleHistory(userDemoId)
-        ensureCommunityLeaderboardUsers()
+        ensureCommunityUsers()
         ensureSampleCollectionPoints(adminDemoId, userDemoId)
     }
 
@@ -283,7 +283,7 @@ class PlaceholderPasswordMigrator(
         }
     }
 
-    private fun ensureCommunityLeaderboardUsers() {
+    private fun ensureCommunityUsers() {
         val peers = listOf(
             Triple("le_thu_ha", "demo1@ecosnap.local", "Lê Thu Hà" to 260),
             Triple("bui_duc_thinh", "demo2@ecosnap.local", "Bùi Đức Thịnh" to 210),

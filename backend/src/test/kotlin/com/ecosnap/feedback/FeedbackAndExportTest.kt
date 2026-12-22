@@ -112,6 +112,7 @@ class FeedbackAndExportTest {
             11L,
             jsonMapper.writeValueAsString(
                 mapOf(
+                    "status" to "approved",
                     "scan_id" to 5L,
                     "predicted_code" to "paper",
                     "suggested_code" to "plastic",
@@ -199,5 +200,33 @@ class FeedbackAndExportTest {
         val manifest = entries["manifest.csv"]!!.toString(StandardCharsets.UTF_8)
         assertTrue(manifest.contains("plastic/5_bottle.jpg"))
         assertTrue(manifest.contains("mobilenetv3_v1.0.0"))
+    }
+
+    @Test
+    fun distinctHoldoutIsRecordedSeparately() {
+        `when`(modelRepository.findIdByVersion("v2")).thenReturn(2L)
+        `when`(feedbackRepository.markTrained(listOf(5L), 2L)).thenReturn(1)
+        `when`(feedbackRepository.markTrained(listOf(9L), 2L, true)).thenReturn(1)
+        val result = feedbackService.markTrained(MarkTrainedRequest(listOf(5), "v2", listOf(9)))
+        assertEquals(1, result.updatedCount)
+        assertEquals(1, result.holdoutCount)
+        assertEquals(0, result.skippedCount)
+        assertThrows(ApiException::class.java) {
+            feedbackService.markTrained(MarkTrainedRequest(listOf(5), "v2", listOf(5)))
+        }
+    }
+
+    @Test
+    fun cursorAdvancesEvenWhenImageIsMissing() {
+        val sample = FeedbackRepository.ExportSample(
+            13, 7, "scans/missing.jpg", "paper", "metal", "metal", 0.8, "v1", LocalDateTime.now()
+        )
+        `when`(feedbackRepository.findApprovedForExport(false, 1, 12)).thenReturn(listOf(sample))
+        val out = ByteArrayOutputStream()
+        exportService.writeApprovedDatasetZip(out, false, 1, 12)
+        ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { zip ->
+            assertEquals("next_cursor.txt", zip.nextEntry.name)
+            assertEquals("13", zip.readAllBytes().decodeToString())
+        }
     }
 }
