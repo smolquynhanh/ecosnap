@@ -260,6 +260,10 @@ class PartnerRepository(
             .query(Long::class.java)
             .single() > 0
 
+    fun findPlantIdForQr(qrToken: String): Long? =
+        jdbcClient.sql("SELECT plant_id FROM redemptions WHERE qr_token = :token")
+            .param("token", qrToken).query(Long::class.java).optional().orElse(null)
+
     fun lockRedemptionByQr(qrToken: String): LockedVerifyRedemptionRow? =
         jdbcClient.sql(
             """

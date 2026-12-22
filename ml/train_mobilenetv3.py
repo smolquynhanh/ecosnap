@@ -21,13 +21,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
 from sklearn.metrics import classification_report, confusion_matrix
 
+from feedback_dataset import IMAGE_EXTENSIONS, merge_training_workspace
 from attach_metadata import (
     CANONICAL_CLASSES,
     sha256_file,
@@ -40,74 +40,6 @@ def mp_python() -> str:
     """Python dùng để chạy MediaPipe (metadata + đánh giá TFLite). Đặt ECOSNAP_MP_PYTHON khi Python chính
     không cài được mediapipe 0.10.x (ví dụ Colab Python 3.13)."""
     return os.environ.get("ECOSNAP_MP_PYTHON") or sys.executable
-
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
-
-
-def merge_training_workspace(
-    train_dir: Path,
-    feedback_zip: Path | None,
-    feedback_oversample: int,
-    workspace_train_dir: Path,
-    holdout_dir: Path | None = None,
-    holdout_percent: int = 20,
-) -> dict[str, int]:
-    """Gộp tập train gốc với ảnh báo sai đã được Admin duyệt từ gói ZIP Active Learning.
-
-    Một phần ảnh feedback (mặc định 20%, chọn ổn định theo hash tên tệp nên các lần retrain
-    giữ nguyên tập này, miễn là ZIP chứa TOÀN BỘ mẫu đã duyệt) được tách vào `holdout_dir` làm tập "real-world val": KHÔNG bao giờ đưa vào train.
-    """
-    counts: dict[str, int] = {cls: 0 for cls in CANONICAL_CLASSES}
-    for cls in CANONICAL_CLASSES:
-        src_cls = train_dir / cls
-        dst_cls = workspace_train_dir / cls
-        dst_cls.mkdir(parents=True, exist_ok=True)
-        if not src_cls.is_dir():
-            raise FileNotFoundError(
-                f"Thiếu thư mục lớp '{cls}' trong {train_dir}. Cần đủ {len(CANONICAL_CLASSES)} lớp: {CANONICAL_CLASSES}"
-            )
-        for img in src_cls.iterdir():
-            if img.is_file() and img.suffix.lower() in IMAGE_EXTENSIONS:
-                shutil.copy2(img, dst_cls / f"base_{img.name}")
-                counts[cls] += 1
-
-    if holdout_dir is not None:
-        for cls in CANONICAL_CLASSES:  # Keras yêu cầu đủ thư mục khi truyền class_names
-            (holdout_dir / cls).mkdir(parents=True, exist_ok=True)
-
-    if feedback_zip is not None:
-        if not feedback_zip.is_file():
-            raise FileNotFoundError(f"Không tìm thấy gói feedback ZIP: {feedback_zip}")
-        added = 0
-        held = 0
-        with tempfile.TemporaryDirectory() as extract_dir:
-            extract_root = Path(extract_dir)
-            with zipfile.ZipFile(feedback_zip, "r") as zf:
-                zf.extractall(extract_root)
-            for cls in CANONICAL_CLASSES:
-                fb_cls_dir = extract_root / cls
-                if not fb_cls_dir.is_dir():
-                    continue
-                for img in fb_cls_dir.iterdir():
-                    if not img.is_file() or img.suffix.lower() not in IMAGE_EXTENSIONS:
-                        continue
-                    bucket = int(hashlib.sha1(img.name.encode("utf-8")).hexdigest(), 16) % 100
-                    if holdout_dir is not None and bucket < holdout_percent:
-                        shutil.copy2(img, holdout_dir / cls / f"rw_{img.name}")
-                        held += 1
-                        continue
-                    for rep in range(max(1, feedback_oversample)):
-                        dst_name = f"fb_r{rep}_{img.name}"
-                        shutil.copy2(img, workspace_train_dir / cls / dst_name)
-                        counts[cls] += 1
-                        added += 1
-        print(f"[ACTIVE LEARNING] Đã trộn thêm {added} mẫu ảnh thực tế (oversample={feedback_oversample}); giữ {held} ảnh làm real-world val.")
-
-    for cls, cnt in counts.items():
-        if cnt == 0:
-            raise ValueError(f"Lớp '{cls}' không có ảnh huấn luyện nào!")
-    return counts
-
 
 def compute_class_weights(counts: dict[str, int]) -> dict[int, float]:
     total = sum(counts.values())
@@ -466,8 +398,9 @@ def main() -> None:
     parser.add_argument(
         "--max-tflite-gap",
         type=float,
-        default=0.01,
-        help="Dừng (exit 3) nếu tỷ lệ dự đoán top-1 của Keras và TFLite bất đồng quá mức này",
+        default=0.02,
+        help="Dừng (exit 3) nếu tỷ lệ dự đoán top-1 của Keras và TFLite bất đồng quá mức này. "
+             "Float16 và cách resize của MediaPipe thường lệch khoảng 1%% ở các ảnh sát nút; lỗi normalization thì lệch hàng chục %%",
     )
     parser.add_argument("--feedback-holdout-percent", type=int, default=20,
                         help="%% ảnh feedback tách làm real-world val (không đưa vào train)")
@@ -489,7 +422,11 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp_ws:
         merged_train_dir = Path(tmp_ws) / "train"
         realworld_dir = Path(tmp_ws) / "realworld_val"
+        usage = {"feedback_ids": [], "holdout_ids": []}
+        report_path = args.output_dir / "feedback_usage.json"
+        report_path.unlink(missing_ok=True)
         counts = merge_training_workspace(
+            usage=usage,
             train_dir=train_src,
             feedback_zip=args.feedback_zip,
             feedback_oversample=args.feedback_oversample,
@@ -623,6 +560,10 @@ def main() -> None:
         digest = sha256_file(final_tflite)
         size_mb = final_tflite.stat().st_size / (1024 * 1024)
         print(f"\n[XUẤT TFLITE] {final_tflite.resolve()} ({size_mb:.2f} MB) · SHA-256: {digest}")
+
+        if args.feedback_zip and (args.head_epochs > 0 or args.finetune_epochs > 0):
+            report = dict(model_version=args.model_version, **usage)
+            report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
         if args.copy_to_android:
             android_asset = (

@@ -80,15 +80,6 @@ object SeasonalThemeManager {
         AppTheme.DEFAULT -> if (isDark) R.style.Theme_EcoSnap_Dark else R.style.Theme_EcoSnap
     }
 
-    @StyleRes
-    fun resolveSplashThemeRes(
-        context: Context,
-        calendar: Calendar = Calendar.getInstance(),
-    ): Int = when (activeTheme(context, calendar)) {
-        AppTheme.CHRISTMAS -> R.style.Theme_EcoSnap_Christmas_Splash
-        AppTheme.DEFAULT -> R.style.Theme_EcoSnap_Splash
-    }
-
     fun modeDisplayLabel(context: Context, calendar: Calendar = Calendar.getInstance()): String {
         val mode = getMode(context)
         val active = resolveTheme(mode, calendar)

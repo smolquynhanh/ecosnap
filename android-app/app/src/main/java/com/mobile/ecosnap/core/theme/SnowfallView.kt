@@ -1,6 +1,7 @@
 package com.mobile.ecosnap.core.theme
 
 import android.animation.ValueAnimator
+import android.os.Build
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -94,7 +95,8 @@ class SnowfallView @JvmOverloads constructor(
     }
 
     private fun updateAnimationState() {
-        val shouldRun = isAttachedToWindow && visibility == VISIBLE && ValueAnimator.areAnimatorsEnabled()
+        val shouldRun = isAttachedToWindow && isShown &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled())
         if (shouldRun && !running) {
             running = true
             lastFrameNanos = 0L

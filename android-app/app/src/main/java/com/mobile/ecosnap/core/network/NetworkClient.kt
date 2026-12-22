@@ -38,6 +38,7 @@ import java.util.concurrent.TimeUnit
 class NetworkClient(
     private val sessionManager: SessionManager,
     val gson: Gson = createDefaultGson(),
+    private val testTransport: Interceptor? = null,
 ) {
     private val localBypassProxySelector = object : ProxySelector() {
         override fun select(uri: URI?): List<Proxy> {
@@ -120,6 +121,7 @@ class NetworkClient(
             .connectTimeout(AppConfig.CONNECT_TIMEOUT_SEC, TimeUnit.SECONDS)
             .readTimeout(AppConfig.READ_TIMEOUT_SEC, TimeUnit.SECONDS)
             .writeTimeout(AppConfig.WRITE_TIMEOUT_SEC, TimeUnit.SECONDS)
+            .apply { if (testTransport != null) addInterceptor(testTransport) }
             .addInterceptor(dynamicBaseUrlInterceptor)
             .addInterceptor(authInterceptor)
             .addInterceptor(logging)

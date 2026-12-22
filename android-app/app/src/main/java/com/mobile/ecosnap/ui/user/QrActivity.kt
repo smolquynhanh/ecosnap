@@ -73,17 +73,18 @@ class QrActivity : BaseActivity<ActivityQrBinding>(
         binding.ivQr.setImageBitmap(QrCodeGenerator.generate(QrCodeGenerator.buildPayload(r.code), 800))
         binding.tvCode.text = r.code
         binding.tvPlant.text = r.plantName
-        binding.tvMeta.text = "${r.pointsSpent} điểm · tạo lúc ${FormatUtil.dateTime(r.createdAt)}"
+        binding.tvMeta.text = getString(R.string.qr_created, r.pointsSpent, FormatUtil.dateTime(r.createdAt))
         PlantArtHelper.load(binding.ivPlant, r.plantImageUrl, r.plantName)
-        binding.tvExpiry.text = "Hạn dùng đến ${FormatUtil.dateTime(r.expiresAt)}"
+        binding.tvExpiry.text = getString(R.string.qr_expires, FormatUtil.dateTime(r.expiresAt))
         expiresAtMs = FormatUtil.parseServerTime(r.expiresAt)?.time ?: 0L
         currentStatus = r.status
 
-        val stationInfo = r.shopName?.let { "$it – ${r.shopAddress.orEmpty()}" } ?: "Vườn Xanh Sài Gòn"
-        binding.tvNotice.text = if (r.status == "redeemed") {
-            "Đã nhận chậu cây (Barcode: ${r.plantBarcode ?: "đã đối chiếu"}) tại $stationInfo. Chạm vào thẻ cây bên trên để mở Hợp đồng PDF 2 bản."
-        } else {
-            "Mã QR có hiệu lực 30 ngày (đến ${FormatUtil.date(r.expiresAt)}). Mang mã này đến $stationInfo để quét đối chiếu Barcode chậu cây. Quá hạn sẽ không hoàn điểm."
+        val stationInfo = r.shopName?.let { "$it – ${r.shopAddress.orEmpty()}" } ?: "bất kỳ trạm đối tác nào còn loại cây này"
+        binding.tvNotice.text = when (r.status) {
+            "cancelled" -> "Phiếu đã hủy và hoàn điểm."
+            "expired" -> "Phiếu đã hết hạn và không được hoàn điểm."
+            "redeemed" -> "Đã nhận chậu cây (Barcode: ${r.plantBarcode ?: "đã đối chiếu"}) tại $stationInfo. Chạm vào thẻ cây bên trên để mở Hợp đồng PDF 2 bản."
+            else -> "Mã QR có hiệu lực đến ${FormatUtil.date(r.expiresAt)}. Mang mã này đến $stationInfo để quét đối chiếu Barcode chậu cây. Quá hạn sẽ không hoàn điểm."
         }
 
         if (r.status == "redeemed") {
@@ -111,11 +112,11 @@ class QrActivity : BaseActivity<ActivityQrBinding>(
                 binding.tvStatus.setBackgroundResource(R.drawable.bg_info_box)
                 binding.tvStatus.setTextColor(getColor(R.color.eco_info))
                 binding.tvOverlay.visible(true)
-                binding.tvOverlay.text = "ĐÃ NHẬN CÂY"
+                binding.tvOverlay.text = getString(R.string.qr_received)
                 binding.tvOverlay.setTextColor(getColor(R.color.eco_info))
-                binding.tvCountdown.text = "Barcode: ${r?.plantBarcode ?: "Đã giao"}"
+                binding.tvCountdown.text = getString(R.string.plant_barcode, r?.plantBarcode ?: getString(R.string.plant_delivered))
                 binding.tvCountdown.setTextColor(getColor(R.color.eco_info))
-                r?.redeemedAt?.let { binding.tvExpiry.text = "Nhận cây lúc ${FormatUtil.dateTime(it)}" }
+                r?.redeemedAt?.let { binding.tvExpiry.text = getString(R.string.qr_received_at, FormatUtil.dateTime(it)) }
             }
             else -> {
                 binding.tvStatus.setBackgroundResource(R.drawable.bg_error_box)

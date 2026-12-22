@@ -3,9 +3,12 @@ package com.mobile.ecosnap.ui.auth
 import android.content.Intent
 import android.os.Bundle
 import android.view.inputmethod.EditorInfo
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
-import com.mobile.ecosnap.BuildConfig
 import com.mobile.ecosnap.core.model.ApiResult
+import com.mobile.ecosnap.core.theme.SeasonalThemeManager
 import com.mobile.ecosnap.core.ui.BaseActivity
 import com.mobile.ecosnap.core.ui.RoleRouter
 import com.mobile.ecosnap.core.ui.hideKeyboard
@@ -23,6 +26,8 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(
             RoleRouter.openWorkspaceForUser(this, container.sessionManager.currentUser.value)
             return
         }
+
+        if (SeasonalThemeManager.isChristmasActive(this)) showChristmasScenery()
 
         intent.getStringExtra(EXTRA_EMAIL)?.let { binding.etEmail.setText(it) }
         if (intent.getBooleanExtra(EXTRA_SESSION_EXPIRED, false)) {
@@ -48,23 +53,18 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(
                     .putExtra(EXTRA_EMAIL, binding.etEmail.text?.toString()?.trim().orEmpty())
             )
         }
-
-        if (BuildConfig.DEBUG) {
-            binding.tvDemoLabel.visible(true)
-            binding.demoChips.visible(true)
-            binding.chipDemoUser.setOnClickListener { fillCredentials("user@ecosnap.local", "EcoUser@2026") }
-            binding.chipDemoShop.setOnClickListener { fillCredentials("shop@ecosnap.local", "EcoShop@2026") }
-            binding.chipDemoStaff.setOnClickListener { fillCredentials("staff@ecosnap.local", "EcoStaff@2026") }
-            binding.chipDemoAdmin.setOnClickListener { fillCredentials("admin@ecosnap.local", "EcoAdmin@2026") }
-        }
     }
 
-    private fun fillCredentials(email: String, password: String) {
-        binding.etEmail.setText(email)
-        binding.etPassword.setText(password)
-        binding.tilEmail.error = null
-        binding.tilPassword.error = null
-        binding.tvError.visible(false)
+    private fun showChristmasScenery() {
+        binding.christmasScenery.visible(true)
+        binding.navBarFill.visible(true)
+        // BaseActivity chừa padding cho thanh điều hướng; dải này nằm đúng vào phần chừa đó
+        ViewCompat.setOnApplyWindowInsetsListener(binding.navBarFill) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            view.updateLayoutParams { height = bottom }
+            view.translationY = bottom.toFloat()
+            insets
+        }
     }
 
     private fun submitLogin() {

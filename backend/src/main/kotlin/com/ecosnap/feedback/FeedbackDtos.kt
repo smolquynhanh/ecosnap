@@ -32,6 +32,7 @@ data class MarkTrainedRequest(
     @field:NotBlank(message = "Thiếu phiên bản model mới (model_version)")
     @field:Size(max = 50, message = "model_version tối đa 50 ký tự")
     val modelVersion: String,
+    val holdoutIds: List<Long> = emptyList(),
 )
 
 data class MarkTrainedResponse(
@@ -39,6 +40,7 @@ data class MarkTrainedResponse(
     val modelVersion: String,
     /** Số id bị bỏ qua: không tồn tại, chưa approved hoặc đã gắn với một phiên bản model trước đó. */
     val skippedCount: Int = 0,
+    val holdoutCount: Int = 0,
 )
 
 data class CategoryLabelRef(
@@ -59,6 +61,7 @@ data class ScanFeedbackDto(
     val note: String?,
     val reviewStatus: String,
     val trainedModelVersion: String?,
+    val holdoutModelVersion: String? = null,
     val reviewedAt: LocalDateTime?,
     val createdAt: LocalDateTime,
 )

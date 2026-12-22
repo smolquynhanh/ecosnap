@@ -22,7 +22,6 @@ import com.mobile.ecosnap.ui.auth.RegisterActivity
 import com.mobile.ecosnap.ui.auth.WelcomeActivity
 import com.mobile.ecosnap.ui.partner.PartnerMainActivity
 import com.mobile.ecosnap.ui.user.EditProfileActivity
-import com.mobile.ecosnap.ui.user.LeaderboardActivity
 import com.mobile.ecosnap.ui.user.LookupActivity
 import com.mobile.ecosnap.ui.user.MyCodesActivity
 import com.mobile.ecosnap.ui.user.PlantDetailActivity
@@ -182,7 +181,6 @@ class UiTourTest {
             act.findViewById<View>(R.id.tvError)?.visibility = View.GONE
             (act.findViewById<ViewGroup>(R.id.chipsTextile).getChildAt(2)).performClick()
         }
-        shoot("22-leaderboard", LeaderboardActivity::class.java)
         shoot("23-plant-detail", PlantDetailActivity::class.java,
             Intent(app, PlantDetailActivity::class.java).putExtra(PlantDetailActivity.EXTRA_PLANT_ID, 1L))
         shoot("24-my-codes", MyCodesActivity::class.java)

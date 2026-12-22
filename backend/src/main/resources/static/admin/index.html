@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: https:; form-action 'none'; base-uri 'none'">
+  <title>EcoSnap Quản trị</title>
+  <link id="favicon" rel="icon" href="assets/default/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <noscript>Trang quản trị cần bật JavaScript.</noscript>
+
+  <main id="login" class="login" hidden>
+    <div class="login-tree"></div>
+    <canvas id="snow" class="snow" hidden></canvas>
+    <form id="login-form" class="login-card">
+      <div class="lockup"><img data-asset="logo.svg" src="assets/default/logo.svg" alt="" width="48" height="48"><img src="assets/common/wordmark.svg" alt="EcoSnap" width="134" height="33"></div>
+      <h1>Trang quản trị</h1>
+      <p class="muted">Đăng nhập bằng tài khoản quản trị viên.</p>
+      <label class="field">
+        <span>Email hoặc tên đăng nhập</span>
+        <input name="identifier" autocomplete="username" required>
+      </label>
+      <label class="field">
+        <span>Mật khẩu</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <button class="btn primary block">Đăng nhập</button>
+    </form>
+  </main>
+
+  <div id="shell" class="shell" hidden>
+    <aside class="side">
+      <div class="brand lockup"><img data-asset="logo-on-dark.svg" src="assets/default/logo-on-dark.svg" alt="" width="32" height="32"><img src="assets/common/wordmark-on-dark.svg" alt="EcoSnap" width="98" height="24"></div>
+      <nav id="nav" aria-label="Mục quản trị"></nav>
+      <div class="side-foot">
+        <label class="theme">
+          <span>Giao diện</span>
+          <select id="theme">
+            <option value="auto">Tự động theo mùa</option>
+            <option value="christmas">Giáng sinh (Noel)</option>
+            <option value="default">Mặc định (EcoSnap)</option>
+          </select>
+        </label>
+        <span id="me"></span>
+        <button id="logout" class="link-light" type="button">Đăng xuất</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="page-head">
+        <h1 id="title" tabindex="-1"></h1>
+        <div id="actions" class="row"></div>
+      </header>
+      <section id="view"></section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="admin.js"></script>
+</body>
+</html>

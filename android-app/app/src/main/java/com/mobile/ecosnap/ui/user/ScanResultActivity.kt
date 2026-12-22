@@ -53,15 +53,13 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                 )
                 finish()
             } else {
-                startActivity(Intent(this, ScanActivity::class.java))
-                finish()
+                retake()
             }
         }
 
         binding.btnPrimary.setDebouncedClickListener {
             if (savedOk) {
-                startActivity(Intent(this, ScanActivity::class.java))
-                finish()
+                retake()
             } else {
                 saveClassifiedScan()
             }
@@ -129,9 +127,16 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
         binding.scanLine.visible(false)
 
         if (pred.isNotWaste) {
-            // Không gán prediction nên không thể lưu; người dùng chỉ còn nút "Chụp lại"
+            // Không gán prediction nên không thể lưu; người dùng chỉ có thể chụp lại
+            binding.analyzing.visible(false)
             binding.btnPrimary.visible(false)
-            showError("Không nhận ra rác trong ảnh. Bạn chụp lại gần và rõ vật cần phân loại nhé.")
+            showNotWasteDialog()
+            return
+        }
+
+        // Xét trước textile: đoán textile mà không chắc thì cũng là không nhận ra
+        if (pred.isLowConfidence) {
+            renderUnrecognized(pred)
             return
         }
 
@@ -154,20 +159,48 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                 "${WasteCatalog.of(code).name} ${String.format(Locale.US, "%.0f%%", pct)}"
             }
         }
+        renderModelInfo(pred)
+        renderClassChips(selectedCode)
+        renderSelectedClass()
+        binding.btnPrimary.isEnabled = true
+    }
+
+    /**
+     * Model không đủ chắc: không hiện nhãn nó đoán, người dùng có thể tự chọn loại rác để lưu lịch sử.
+     * Lượt này không cộng điểm, nếu không thì chụp bất cứ thứ gì rồi tự chọn loại cũng được điểm.
+     */
+    private fun renderUnrecognized(pred: OnDeviceWasteClassifier.PredictionResult) {
+        prediction = pred
+        binding.analyzing.visible(false)
+        binding.result.visible(true)
+        binding.cardPrediction.visible(false)
+        binding.cardUnrecognized.visible(true)
+        binding.cardGuidance.visible(false)
+        binding.tvChooseClass.text = "Đúng là rác? Tự chọn loại"
+
+        renderModelInfo(pred)
+        renderClassChips(checkedCode = null)
+        binding.btnPrimary.isEnabled = false
+        binding.btnPrimary.text = "Chọn loại rác để lưu"
+    }
+
+    private fun renderModelInfo(pred: OnDeviceWasteClassifier.PredictionResult) {
         binding.tvModelInfo.text = String.format(
             Locale.US,
             "Mô hình on-device: %s · MediaPipe (%d ms)",
             pred.modelVersion,
             pred.inferenceMs,
         )
+    }
 
+    private fun renderClassChips(checkedCode: String?) {
         binding.chipsClass.removeAllViews()
         WasteCatalog.all.forEach { w ->
             val chip = Chip(this, null, com.google.android.material.R.attr.chipStyle).apply {
                 id = View.generateViewId()
                 text = w.name
                 isCheckable = true
-                isChecked = w.code == selectedCode
+                isChecked = w.code == checkedCode
                 tag = w.code
                 chipMinHeight = 46f * resources.displayMetrics.density
             }
@@ -179,8 +212,6 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
             }
             binding.chipsClass.addView(chip)
         }
-        renderSelectedClass()
-        binding.btnPrimary.isEnabled = true
     }
 
     /**
@@ -212,6 +243,15 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
 
     private fun renderSelectedClass() {
         val w = WasteCatalog.of(selectedCode)
+        binding.tvGuidance.text = w.guidance
+
+        if (prediction?.isLowConfidence == true) {
+            binding.cardGuidance.visible(true)
+            binding.btnPrimary.isEnabled = true
+            binding.btnPrimary.text = "Lưu vào lịch sử (+0 điểm)"
+            return
+        }
+
         binding.tvClass.text = w.name
         binding.tvClass.setTextColor(darkerColor(w.color, 0.8f))
         binding.ivClassIcon.setImageResource(w.icon)
@@ -224,7 +264,6 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
         val predCode = pred?.categoryCode
         val userCorrected = predCode != null && selectedCode != predCode
 
-        binding.tvGuidance.text = w.guidance
         binding.confidenceBar.setIndicatorColor(w.color)
         binding.tvConfidence.alpha = if (userCorrected) 0.45f else 1f
 
@@ -236,15 +275,8 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                 binding.btnPrimary.text = "Lưu & nhận +$effectivePoints điểm"
             }
             pred != null && !pred.isRewardEligible -> {
-                binding.tvConfidenceNotice.text = if (pred.isLowConfidence) {
-                    String.format(
-                        Locale.US,
-                        "Độ tin cậy thấp (%.0f%%) — AI chưa chắc chắn. Hãy kiểm tra và chọn lại loại rác đúng bên dưới.",
-                        pred.confidencePct,
-                    )
-                } else {
+                binding.tvConfidenceNotice.text =
                     "Độ tin cậy dưới ngưỡng thưởng 85% — lượt này chỉ lưu lịch sử (+0 điểm), hoặc chọn lại loại rác nếu AI đoán sai."
-                }
                 binding.tvConfidenceNotice.visible(true)
                 binding.tvPoints.text = "+0"
                 binding.btnPrimary.text = "Lưu vào lịch sử (+0 điểm)"
@@ -264,14 +296,13 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
         binding.btnPrimary.text = "Đang lưu…"
 
         val userCorrected = selectedCode != pred.categoryCode
-        val effectiveConfidence01 = if (userCorrected) 1.0 else pred.confidence01
 
         lifecycleScope.launch {
             val res = container.ecoRepository.saveScan(
                 jpegBytes = pred.jpegBytes,
                 selectedCategoryCode = selectedCode,
-                confidence01 = effectiveConfidence01,
-                predictedCategoryCode = if (userCorrected) pred.categoryCode else null,
+                confidence01 = pred.confidenceToSave(selectedCode),
+                predictedCategoryCode = pred.categoryCode.takeIf { userCorrected && it !in WasteCatalog.MODEL_ONLY_LABELS },
                 modelVersion = pred.modelVersion,
             )
             when (res) {
@@ -304,6 +335,21 @@ class ScanResultActivity : BaseActivity<ActivityScanResultBinding>(
                 }
             }
         }
+    }
+
+    private fun showNotWasteDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Đây không phải là rác")
+            .setMessage("Bấm OK để quay lại chụp vật khác nhé.")
+            .setCancelable(false)
+            .setPositiveButton("OK") { _, _ -> retake() }
+            .show()
+    }
+
+    /** ScanActivity đã tự đóng khi mở màn này nên phải mở lại, finish() thôi sẽ về trang chủ. */
+    private fun retake() {
+        startActivity(Intent(this, ScanActivity::class.java))
+        finish()
     }
 
     private fun showDailyCapDialog(cap: Int) {

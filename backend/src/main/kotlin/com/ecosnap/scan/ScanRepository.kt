@@ -193,7 +193,7 @@ class ScanRepository(
             JOIN waste_categories wc    ON wc.id = s.category_id
             LEFT JOIN model_versions mv ON mv.id = s.model_version_id
             WHERE s.user_id = :userId AND s.deleted_at IS NULL$where
-            ORDER BY s.created_at DESC
+            ORDER BY s.created_at DESC, s.id DESC
             LIMIT :limit OFFSET :offset
             """.trimIndent()
         )

@@ -29,7 +29,7 @@
         <activity
             android:name=".ui.auth.SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.EcoSnap.Splash">
+            android:theme="@style/Theme.EcoSnap">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -85,7 +85,7 @@
             android:name=".ui.user.MyCodesActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.user.LeaderboardActivity"
+            android:name=".ui.user.PointHistoryActivity"
             android:exported="false" />
         <activity
             android:name=".ui.user.EditProfileActivity"

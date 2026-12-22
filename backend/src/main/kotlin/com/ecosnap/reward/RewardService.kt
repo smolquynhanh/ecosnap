@@ -64,16 +64,16 @@ class RewardService(
 
     @Transactional
     fun createRedemption(userId: Long, plantId: Long, partnerId: Long?): CreateRedemptionResponse {
-        // Thứ tự khóa cố định: customers -> plants để tránh deadlock giữa nhiều khách đổi cùng loại cây
-        val customer = pointLedgerService.lockBalanceOrThrow(
-            userId = userId,
-            forbiddenMessage = "Chỉ tài khoản khách hàng mới có thể đổi cây",
-        )
-
+        // Đồng nhất với cân bằng kho: plants → redemptions (nếu có) → customers.
         val plant = rewardRepository.lockPlantById(plantId)
         if (plant == null || !plant.isActive) {
             throw ApiException(HttpStatus.NOT_FOUND, "PLANT_NOT_FOUND", "Loại cây không tồn tại hoặc đã ngừng đổi")
         }
+
+        val customer = pointLedgerService.lockBalanceOrThrow(
+            userId = userId,
+            forbiddenMessage = "Chỉ tài khoản khách hàng mới có thể đổi cây",
+        )
 
         if (customer.totalPoints < plant.pointsRequired) {
             throw ApiException(
@@ -182,13 +182,13 @@ class RewardService(
 
     @Transactional
     fun cancelRedemption(userId: Long, redemptionId: Long): CancelRedemptionResponse {
+        val rd = rewardRepository.lockRedemptionForCancel(redemptionId, userId)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "REDEMPTION_NOT_FOUND", "Không tìm thấy phiếu đổi thưởng")
+
         pointLedgerService.lockBalanceOrThrow(
             userId = userId,
             forbiddenMessage = "Chỉ tài khoản khách hàng mới có thể hủy phiếu đổi",
         )
-
-        val rd = rewardRepository.lockRedemptionForCancel(redemptionId, userId)
-            ?: throw ApiException(HttpStatus.NOT_FOUND, "REDEMPTION_NOT_FOUND", "Không tìm thấy phiếu đổi thưởng")
 
         // Quá hạn 30 ngày: mất mã và mất điểm (không mở REQUIRES_NEW để tránh self-deadlock)
         if (rd.status == "expired" || (rd.status == "pending" && rd.isExpired)) {

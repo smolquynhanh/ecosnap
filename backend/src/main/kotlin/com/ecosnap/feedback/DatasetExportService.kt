@@ -19,9 +19,10 @@ class DatasetExportService(
         outputStream: OutputStream,
         onlyUntrained: Boolean = true,
         limit: Int = 2000,
+        afterId: Long = 0,
     ) {
         val safeLimit = limit.coerceIn(1, 10_000)
-        val samples = feedbackRepository.findApprovedForExport(onlyUntrained, safeLimit)
+        val samples = feedbackRepository.findApprovedForExport(onlyUntrained, safeLimit, afterId)
 
         ZipOutputStream(outputStream).use { zip ->
             val manifest = StringBuilder()
@@ -58,6 +59,11 @@ class DatasetExportService(
                 )
             }
 
+            // Advance past missing files too, even when a whole batch has no readable images.
+            zip.putNextEntry(ZipEntry("next_cursor.txt"))
+            val next = if (samples.size == safeLimit) samples.last().feedbackId else 0L
+            zip.write(next.toString().toByteArray(StandardCharsets.UTF_8))
+            zip.closeEntry()
             zip.putNextEntry(ZipEntry("manifest.csv"))
             zip.write(manifest.toString().toByteArray(StandardCharsets.UTF_8))
             zip.closeEntry()

@@ -3,6 +3,7 @@ package com.mobile.ecosnap
 import com.mobile.ecosnap.core.ai.OnDeviceWasteClassifier
 import com.mobile.ecosnap.core.ai.OnDeviceWasteClassifier.RawCategoryScore
 import com.mobile.ecosnap.core.ai.WasteCatalog
+import com.mobile.ecosnap.core.ai.ModelManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,6 +13,13 @@ import org.junit.Test
 import java.io.File
 
 class WasteClassifierUnitTest {
+    @Test
+    fun bundledModelPassesUpdateChecks() {
+        val model = File("src/main/assets/waste_classifier.tflite")
+        ModelManager.verify(model, ModelManager.digest(model))
+        assertThrows(IllegalArgumentException::class.java) { ModelManager.verify(model, "0".repeat(64)) }
+    }
+
 
     @Test
     fun `canonical 8 waste codes match bundled assets labels txt`() {

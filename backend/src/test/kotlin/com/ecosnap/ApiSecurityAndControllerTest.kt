@@ -2,6 +2,9 @@ package com.ecosnap
 
 import com.ecosnap.admin.AdminManagementController
 import com.ecosnap.admin.AdminManagementService
+import com.ecosnap.admin.DatabaseBrowserController
+import com.ecosnap.admin.DatabaseBrowserService
+import com.ecosnap.admin.DbTableDto
 import com.ecosnap.auth.AuthController
 import com.ecosnap.auth.AuthService
 import com.ecosnap.catalog.CategoryController
@@ -75,6 +78,7 @@ import java.time.LocalDateTime
         CollectionPointController::class,
         AdminCollectionPointController::class,
         AdminManagementController::class,
+        DatabaseBrowserController::class,
     ]
 )
 @Import(SecurityConfig::class, JwtAuthFilter::class)
@@ -119,6 +123,9 @@ class ApiSecurityAndControllerTest {
     @MockitoBean
     private lateinit var adminManagementService: AdminManagementService
 
+    @MockitoBean
+    private lateinit var databaseBrowserService: DatabaseBrowserService
+
     private fun authAs(
         role: String,
         partnerId: Long? = null,
@@ -157,6 +164,21 @@ class ApiSecurityAndControllerTest {
         )
             .andExpect(status().isForbidden)
             .andExpect(jsonPath("$.error.code").value("FORBIDDEN"))
+    }
+
+    @Test
+    fun `database browser is admin only`() {
+        given(databaseBrowserService.listTables()).willReturn(listOf(DbTableDto("users", 3L)))
+
+        mockMvc.perform(get("/api/v1/admin/database/tables"))
+            .andExpect(status().isUnauthorized)
+        for (role in listOf("user", "partner")) {
+            mockMvc.perform(get("/api/v1/admin/database/tables").with(authentication(authAs(role))))
+                .andExpect(status().isForbidden)
+        }
+        mockMvc.perform(get("/api/v1/admin/database/tables").with(authentication(authAs("admin"))))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].row_count").value(3))
     }
 
     @Test

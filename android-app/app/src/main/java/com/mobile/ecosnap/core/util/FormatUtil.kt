@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 object FormatUtil {
-    private val viLocale = Locale("vi", "VN")
+    private val viLocale = Locale.forLanguageTag("vi-VN")
     private val outDateTime = SimpleDateFormat("HH:mm, dd/MM/yyyy", viLocale)
     private val outDate = SimpleDateFormat("dd/MM/yyyy", viLocale)
 
@@ -15,28 +15,27 @@ object FormatUtil {
 
     fun parseServerTime(raw: String?): Date? {
         if (raw.isNullOrBlank()) return null
-        // Cắt phần micro/nano-giây của PostgreSQL TIMESTAMPTZ (VD: .987654 -> .987) để tránh SimpleDateFormat(.SSS)
-        // cộng dồn 987654 ms (+16 phút) vào thời gian hiển thị.
-        val cleaned = raw.trim()
-            .replace("Z", "")
-            .replace(Regex("[+-]\\d{2}:\\d{2}$"), "")
-            .replace(Regex("(\\.\\d{3})\\d+"), "$1")
-        val patterns = listOf(
-            "yyyy-MM-dd'T'HH:mm:ss.SSS",
-            "yyyy-MM-dd'T'HH:mm:ss",
-            "yyyy-MM-dd HH:mm:ss.SSS",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy-MM-dd",
-        )
-        for (p in patterns) {
-            runCatching {
-                val sdf = SimpleDateFormat(p, Locale.US)
-                sdf.timeZone = TimeZone.getDefault()
-                sdf.parse(cleaned)
-            }.getOrNull()?.let { return it }
+        // LocalDateTime của backend là giờ Việt Nam. Ưu tiên offset nếu API có gửi.
+        val match = timestamp.matchEntire(raw.trim()) ?: return null
+        val (day, clock, fraction, offset) = match.destructured
+        val zone = when (offset) {
+            "" -> "Asia/Ho_Chi_Minh"
+            "Z" -> "UTC"
+            else -> "GMT$offset"
         }
-        return null
+        val millis = fraction.take(3).padEnd(3, '0')
+        val time = clock.ifEmpty { "00:00:00" }
+        return runCatching {
+            SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).apply {
+                isLenient = false
+                timeZone = TimeZone.getTimeZone(zone)
+            }.parse("$day $time.$millis")
+        }.getOrNull()
     }
+
+    private val timestamp = Regex(
+        """(\d{4}-\d\d-\d\d)(?:[T ](\d\d:\d\d:\d\d)(?:\.(\d+))?)?(Z|[+-]\d\d:\d\d)?"""
+    )
 
     fun dateTime(raw: String?): String =
         parseServerTime(raw)?.let { outDateTime.format(it) } ?: (raw ?: "—")

@@ -131,18 +131,6 @@
         <item name="ecoLogoMark">@drawable/logo_mark_christmas</item>
     </style>
 
-    <style name="Theme.EcoSnap.Splash">
-        <item name="android:windowBackground">?attr/ecoHero</item>
-        <item name="android:statusBarColor">?attr/ecoHero</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-
-    <style name="Theme.EcoSnap.Christmas.Splash" parent="Theme.EcoSnap.Christmas">
-        <item name="android:windowBackground">@color/xmas_hero</item>
-        <item name="android:statusBarColor">@color/xmas_hero</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-
     <style name="Theme.EcoSnap.Dark" parent="Theme.EcoSnap">
         <item name="android:windowBackground">@color/black</item>
         <item name="android:statusBarColor">@color/black</item>

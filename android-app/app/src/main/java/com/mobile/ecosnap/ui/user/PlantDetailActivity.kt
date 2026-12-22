@@ -1,6 +1,14 @@
 package com.mobile.ecosnap.ui.user
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
+import com.mobile.ecosnap.core.ui.snack
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -28,8 +36,57 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
     private lateinit var state: StateViewHelper
     private var detail: PlantDetailResponse? = null
 
+    private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) findNearest() else binding.root.snack("Bạn vẫn có thể chọn trạm thủ công.")
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun findNearest() {
+        val plant = detail ?: return
+        val permission = Manifest.permission.ACCESS_COARSE_LOCATION
+        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            locationPermission.launch(permission)
+            return
+        }
+        binding.btnNearest.isEnabled = false
+        binding.btnRedeem.isEnabled = false
+        val token = CancellationTokenSource()
+        val timeout = Runnable { token.cancel() }
+        binding.root.postDelayed(timeout, 8000L)
+        LocationServices.getFusedLocationProviderClient(this)
+            .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, token.token)
+            .addOnCompleteListener { task ->
+                binding.root.removeCallbacks(timeout)
+                if (isDestroyed || isFinishing) return@addOnCompleteListener
+                val loc = if (task.isSuccessful) task.result else null
+                if (loc == null) {
+                    binding.btnNearest.isEnabled = true
+                    renderDetail(plant)
+                    binding.root.snack("Không lấy được vị trí. Bạn có thể chọn trạm thủ công.")
+                    return@addOnCompleteListener
+                }
+                lifecycleScope.launch {
+                    val result = container.ecoRepository.nearbyPartners(plant.id, loc.latitude, loc.longitude)
+                    binding.btnNearest.isEnabled = true
+                    when (result) {
+                        is ApiResult.Error -> {
+                            renderDetail(plant)
+                            binding.root.snack(result.message)
+                        }
+                        is ApiResult.Success -> {
+                            val sorted = plant.copy(partners = result.data)
+                            detail = sorted
+                            renderDetail(sorted)
+                            if (sorted.partners.isEmpty()) binding.root.snack("Chưa có trạm còn cây.")
+                        }
+                    }
+                }
+            }
+    }
+
     override fun setupViews(savedInstanceState: Bundle?) {
         state = StateViewHelper(binding.state, binding.content)
+        binding.btnNearest.setDebouncedClickListener { findNearest() }
         binding.btnBack.setOnClickListener { finish() }
         binding.btnRedeem.setDebouncedClickListener { confirmRedemption() }
         loadPlantDetail()
@@ -56,17 +113,18 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
         PlantArtHelper.load(binding.ivPlant, p.imageUrl, p.code)
         binding.tvName.text = p.name
         val primaryStation = p.partners.firstOrNull { it.availableStock > 0 } ?: p.partners.firstOrNull()
+        binding.btnNearest.visible(p.availableStock > 0)
         binding.tvShop.text = if (primaryStation != null) {
-            "${primaryStation.name} · ${primaryStation.address}"
+            (primaryStation.distanceKm?.let { "$it km · " } ?: "") + "${primaryStation.name} · ${primaryStation.address}"
         } else {
-            "Vườn Xanh Sài Gòn · TP. Thủ Đức, TP.HCM"
+            "Chưa có trạm còn cây"
         }
 
         binding.tvCost.text = FormatUtil.points(p.pointsRequired)
-        val inStock = p.availableStock > 0L
+        val inStock = p.availableStock > 0L && primaryStation != null
         binding.tvStock.visible(false)
         binding.stockBox.setBackgroundResource(if (inStock) R.drawable.bg_pill_tint else R.drawable.bg_error_box)
-        binding.tvStockLabel.text = if (inStock) "Sẵn sàng đổi" else "Tạm hết hàng"
+        binding.tvStockLabel.text = getString(if (inStock) R.string.plant_in_stock else R.string.plant_out_of_stock)
         binding.tvStockLabel.setTextColor(if (inStock) themeColor(R.attr.ecoPrimaryDark) else getColor(R.color.eco_error))
         binding.tvCharacteristics.text = p.characteristics
         binding.tvBenefits.text = p.benefits
@@ -81,17 +139,17 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
         binding.tvMyPoints.setTextColor(if (missing > 0) getColor(R.color.eco_warning) else themeColor(R.attr.ecoTextMuted))
 
         when {
-            p.availableStock <= 0L -> {
+            !inStock -> {
                 binding.btnRedeem.isEnabled = false
-                binding.btnRedeem.text = "Tạm hết hàng"
+                binding.btnRedeem.text = getString(R.string.plant_out_of_stock)
             }
             missing > 0 -> {
                 binding.btnRedeem.isEnabled = false
-                binding.btnRedeem.text = "Chưa đủ điểm (thiếu $missing)"
+                binding.btnRedeem.text = getString(R.string.plant_missing_points, missing)
             }
             else -> {
                 binding.btnRedeem.isEnabled = true
-                binding.btnRedeem.text = "Đổi cây · ${FormatUtil.points(p.pointsRequired)} điểm"
+                binding.btnRedeem.text = getString(R.string.plant_redeem_cost, FormatUtil.points(p.pointsRequired))
             }
         }
     }
@@ -99,13 +157,16 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
     private fun confirmRedemption() {
         val p = detail ?: return
         val stationsWithStock = p.partners.filter { it.availableStock > 0 }
-        if (stationsWithStock.size <= 1) {
-            val chosenPartner = stationsWithStock.firstOrNull()
-            showFinalConfirmDialog(p, chosenPartner?.id, chosenPartner?.name ?: "Vườn Xanh Sài Gòn")
+        if (stationsWithStock.isEmpty()) return
+        if (stationsWithStock.size == 1) {
+            val chosenPartner = stationsWithStock.single()
+            showFinalConfirmDialog(p, chosenPartner.id, chosenPartner.name)
             return
         }
 
-        val labels = stationsWithStock.map { "${it.name}\n${it.address}" }.toTypedArray()
+        val labels = stationsWithStock.map {
+            (it.distanceKm?.let { km -> "$km km · " } ?: "") + "${it.name}\n${it.address}"
+        }.toTypedArray()
         var idx = 0
         MaterialAlertDialogBuilder(this)
             .setTitle("Chọn trạm đối tác nhận cây")
@@ -119,7 +180,7 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
     }
 
     private fun showFinalConfirmDialog(p: PlantDetailResponse, partnerId: Long?, partnerName: String) {
-        val expiry = SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN"))
+        val expiry = SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("vi-VN"))
             .format(Date(System.currentTimeMillis() + 30L * 86_400_000L))
         MaterialAlertDialogBuilder(this)
             .setTitle("Đổi \"${p.name}\"?")
@@ -136,7 +197,8 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
 
     private fun executeRedemption(p: PlantDetailResponse, partnerId: Long?) {
         binding.btnRedeem.isEnabled = false
-        binding.btnRedeem.text = "Đang tạo mã…"
+        binding.btnNearest.isEnabled = false
+        binding.btnRedeem.text = getString(R.string.plant_creating_code)
         lifecycleScope.launch {
             when (val res = container.ecoRepository.createRedemption(p.id, partnerId)) {
                 is ApiResult.Success -> {
@@ -164,6 +226,7 @@ class PlantDetailActivity : BaseActivity<ActivityPlantDetailBinding>(
                         .show()
                 }
                 is ApiResult.Error -> {
+                    binding.btnNearest.isEnabled = true
                     renderDetail(p)
                     MaterialAlertDialogBuilder(this@PlantDetailActivity)
                         .setTitle("Chưa đổi được")

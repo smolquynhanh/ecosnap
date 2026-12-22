@@ -76,7 +76,7 @@ class ConfirmEmailActivity : BaseActivity<ActivityConfirmEmailBinding>(
         lifecycleScope.launch {
             when (val res = container.ecoRepository.resendCode(email, "confirm")) {
                 is ApiResult.Success -> {
-                    toast("Đã gửi mã mới. Kiểm tra Email / console server / tab Email log.")
+                    toast("Đã gửi mã mới. Kiểm tra hộp thư của bạn.")
                     startCooldown()
                 }
                 is ApiResult.Error -> toast(res.message)
@@ -87,7 +87,7 @@ class ConfirmEmailActivity : BaseActivity<ActivityConfirmEmailBinding>(
     private fun startCooldown() {
         binding.btnResend.isEnabled = false
         cooldownTimer?.cancel()
-        cooldownTimer = object : CountDownTimer(30_000L, 1_000L) {
+        cooldownTimer = object : CountDownTimer(60_000L, 1_000L) {
             override fun onTick(ms: Long) {
                 binding.btnResend.text = "Gửi lại mã sau ${ms / 1000}s"
             }

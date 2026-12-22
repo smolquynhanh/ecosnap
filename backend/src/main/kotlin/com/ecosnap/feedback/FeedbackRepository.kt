@@ -28,6 +28,7 @@ class FeedbackRepository(
         val note: String?,
         val reviewStatus: String,
         val trainedModelVersion: String?,
+        val holdoutModelVersion: String? = null,
         val reviewedAt: LocalDateTime?,
         val createdAt: LocalDateTime,
     )
@@ -49,10 +50,11 @@ class FeedbackRepository(
                f.predicted_category_id, pc.code AS predicted_code, pc.name AS predicted_name,
                f.suggested_category_id, sc.code AS suggested_code, sc.name AS suggested_name,
                f.verified_category_id, vc.code AS verified_code, vc.name AS verified_name,
-               f.note, f.review_status, tmv.version AS trained_model_version, f.reviewed_at, f.created_at
+               f.note, f.review_status, tmv.version AS trained_model_version, hmv.version AS holdout_model_version, f.reviewed_at, f.created_at
         FROM scan_feedbacks f
         JOIN scans s ON s.id = f.scan_id
         LEFT JOIN model_versions mv  ON mv.id = s.model_version_id
+        LEFT JOIN model_versions hmv ON hmv.id = f.holdout_model_version_id
         LEFT JOIN model_versions tmv ON tmv.id = f.trained_model_version_id
         JOIN waste_categories pc ON pc.id = f.predicted_category_id
         JOIN waste_categories sc ON sc.id = f.suggested_category_id
@@ -106,7 +108,7 @@ class FeedbackRepository(
             """
             $baseSelect
             WHERE f.user_id = :userId
-            ORDER BY f.created_at DESC
+            ORDER BY f.created_at DESC, f.id DESC
             LIMIT :limit OFFSET :offset
             """.trimIndent()
         )
@@ -132,7 +134,7 @@ class FeedbackRepository(
             """
             $baseSelect
             WHERE 1 = 1$where
-            ORDER BY f.created_at DESC
+            ORDER BY f.created_at DESC, f.id DESC
             LIMIT :limit OFFSET :offset
             """.trimIndent()
         )
@@ -191,8 +193,8 @@ class FeedbackRepository(
             .param("id", feedbackId)
             .update()
 
-    fun findApprovedForExport(onlyUntrained: Boolean, limit: Int): List<ExportSample> {
-        val untrainedClause = if (onlyUntrained) " AND f.trained_model_version_id IS NULL" else ""
+    fun findApprovedForExport(onlyUntrained: Boolean, limit: Int, afterId: Long = 0): List<ExportSample> {
+        val untrainedClause = if (onlyUntrained) " AND f.trained_model_version_id IS NULL AND f.holdout_model_version_id IS NULL" else ""
         return jdbcClient.sql(
             """
             SELECT f.id AS feedback_id, s.id AS scan_id, s.image_path,
@@ -205,12 +207,13 @@ class FeedbackRepository(
             JOIN waste_categories sc ON sc.id = f.suggested_category_id
             JOIN waste_categories vc ON vc.id = f.verified_category_id
             WHERE f.review_status = 'approved'
-              AND s.image_path IS NOT NULL$untrainedClause
+              AND f.id > :afterId AND s.image_path IS NOT NULL$untrainedClause
             ORDER BY f.id ASC
             LIMIT :limit
             """.trimIndent()
         )
             .param("limit", limit)
+            .param("afterId", afterId)
             .query { rs, _ ->
                 ExportSample(
                     feedbackId = rs.getLong("feedback_id"),
@@ -227,23 +230,25 @@ class FeedbackRepository(
             .list()
     }
 
-    fun markTrained(feedbackIds: List<Long>, modelVersionId: Long): Int =
-        jdbcClient.sql(
+    fun markTrained(feedbackIds: List<Long>, modelVersionId: Long, holdout: Boolean = false): Int {
+        val column = if (holdout) "holdout_model_version_id" else "trained_model_version_id"
+        return jdbcClient.sql(
             """
             UPDATE scan_feedbacks
-            SET trained_model_version_id = :modelVersionId
+            SET $column = :modelVersionId
             WHERE review_status = 'approved'
-              AND trained_model_version_id IS NULL
+              AND trained_model_version_id IS NULL AND holdout_model_version_id IS NULL
               AND id IN (:ids)
             """.trimIndent()
         )
             .param("modelVersionId", modelVersionId)
             .param("ids", feedbackIds)
             .update()
+    }
 
     private fun buildAdminFilter(status: String?, onlyUntrained: Boolean): String = buildString {
         if (status != null) append(" AND f.review_status = :status")
-        if (onlyUntrained) append(" AND f.trained_model_version_id IS NULL")
+        if (onlyUntrained) append(" AND f.trained_model_version_id IS NULL AND f.holdout_model_version_id IS NULL")
     }
 
     private fun mapFeedbackRow(rs: ResultSet): FeedbackRow {
@@ -267,6 +272,7 @@ class FeedbackRepository(
             note = rs.getString("note"),
             reviewStatus = rs.getString("review_status"),
             trainedModelVersion = rs.getString("trained_model_version"),
+            holdoutModelVersion = rs.getString("holdout_model_version"),
             reviewedAt = rs.getTimestamp("reviewed_at")?.toLocalDateTime(),
             createdAt = rs.getTimestamp("created_at").toLocalDateTime(),
         )

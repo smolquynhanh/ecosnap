@@ -19,6 +19,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Test backend with PostgreSQL
+        working-directory: backend
+        run: |
+          docker info > /dev/null
+          bash gradlew test --no-daemon
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          suite = ET.parse('build/test-results/test/TEST-com.ecosnap.PostgresIntegrationTest.xml').getroot()
+          if not int(suite.attrib['tests']) or int(suite.attrib['skipped']):
+              raise SystemExit('PostgresIntegrationTest did not run in full')
+          PY
+
       - name: Login to GitHub Container Registry (GHCR)
         uses: docker/login-action@v3
         with:

@@ -68,9 +68,10 @@ class AdminFeedbackController(
     fun exportDataset(
         @RequestParam(name = "only_untrained", defaultValue = "true") onlyUntrained: Boolean,
         @RequestParam(defaultValue = "2000") limit: Int,
+        @RequestParam(name = "after_id", defaultValue = "0") afterId: Long,
     ): ResponseEntity<StreamingResponseBody> {
         val body = StreamingResponseBody { out ->
-            datasetExportService.writeApprovedDatasetZip(out, onlyUntrained, limit)
+            datasetExportService.writeApprovedDatasetZip(out, onlyUntrained, limit, afterId)
         }
         return ResponseEntity.ok()
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ecosnap-feedback-dataset.zip\"")

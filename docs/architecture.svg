@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1190" width="1800" height="1190" font-family="'Segoe UI', Roboto, Arial, sans-serif" role="img" aria-label="Sơ đồ kiến trúc hệ thống EcoSnap"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c2b24"/></marker></defs><rect width="1800" height="1190" fill="#fff"/><text x="40" y="62" font-size="32" font-weight="700" fill="#1c2b24" text-anchor="start">EcoSnap: kiến trúc hệ thống</text>
+<text x="40" y="92" font-size="16" font-weight="400" fill="#55655d" text-anchor="start">Nhận diện rác ngay trên điện thoại, máy chủ quản lý điểm thưởng và đổi cây, phản hồi người dùng quay lại huấn luyện model</text>
+<rect x="40" y="130" width="420" height="72" rx="8" fill="#fff" stroke="#a86f12" stroke-width="1.5"/>
+<text x="250.0" y="161.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">OpenStreetMap</text>
+<text x="250.0" y="181.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Tile bản đồ, tìm địa chỉ bằng Nominatim</text>
+<rect x="40" y="270" width="420" height="450" rx="14" fill="#eef7f0" stroke="#2f7d4f" stroke-width="2"/>
+<text x="60" y="302" font-size="20" font-weight="700" fill="#2f7d4f" text-anchor="start">Ứng dụng Android (Kotlin)</text>
+<text x="60" y="324" font-size="14" font-weight="400" fill="#55655d" text-anchor="start">Một app chung cho 3 vai trò</text>
+<polyline points="250,270 250,204" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<text x="262" y="242" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="start">Tải bản đồ, tìm địa chỉ</text>
+<rect x="60" y="340" width="120" height="36" rx="8" fill="#fff" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="120.0" y="363.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Người dùng</text>
+<rect x="190" y="340" width="120" height="36" rx="8" fill="#fff" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="250.0" y="363.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Đối tác</text>
+<rect x="320" y="340" width="120" height="36" rx="8" fill="#fff" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="380.0" y="363.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Quản trị viên</text>
+<rect x="60" y="464" width="380" height="40" rx="8" fill="#fff" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="250.0" y="489.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">CameraX / thư viện ảnh</text>
+<polyline points="250,504 250,524" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<rect x="60" y="526" width="380" height="64" rx="8" fill="#2f7d4f" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="250.0" y="553.0" font-size="15" font-weight="600" fill="#fff" text-anchor="middle">MediaPipe ImageClassifier</text>
+<text x="250.0" y="573.0" font-size="13.5" font-weight="400" fill="#fff" text-anchor="middle">MobileNetV3 .tflite, 10 nhãn, chạy offline</text>
+<polyline points="250,590 250,620" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<rect x="60" y="392" width="185" height="56" rx="8" fill="#fff" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="152.5" y="415.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">osmdroid</text>
+<text x="152.5" y="435.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Bản đồ điểm gom</text>
+<rect x="255" y="392" width="185" height="56" rx="8" fill="#fff" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="347.5" y="415.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">ZXing</text>
+<text x="347.5" y="435.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Quét QR, barcode</text>
+<rect x="60" y="622" width="380" height="76" rx="8" fill="#fff" stroke="#2f7d4f" stroke-width="1.5"/>
+<text x="250.0" y="655.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">EcoSnapRepository</text>
+<text x="250.0" y="675.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Retrofit + OkHttp, phiên JWT (SessionManager)</text>
+<rect x="40" y="780" width="420" height="120" rx="14" fill="#eef7f0" stroke="#2f7d4f" stroke-width="2"/>
+<text x="60" y="812" font-size="20" font-weight="700" fill="#2f7d4f" text-anchor="start">Website quản trị /admin/</text>
+<text x="60" y="834" font-size="14" font-weight="400" fill="#55655d" text-anchor="start">HTML, CSS, JS do backend phục vụ</text>
+<text x="60" y="870" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="start">Duyệt phản hồi AI, model, cây, đối tác, người dùng</text>
+<rect x="640" y="130" width="670" height="770" rx="14" fill="#eef3fb" stroke="#2f5f9e" stroke-width="2"/>
+<text x="660" y="162" font-size="20" font-weight="700" fill="#2f5f9e" text-anchor="start">AWS EC2 (Docker Compose)</text>
+<rect x="665" y="180" width="110" height="690" rx="8" fill="#fff" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="720.0" y="510.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Caddy 2</text>
+<text x="720.0" y="530.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Reverse proxy</text>
+<text x="720.0" y="550.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">HTTPS :443</text>
+<rect x="850" y="180" width="435" height="590" rx="10" fill="#fff" stroke="#2f5f9e" stroke-width="2"/>
+<text x="870" y="212" font-size="18" font-weight="700" fill="#2f5f9e" text-anchor="start">Backend Spring Boot 4</text>
+<text x="870" y="234" font-size="14" font-weight="400" fill="#55655d" text-anchor="start">Kotlin 2.2, Java 21, cổng 3000</text>
+<rect x="870" y="252" width="395" height="52" rx="8" fill="#fff" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="1067.5" y="273.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Spring Security</text>
+<text x="1067.5" y="293.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">JwtAuthFilter, phân quyền theo vai trò</text>
+<polyline points="1067,304 1067,324" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<rect x="870" y="326" width="395" height="48" rx="8" fill="#fff" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="1067.5" y="345.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">REST Controllers /api/v1</text>
+<text x="1067.5" y="365.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Validation, GlobalExceptionHandler</text>
+<polyline points="1067,374 1067,394" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<rect x="870" y="396" width="395" height="214" rx="8" fill="#eef3fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="1067" y="420" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Services (@Transactional)</text>
+<rect x="884" y="434" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="974" y="457" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Tài khoản, OTP</text>
+<rect x="1071" y="434" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="1161" y="457" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Quét rác</text>
+<rect x="884" y="477" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="974" y="500" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Sổ cái điểm</text>
+<rect x="1071" y="477" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="1161" y="500" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Đổi cây bằng QR</text>
+<rect x="884" y="520" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="974" y="543" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Đối tác, kho cây</text>
+<rect x="1071" y="520" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="1161" y="543" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Điểm thu gom</text>
+<rect x="884" y="563" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="974" y="586" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Phản hồi, dataset</text>
+<rect x="1071" y="563" width="180" height="35" rx="6" fill="#fff" stroke="#2f5f9e" stroke-width="1"/>
+<text x="1161" y="586" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="middle">Phát hành model</text>
+<polyline points="1067,610 1067,630" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<rect x="870" y="632" width="395" height="48" rx="8" fill="#fff" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="1067.5" y="651.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">JdbcClient, HikariCP, Flyway</text>
+<text x="1067.5" y="671.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Truy cập và migration CSDL</text>
+<rect x="870" y="696" width="395" height="56" rx="8" fill="#fff" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="1067.5" y="719.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">ScheduledMaintenanceJob (mỗi giờ)</text>
+<text x="1067.5" y="739.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Hết hạn phiếu QR, dọn phiên, cân bằng giữ chỗ cây</text>
+<rect x="850" y="818" width="435" height="56" rx="8" fill="#fff" stroke="#a86f12" stroke-width="1.5"/>
+<text x="1067.5" y="841.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Volume /app/uploads</text>
+<text x="1067.5" y="861.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Ảnh quét, ảnh đại diện, model .tflite</text>
+<polyline points="1067,770 1067,816" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<text x="1079" y="798" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="start">Lưu file</text>
+<polyline points="775,480 848,480" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<text x="812" y="468" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="middle">HTTP</text>
+<polyline points="663,558 442,558" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<text x="552" y="522" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="middle">Cập nhật model OTA</text>
+<text x="552" y="540" font-size="14" font-weight="400" fill="#55655d" text-anchor="middle">Kiểm tra SHA-256</text>
+<polyline points="440,660 663,660" fill="none" stroke="#1c2b24" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="552" y="624" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="middle">REST /api/v1</text>
+<text x="552" y="642" font-size="14" font-weight="400" fill="#55655d" text-anchor="middle">HTTPS + Bearer JWT</text>
+<polyline points="460,840 663,840" fill="none" stroke="#1c2b24" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="552" y="804" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="middle">REST /api/v1/admin</text>
+<text x="552" y="822" font-size="14" font-weight="400" fill="#55655d" text-anchor="middle">HTTPS + Bearer JWT</text>
+<path d="M1470 262 V518 A145.0 22 0 0 0 1760 518 V262" fill="#fdf5e6" stroke="#a86f12" stroke-width="2"/><ellipse cx="1615.0" cy="262" rx="145.0" ry="22" fill="#fff" stroke="#a86f12" stroke-width="2"/>
+<text x="1615.0" y="320" font-size="20" font-weight="700" fill="#a86f12" text-anchor="middle">PostgreSQL 16+</text>
+<text x="1615.0" y="342" font-size="14" font-weight="400" fill="#55655d" text-anchor="middle">Neon (cloud)</text>
+<text x="1615.0" y="378" font-size="15" font-weight="400" fill="#1c2b24" text-anchor="middle">23 bảng, Flyway V1–V4</text>
+<text x="1615.0" y="403" font-size="15" font-weight="400" fill="#1c2b24" text-anchor="middle">Tài khoản, phiên đăng nhập</text>
+<text x="1615.0" y="428" font-size="15" font-weight="400" fill="#1c2b24" text-anchor="middle">Lượt quét, sổ cái điểm</text>
+<text x="1615.0" y="453" font-size="15" font-weight="400" fill="#1c2b24" text-anchor="middle">Cây, phiếu đổi, hóa đơn</text>
+<text x="1615.0" y="478" font-size="15" font-weight="400" fill="#1c2b24" text-anchor="middle">pg_trgm, earthdistance</text>
+<polyline points="1285,400 1468,400" fill="none" stroke="#1c2b24" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1390" y="384" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="middle">JDBC</text>
+<rect x="1470" y="640" width="290" height="80" rx="8" fill="#fff" stroke="#a86f12" stroke-width="1.5"/>
+<text x="1615.0" y="675.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Gmail SMTP</text>
+<text x="1615.0" y="695.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Gửi OTP và mã QR đổi cây</text>
+<polyline points="1285,680 1468,680" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<text x="1390" y="664" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="middle">SMTP :587</text>
+<polyline points="1470,822 1530,822" fill="none" stroke="#1c2b24" stroke-width="2" marker-end="url(#a)"/>
+<text x="1545" y="827" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="start">Luồng khi hệ thống chạy</text>
+<polyline points="1470,856 1530,856" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="1545" y="861" font-size="14" font-weight="400" fill="#1c2b24" text-anchor="start">Luồng huấn luyện, triển khai</text>
+<rect x="40" y="1000" width="840" height="150" rx="14" fill="#f5effa" stroke="#7a4a9e" stroke-width="2"/>
+<text x="60" y="1032" font-size="20" font-weight="700" fill="#7a4a9e" text-anchor="start">Pipeline ML (Python, Google Colab)</text>
+<rect x="60" y="1056" width="182" height="70" rx="8" fill="#fff" stroke="#7a4a9e" stroke-width="1.5"/>
+<text x="151.0" y="1086.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Dataset</text>
+<text x="151.0" y="1106.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Bộ công khai + phản hồi</text>
+<rect x="266" y="1056" width="182" height="70" rx="8" fill="#fff" stroke="#7a4a9e" stroke-width="1.5"/>
+<text x="357.0" y="1086.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Huấn luyện</text>
+<text x="357.0" y="1106.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">MobileNetV3, 2 pha</text>
+<polyline points="242,1091 264,1091" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<rect x="472" y="1056" width="182" height="70" rx="8" fill="#fff" stroke="#7a4a9e" stroke-width="1.5"/>
+<text x="563.0" y="1086.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">Kiểm tra chất lượng</text>
+<text x="563.0" y="1106.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Đối chiếu Keras, TFLite</text>
+<polyline points="448,1091 470,1091" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<rect x="678" y="1056" width="182" height="70" rx="8" fill="#fff" stroke="#7a4a9e" stroke-width="1.5"/>
+<text x="769.0" y="1086.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">waste_classifier</text>
+<text x="769.0" y="1106.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">.tflite kèm metadata</text>
+<polyline points="654,1091 676,1091" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<polyline points="700,1000 700,872" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="688" y="944" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="end">Đăng model</text>
+<text x="688" y="962" font-size="14" font-weight="400" fill="#55655d" text-anchor="end">POST /admin/models</text>
+<polyline points="740,870 740,998" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="752" y="944" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="start">Tải phản hồi đã duyệt</text>
+<text x="752" y="962" font-size="14" font-weight="400" fill="#55655d" text-anchor="start">GET /admin/dataset/export</text>
+<rect x="930" y="1000" width="830" height="150" rx="14" fill="#f2f4f5" stroke="#56646c" stroke-width="2"/>
+<text x="950" y="1032" font-size="20" font-weight="700" fill="#56646c" text-anchor="start">CI/CD backend</text>
+<rect x="950" y="1056" width="248" height="70" rx="8" fill="#fff" stroke="#56646c" stroke-width="1.5"/>
+<text x="1074.0" y="1086.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">GitHub</text>
+<text x="1074.0" y="1106.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Push nhánh main (backend/**)</text>
+<rect x="1221" y="1056" width="248" height="70" rx="8" fill="#fff" stroke="#56646c" stroke-width="1.5"/>
+<text x="1345.0" y="1086.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">GitHub Actions</text>
+<text x="1345.0" y="1106.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">Test PostgreSQL, build image</text>
+<polyline points="1198,1091 1219,1091" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<rect x="1492" y="1056" width="248" height="70" rx="8" fill="#fff" stroke="#56646c" stroke-width="1.5"/>
+<text x="1616.0" y="1086.0" font-size="15" font-weight="600" fill="#1c2b24" text-anchor="middle">GHCR</text>
+<text x="1616.0" y="1106.0" font-size="13.5" font-weight="400" fill="#55655d" text-anchor="middle">ecosnap-backend:latest</text>
+<polyline points="1469,1091 1490,1091" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<polyline points="1180,1000 1180,902" fill="none" stroke="#1c2b24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="1192" y="944" font-size="14" font-weight="600" fill="#1c2b24" text-anchor="start">Triển khai qua SSH</text>
+<text x="1192" y="962" font-size="14" font-weight="400" fill="#55655d" text-anchor="start">docker compose pull, up -d</text></svg>

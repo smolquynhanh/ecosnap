@@ -19,6 +19,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoreAndAuthUnitTest {
+    @Test
+    fun loadsEveryInventoryPage() = kotlinx.coroutines.runBlocking {
+        val rows = com.mobile.ecosnap.core.data.collectPages { page ->
+            com.mobile.ecosnap.core.model.PageResponse(page, 2, 3L, if (page == 1) listOf(1, 2) else listOf(3))
+        }
+        assertEquals(listOf(1, 2, 3), rows)
+    }
+
 
     @Test
     fun `normalizeApiBaseUrl appends scheme and api v1 suffix consistently`() {
@@ -120,5 +128,12 @@ class CoreAndAuthUnitTest {
         // Mã server sinh phải mã hoá được Code 128 và vừa khổ nhãn (~162pt, tối thiểu ~0.6pt/vạch)
         val modules = Code128Writer().encode("ES-SENDA-K7P2QX9M")
         assertTrue(modules.size in 1..270)
+    }
+
+    @Test
+    fun serverTimesPreserveOffsetsAndFractionalSeconds() {
+        val local = FormatUtil.parseServerTime("2026-12-22T07:00:00.1")!!
+        assertEquals(local, FormatUtil.parseServerTime("2026-12-22T00:00:00.100987Z"))
+        assertEquals(local, FormatUtil.parseServerTime("2026-12-22T08:00:00.100+08:00"))
     }
 }
